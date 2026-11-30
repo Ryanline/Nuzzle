@@ -23,6 +23,7 @@
   const healthTone = (percent) => percent <= 20 ? "critical" : percent <= 50 ? "warning" : "healthy";
   const trainerSprite = (id = "brock") => {
     if (id === "brock") return "assets/trainers/brock.png";
+    if (id === "ratchet") return "assets/trainers/ratchet.png";
     if (id === "tai") return "assets/sprites/digimon/tai.svg";
     if (id === "wes") return "assets/sprites/wes.webp";
     if (id === "ramsay" || id === "diya") return `assets/trainers/${id}.svg`;

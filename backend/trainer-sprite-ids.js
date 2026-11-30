@@ -1507,6 +1507,7 @@ export const customTrainerSpriteIds = Object.freeze([
   "diya",
   "tai",
   "wes",
+  "ratchet",
 ]);
 
 export const customAvatarSpriteIds = Object.freeze([
