@@ -68,8 +68,8 @@ function collectFacts(species, moves, abilities) {
   add("gen", `Gen ${species.gen}`);
   for (const type of species.types) add("type", `${type} type`);
   for (const [field, family, unit, thresholds] of [
-    ["heightm", "height", " m", [0.5, 1, 1.5, 2, 3]],
-    ["weightkg", "weight", " kg", [5, 10, 25, 50, 100, 200]],
+    ["heightm", "height", "m", [0.5, 1, 1.5, 2, 3]],
+    ["weightkg", "weight", "kg", [5, 10, 25, 50, 100, 200]],
     ["bst", "bst", " BST", [300, 400, 450, 500, 550, 600]],
   ]) {
     for (const n of thresholds) {

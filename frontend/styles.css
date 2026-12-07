@@ -1536,6 +1536,7 @@ html[data-theme="dark"] .encounter-card.mystery:disabled:hover { border-color: #
 .nuzzle-grid, .nuzzle-team { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .nuzzle-grid { margin-block: 9px; }
 .nuzzle-column { text-align: center; font-size: clamp(19px, 5vw, 28px); }
+.nuzzle-measurement { white-space: nowrap; }
 .nuzzle-grid button {
   display: grid; place-items: center; min-height: clamp(43px, 11vw, 67px); padding: 4px 2px;
   border: 1px solid var(--line); border-radius: 5px; background: var(--surface);

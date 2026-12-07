@@ -1,4 +1,4 @@
-import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js";
+import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js";
 
 (function () {
   "use strict";
@@ -833,6 +833,10 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
     return [...columns].map((letter) => `<b class="nuzzle-column">${letter}</b>`).join("");
   }
 
+  function boardTileText(label) {
+    return escapeHtml(boardTileLabel(label)).replace(/\b(\d+(?:\.\d+)?(?:kg|m))\b/g, '<span class="nuzzle-measurement">$1</span>');
+  }
+
   function boardGrid(mode) {
     return `<div class="nuzzle-grid${mode === "builder" ? " nuzzle-filter-grid" : ""}" role="group" aria-label="Daily NUZZLE board">
       ${boardColumnHeaders()}
@@ -840,9 +844,9 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
         const slot = mode === "builder" ? boardPickedTiles.indexOf(i) : -1;
         const mon = boardCatalog.get(boardSlots[slot]);
         return `<button type="button" data-board-cell="${i}"${mon ? ' class="satisfied"' : ""}
-          aria-label="Row ${Math.floor(i / 6) + 1}, column ${i % 6 + 1}: ${escapeHtml(label)}${mon ? `, matched by ${escapeHtml(mon.name)}` : ""}"
+          aria-label="Row ${Math.floor(i / 6) + 1}, column ${i % 6 + 1}: ${escapeHtml(boardTileLabel(label))}${mon ? `, matched by ${escapeHtml(mon.name)}` : ""}"
           ${mode === "builder" ? `aria-pressed="${boardFilter === i}"` : ""}>
-          ${mon ? `<img src="${sprite(mon.id, false, mon.spriteId)}" alt="">` : ""}<span>${escapeHtml(label)}</span>
+          ${mon ? `<img src="${sprite(mon.id, false, mon.spriteId)}" alt="">` : ""}<span>${boardTileText(label)}</span>
         </button>`;
       }).join("")}
     </div>`;
@@ -868,7 +872,7 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
     if (!lines.length) return '<p class="nuzzle-status" role="status">No line matches this team.</p>';
     return `<div class="nuzzle-status qualified"><strong>On a win</strong>
       ${lines.map(({ name, assignment }) => `<details><summary>${escapeHtml(boardLineLabel(name))}</summary><ul>${Object.entries(assignment).map(([cell, id]) =>
-        `<li>${escapeHtml(todayState.board.cells[cell].label)} <span>· ${escapeHtml(boardCatalog.get(id).name)}</span></li>`).join("")}</ul></details>`).join("")}
+        `<li>${boardTileText(todayState.board.cells[cell].label)} <span>· ${escapeHtml(boardCatalog.get(id).name)}</span></li>`).join("")}</ul></details>`).join("")}
     </div>`;
   }
 
@@ -965,7 +969,7 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
     return `<label class="nuzzle-search-label"><span>${boardPickingReplacement ? "Replace Pokémon in" : "Pokémon for"} slot ${activeBoardSlot + 1}</span><input type="search" data-board-query value="${escapeHtml(boardQuery)}" placeholder="Search" autocomplete="off"></label>
       <div class="nuzzle-search-tools">
         <button type="button" class="plain-button" data-board-toggle aria-haspopup="dialog" aria-controls="nuzzle-board-picker">Filter by board tile</button>
-        ${boardFilter === null ? "" : `<button type="button" class="plain-button" data-board-clear aria-label="Clear tile filter: ${escapeHtml(todayState.board.cells[boardFilter].label)}">${escapeHtml(todayState.board.cells[boardFilter].label)} ×</button>`}
+        ${boardFilter === null ? "" : `<button type="button" class="plain-button" data-board-clear aria-label="Clear tile filter: ${escapeHtml(boardTileLabel(todayState.board.cells[boardFilter].label))}">${boardTileText(todayState.board.cells[boardFilter].label)} ×</button>`}
       </div>
       <div class="nuzzle-search-results" data-board-results>${boardSearchRows()}</div>`;
   }
@@ -1359,7 +1363,7 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
       const mon = id ? boardCatalog.get(id) || battler : null;
       return `<div class="nuzzle-result-tile${id ? " cleared" : ""}">
         ${mon ? `<img src="${sprite(id, false, mon.spriteId, battler?.shiny)}" alt="${escapeHtml(mon.name)}">` : ""}
-        <span>${escapeHtml(label)}</span></div>`;
+        <span>${boardTileText(label)}</span></div>`;
     }).join("");
     return `<div class="nuzzle-grid nuzzle-result-grid" role="group" aria-label="${line ? `Completed ${escapeHtml(boardLineLabel(line.name))}` : "Daily NUZZLE board"}">${boardColumnHeaders()}${cells}</div>`;
   }

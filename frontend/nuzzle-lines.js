@@ -15,6 +15,10 @@ export function boardLineLabel(name) {
   return name.replace(/^(Column [1-6]) \([NUZLE]\)$/, "$1");
 }
 
+export function boardTileLabel(label) {
+  return label.replace(/(\d)\s+(kg|m)\b/g, "$1$2");
+}
+
 export function matchLine(cells, candidates, available = null) {
   const occupied = new Map();
   const assign = (cell, visited) => {
