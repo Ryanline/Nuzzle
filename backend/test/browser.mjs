@@ -314,6 +314,10 @@ if (faviconHref !== "assets/favicon-256.svg" || !faviconResponse.ok || faviconRe
 const appleIconHref = await page.locator('link[rel="apple-touch-icon"]').getAttribute("href");
 const appleIconResponse = await fetch(new URL(appleIconHref, baseUrl));
 if (appleIconHref !== "assets/apple-touch-icon.png" || !appleIconResponse.ok || appleIconResponse.headers.get("content-type") !== "image/png") throw new Error("The Apple touch icon was not linked and served correctly.");
+const appleIconBytes = Buffer.from(await appleIconResponse.arrayBuffer());
+if (appleIconBytes.length < 24 || appleIconBytes.readUInt32BE(16) !== 180 || appleIconBytes.readUInt32BE(20) !== 180) {
+  throw new Error("The Apple touch icon must be a 180×180 PNG.");
+}
 const viewportMeta = await page.locator('meta[name="viewport"]').getAttribute("content");
 if (!viewportMeta?.includes("width=device-width") || !viewportMeta.includes("viewport-fit=cover") || !viewportMeta.includes("interactive-widget=resizes-content")) throw new Error("The mobile viewport does not cover device cutouts and resize for the virtual keyboard.");
 if (!/^Daily Nuzzle #\d+: /.test((await page.locator(".home-header .screen-title").textContent())?.trim() || "")) throw new Error("The landing title did not identify the Daily Nuzzle.");
