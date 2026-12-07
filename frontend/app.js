@@ -81,6 +81,7 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
   let route = "home";
   let currentUser = null;
   let boardSlots = Array(6).fill(null);
+  let boardPickedTiles = Array(6).fill(null);
   let boardCatalog = new Map();
   let boardMoveCatalog = new Map();
   let boardItemCatalog = new Map();
@@ -278,6 +279,10 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
       let saved;
       try { saved = JSON.parse(localStorage.getItem("nuzzleBoardTeam")); } catch {}
       boardSlots = Array.from({ length: 6 }, (_, i) => saved?.date === next.date && boardCatalog.has(saved.slots?.[i]) ? saved.slots[i] : null);
+      boardPickedTiles = boardSlots.map((id, i) => {
+        const tile = saved?.version === next.board.version ? saved.pickedTiles?.[i] : null;
+        return id && Number.isInteger(tile) && next.board.cells[tile]?.candidates.includes(id) ? tile : null;
+      });
       boardMoves = Object.fromEntries(boardSlots.filter(Boolean).map((id) => {
         const mon = boardCatalog.get(id);
         const savedMoves = saved?.moves?.[id] ?? mon.defaultMoves;
@@ -829,11 +834,11 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
   }
 
   function boardGrid(mode) {
-    const queued = mode === "builder" ? boardSlots.filter(Boolean) : [];
     return `<div class="nuzzle-grid${mode === "builder" ? " nuzzle-filter-grid" : ""}" role="group" aria-label="Daily NUZZLE board">
       ${boardColumnHeaders()}
-      ${todayState.board.cells.map(({ label, candidates }, i) => {
-        const mon = boardCatalog.get(queued.find((id) => candidates.includes(id)));
+      ${todayState.board.cells.map(({ label }, i) => {
+        const slot = mode === "builder" ? boardPickedTiles.indexOf(i) : -1;
+        const mon = boardCatalog.get(boardSlots[slot]);
         return `<button type="button" data-board-cell="${i}"${mon ? ' class="satisfied"' : ""}
           aria-label="Row ${Math.floor(i / 6) + 1}, column ${i % 6 + 1}: ${escapeHtml(label)}${mon ? `, matched by ${escapeHtml(mon.name)}` : ""}"
           ${mode === "builder" ? `aria-pressed="${boardFilter === i}"` : ""}>
@@ -1016,7 +1021,10 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
   }
 
   function saveBoardTeam() {
-    localStorage.setItem("nuzzleBoardTeam", JSON.stringify({ date: todayState.date, slots: boardSlots, moves: boardMoves, options: boardOptions }));
+    localStorage.setItem("nuzzleBoardTeam", JSON.stringify({
+      date: todayState.date, version: todayState.board.version, slots: boardSlots,
+      pickedTiles: boardPickedTiles, moves: boardMoves, options: boardOptions,
+    }));
   }
 
   function setBoardSlot(id) {
@@ -1027,6 +1035,7 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
     }
     if (id && previous !== id) boardMoves[id] = [...boardCatalog.get(id).defaultMoves];
     boardSlots[activeBoardSlot] = id;
+    boardPickedTiles[activeBoardSlot] = id ? boardFilter : null;
     boardPickingReplacement = false;
     boardQuery = "";
     boardMoveCategory = "";
