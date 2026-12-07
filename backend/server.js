@@ -14,16 +14,23 @@ import { avatarSprites, trainerSprites, TrainerStore } from "./trainer-store.js"
 import { showdownTrainerSpriteIds } from "./trainer-sprite-ids.js";
 import { applyInfinightHypeRollback } from "./one-time-rollback.js";
 import { applyLiveTrainerAdjustments } from "./live-trainer-adjustments.js";
+import { boardRulesVersion, generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleHeldItems, nuzzleMoveCatalog } from "./nuzzle-board.js";
+import { pokemonMatchups } from "./pokemon-set-view.js";
+import { loadBoardCutover } from "./board-cutover.js";
+import { gameDate } from "./game-clock.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.dirname(backendDirectory);
 const frontendDirectory = path.join(projectDirectory, "frontend");
-const dataDirectory = process.env.NUZZLE_DATA_DIR || path.join(backendDirectory, "data");
+const boardPreview = process.argv.includes("--board-preview");
+const boardLive = !boardPreview && process.env.NODE_ENV === "production";
+const boardMode = boardPreview || boardLive;
+const dataDirectory = process.env.NUZZLE_DATA_DIR || path.join(backendDirectory, "data", ...(boardPreview ? ["board-preview"] : []));
 const showdownAssetsDirectory = path.join(frontendDirectory, "assets", "showdown");
 const showdownCacheDirectory = path.join(dataDirectory, "showdown-sprites");
-const port = Number(process.env.PORT || 3000);
+const port = Number(process.env.PORT || (boardPreview ? 3001 : 3000));
 const host = process.env.HOST || "127.0.0.1";
 const discordWebhookUrl = String(process.env.NUZZLE_DISCORD_WEBHOOK_URL || await readFile(path.join(projectDirectory, ".discord-webhook-url"), "utf8").catch((error) => {
   if (error.code !== "ENOENT") console.error("Could not read the Discord webhook configuration:", error);
@@ -37,9 +44,12 @@ const game = new GameStore(path.join(dataDirectory, "game.json"), {
   usernameForUserId: (userId) => auth.identityById(userId)?.username || null,
 });
 const trainers = new TrainerStore(path.join(dataDirectory, "trainers.json"));
-const service = new BattleService(new BattleStore(path.join(dataDirectory, "battles")), {
+const boardStore = new BattleStore(path.join(dataDirectory, "boards"));
+const boards = new Map();
+const service = new BattleService(new BattleStore(path.join(dataDirectory, boardLive ? "board-battles" : "battles")), {
   settle: async (record) => {
     if (!record.userId) return;
+    if (Array.isArray(record.nuzzleLines)) return;
     let state;
     if (record.result?.playerWiped) {
       state = await game.resetAfterWipe(record.userId, record.id);
@@ -79,13 +89,33 @@ const discordRecaps = new DiscordRecapScheduler({
 });
 await support.initialize();
 await auth.initialize();
-await game.initialize();
+if (!boardMode) await game.initialize();
 await trainers.initialize();
 await applyLiveTrainerAdjustments(trainers);
+const cutover = boardLive
+  ? await loadBoardCutover(dataDirectory, gameDate(new Date(), process.env.NUZZLE_TIME_ZONE), (id) => auth.identityById(id))
+  : null;
 await service.initialize();
-game.setDailyOutcomeLookup((userId, date) => service.dailyOutcome(userId, date));
-await applyInfinightHypeRollback({ auth, game, service });
-await discordRecaps.initialize();
+if (boardMode) {
+  for (const board of await boardStore.loadAll()) {
+    if (board.version === boardRulesVersion) boards.set(board.id, Promise.resolve(board));
+  }
+} else {
+  game.setDailyOutcomeLookup((userId, date) => service.dailyOutcome(userId, date));
+  await applyInfinightHypeRollback({ auth, game, service });
+}
+if (!boardPreview) await discordRecaps.initialize();
+
+function dailyBoard(date) {
+  if (!boards.has(date)) {
+    const board = generateBoard(date);
+    boards.set(date, boardStore.save(board).then(() => board).catch((error) => {
+      boards.delete(date);
+      throw error;
+    }));
+  }
+  return boards.get(date);
+}
 
 const loginAttempts = new Map();
 const sharedDailyBoxStartDate = process.env.NUZZLE_SHARED_DAILY_BOX_START_DATE || "2026-11-22";
@@ -145,7 +175,7 @@ function playerForRequest(request) {
 function requirePlayer(request) {
   const player = playerForRequest(request);
   if (!player) throw Object.assign(new Error("Please reload to start a guest session."), { statusCode: 401 });
-  if (player.isGuest) game.identifyGuest(player.id);
+  if (!boardMode && player.isGuest) game.identifyGuest(player.id);
   return player;
 }
 
@@ -286,7 +316,7 @@ async function api(request, response, pathname) {
     return true;
   }
   if (request.method === "GET" && pathname === "/api/health") {
-    json(response, 200, { ok: true, engine: "pokemon-showdown", format: "gen9customgame", discordRecap: discordRecaps.status() });
+    json(response, 200, { ok: true, engine: "pokemon-showdown", format: "gen9customgame", mode: boardMode ? "board" : "legacy", cutoverDate: cutover?.date ?? null, discordRecap: discordRecaps.status() });
     return true;
   }
   if (request.method === "GET" && pathname === "/api/auth/me") {
@@ -310,7 +340,7 @@ async function api(request, response, pathname) {
     const guest = auth.guestForToken(guestToken(request));
     const today = await trainers.current();
     const result = await auth.register(body.username, body.password, { guestId: guest?.id || null, streakStartDate: today.date });
-    if (guest?.id === result.user.id) await game.promoteGuest(result.user.id);
+    if (!boardMode && guest?.id === result.user.id) await game.promoteGuest(result.user.id);
     json(response, 201, { user: result.user }, { "Set-Cookie": [sessionHeader(result.token), guestHeader("", 0)] });
     return true;
   }
@@ -352,7 +382,25 @@ async function api(request, response, pathname) {
   }
   if (request.method === "GET" && pathname === "/api/today") {
     const { opponentTeam, ...today } = await trainers.current();
-    json(response, 200, today);
+    if (boardMode) {
+      const trainer = { ...today.trainer, pokemon: today.trainer.pokemon.map((mon) => ({ ...mon, matchups: pokemonMatchups(mon) })) };
+      json(response, 200, { ...today, trainer, board: await dailyBoard(today.date) });
+    } else {
+      json(response, 200, today);
+    }
+    return true;
+  }
+  if (boardMode && request.method === "GET" && pathname === "/api/nuzzle/catalog") {
+    json(response, 200, { pokemon: nuzzleCatalog(), moves: nuzzleMoveCatalog(), items: nuzzleHeldItems() });
+    return true;
+  }
+  if (boardMode && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/daily", "/api/leaderboard/streak"].includes(pathname)) {
+    const player = requirePlayer(request);
+    const today = await trainers.current();
+    if (!service.dailyBattle(player.id, today.date)?.record.itemsSettled) {
+      throw Object.assign(new Error("Complete today's battle before viewing the leaderboard."), { statusCode: 403 });
+    }
+    json(response, 200, { date: today.date, entries: service.nuzzleLeaderboard(today.date, (id) => auth.identityById(id), cutover) });
     return true;
   }
   if (request.method === "GET" && pathname === "/api/leaderboard/daily") {
@@ -397,10 +445,16 @@ async function api(request, response, pathname) {
   if (request.method === "GET" && leaderboardResultMatch) {
     const player = requirePlayer(request);
     const today = await trainers.current();
-    if (today.date >= sharedDailyBoxStartDate && !player.isAdmin && !["win", "loss"].includes(service.dailyOutcome(player.id, today.date))) {
+    const unlocked = boardMode
+      ? service.dailyBattle(player.id, today.date)?.record.itemsSettled
+      : today.date < sharedDailyBoxStartDate || player.isAdmin || ["win", "loss"].includes(service.dailyOutcome(player.id, today.date));
+    if (!unlocked) {
       throw Object.assign(new Error("Complete today's battle before viewing the leaderboard."), { statusCode: 403 });
     }
-    const result = service.leaderboardResult(leaderboardResultMatch[1], today.date, (playerId) => auth.identityById(playerId));
+    const identityById = (playerId) => auth.identityById(playerId);
+    const result = boardMode
+      ? service.nuzzleLeaderboardResult(leaderboardResultMatch[1], today.date, identityById)
+      : service.leaderboardResult(leaderboardResultMatch[1], today.date, identityById);
     if (!result) throw Object.assign(new Error("Leaderboard result not found."), { statusCode: 404 });
     json(response, 200, result);
     return true;
@@ -434,7 +488,7 @@ async function api(request, response, pathname) {
   }
   if (request.method === "GET" && pathname === "/api/game") {
     const user = requirePlayer(request);
-    const state = await game.get(user.id);
+    const state = boardMode ? { date: (await trainers.current()).date } : await game.get(user.id);
     const dailyBattle = service.dailyBattle(user.id, state.date);
     json(response, 200, {
       ...state,
@@ -445,19 +499,19 @@ async function api(request, response, pathname) {
     });
     return true;
   }
-  if (request.method === "PUT" && pathname === "/api/game/run-reset/acknowledge") {
+  if (!boardMode && request.method === "PUT" && pathname === "/api/game/run-reset/acknowledge") {
     const user = requirePlayer(request);
     json(response, 200, await game.acknowledgeRunReset(user.id));
     return true;
   }
   if (request.method === "POST" && pathname === "/api/admin/battle/reset") {
     const user = requireAdmin(request);
-    const state = await game.get(user.id);
+    const state = boardMode ? await trainers.current() : await game.get(user.id);
     await service.resetDailyAttempt(user.id, state.date);
     json(response, 200, { date: state.date, reset: true });
     return true;
   }
-  if (request.method === "POST" && pathname === "/api/admin/wipe-me") {
+  if (!boardMode && request.method === "POST" && pathname === "/api/admin/wipe-me") {
     const user = requireAdmin(request);
     const state = await game.get(user.id);
     await service.resetDailyAttempt(user.id, state.date);
@@ -470,7 +524,7 @@ async function api(request, response, pathname) {
     });
     return true;
   }
-  if (request.method === "POST" && pathname === "/api/admin/run/expire") {
+  if (!boardMode && request.method === "POST" && pathname === "/api/admin/run/expire") {
     if (process.env.NUZZLE_ENABLE_RUN_TEST_CONTROLS !== "1") throw Object.assign(new Error("Run test controls are disabled."), { statusCode: 404 });
     const user = requireAdmin(request);
     const state = await game.get(user.id);
@@ -486,7 +540,7 @@ async function api(request, response, pathname) {
     return true;
   }
   const encounterMatch = pathname.match(/^\/api\/game\/encounters\/(\d+)(?:\/(choose))?$/);
-  if (request.method === "POST" && encounterMatch) {
+  if (!boardMode && request.method === "POST" && encounterMatch) {
     const user = requirePlayer(request);
     if (encounterMatch[2] === "choose") {
       const body = await requestBody(request);
@@ -497,21 +551,21 @@ async function api(request, response, pathname) {
     }
     return true;
   }
-  if (request.method === "PUT" && pathname === "/api/game/team") {
+  if (!boardMode && request.method === "PUT" && pathname === "/api/game/team") {
     const user = requirePlayer(request);
     const body = await requestBody(request);
     json(response, 200, await game.setTeam(user.id, body.teamIds));
     return true;
   }
   const shopMatch = pathname.match(/^\/api\/game\/shop\/([a-z0-9-]+)$/);
-  if (request.method === "POST" && shopMatch) {
+  if (!boardMode && request.method === "POST" && shopMatch) {
     const user = requirePlayer(request);
     const body = await requestBody(request);
     json(response, 200, await game.buy(user.id, shopMatch[1], body.quantity));
     return true;
   }
   const pokemonItemMatch = pathname.match(/^\/api\/game\/pokemon\/([a-z0-9]+)\/(equip|unequip|train)$/);
-  if (request.method === "POST" && pokemonItemMatch) {
+  if (!boardMode && request.method === "POST" && pokemonItemMatch) {
     const user = requirePlayer(request);
     const body = await requestBody(request);
     const result = pokemonItemMatch[2] === "equip"
@@ -523,7 +577,7 @@ async function api(request, response, pathname) {
     return true;
   }
   const pokemonTrainingMatch = pathname.match(/^\/api\/game\/pokemon\/([a-z0-9]+)\/training\/(quote|apply)$/);
-  if (request.method === "POST" && pokemonTrainingMatch) {
+  if (!boardMode && request.method === "POST" && pokemonTrainingMatch) {
     const user = requirePlayer(request);
     const body = await requestBody(request);
     const result = pokemonTrainingMatch[2] === "quote"
@@ -535,11 +589,17 @@ async function api(request, response, pathname) {
   if (request.method === "POST" && pathname === "/api/battles") {
     const user = requirePlayer(request);
     const body = await requestBody(request);
-    const playerTeam = await game.battleTeam(user.id, body.partyIds, body.leadId);
     const today = await trainers.current();
+    if (boardMode && (body.boardId !== today.date || body.boardVersion !== boardRulesVersion)) {
+      throw Object.assign(new Error("The daily board changed. Reload before starting a battle."), { statusCode: 409 });
+    }
+    const build = boardMode
+      ? nuzzleBattleTeam(await dailyBoard(today.date), body.partyIds, body.leadId, body.movesBySpecies, body.optionsBySpecies)
+      : { playerTeam: await game.battleTeam(user.id, body.partyIds, body.leadId) };
     json(response, 201, await service.create({
-      ...body,
-      playerTeam,
+      partyIds: body.partyIds,
+      leadId: body.leadId,
+      ...build,
       opponentTeam: today.opponentTeam,
       trainerName: today.trainer.name,
       trainerSpriteId: today.trainer.spriteId,
@@ -606,7 +666,7 @@ const server = createServer(async (request, response) => {
 
 server.listen(port, host, () => {
   console.log(`Nuzzle is running at http://${host}:${port}`);
-  discordRecaps.start();
+  if (!boardPreview) discordRecaps.start();
   if (process.env.NODE_ENV === "production" && process.env.NUZZLE_DISABLE_SPRITE_WARMUP !== "1") {
     void warmShowdownCache().catch((error) => console.error("Showdown sprite warmup failed:", error));
   }

@@ -1,3 +1,5 @@
+import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js";
+
 (function () {
   "use strict";
 
@@ -78,6 +80,17 @@
 
   let route = "home";
   let currentUser = null;
+  let boardSlots = Array(6).fill(null);
+  let boardCatalog = new Map();
+  let boardMoveCatalog = new Map();
+  let boardItemCatalog = new Map();
+  let boardMoves = {};
+  let boardOptions = {};
+  let activeBoardSlot = 0;
+  let boardFilter = null;
+  let boardQuery = "";
+  let boardMoveCategory = "";
+  let boardPickingReplacement = false;
   let authOpen = false;
   let authMode = "login";
   let authLoading = false;
@@ -230,6 +243,16 @@
   }
 
   async function loadGame() {
+    if (todayState.board) {
+      const state = await apiRequest("/api/game");
+      if (battleState?.ended && battleState.challengeDate !== state.date) {
+        battleState = null;
+        resultOverlayOpen = false;
+        if (route === "battle") route = "home";
+      }
+      gameState = state;
+      return;
+    }
     await loadContent();
     applyGameState(await apiRequest("/api/game"));
   }
@@ -239,7 +262,51 @@
   }
 
   async function loadToday() {
-    todayState = await apiRequest("/api/today");
+    const next = await apiRequest("/api/today");
+    const boardRulesChanged = next.board?.version !== todayState.board?.version;
+    if (next.board && (!boardCatalog.size || boardRulesChanged)) {
+      const { pokemon, moves, items } = await apiRequest("/api/nuzzle/catalog");
+      boardCatalog = new Map(pokemon.map((mon) => [mon.id, mon]));
+      boardMoveCatalog = new Map(moves.map((move) => [move.id, move]));
+      boardItemCatalog = new Map(items.map((item) => [item.id, item]));
+      for (const mon of pokemon) {
+        mon.calculatedStats = Object.fromEntries(Object.entries(mon.baseStats).map(([stat, value]) =>
+          [stat, stat === "hp" && value === 1 ? 1 : 2 * value + 31 + (stat === "hp" ? 110 : 5)]));
+      }
+    }
+    if (next.board && (next.date !== todayState.board?.id || boardRulesChanged)) {
+      let saved;
+      try { saved = JSON.parse(localStorage.getItem("nuzzleBoardTeam")); } catch {}
+      boardSlots = Array.from({ length: 6 }, (_, i) => saved?.date === next.date && boardCatalog.has(saved.slots?.[i]) ? saved.slots[i] : null);
+      boardMoves = Object.fromEntries(boardSlots.filter(Boolean).map((id) => {
+        const mon = boardCatalog.get(id);
+        const savedMoves = saved?.moves?.[id] ?? mon.defaultMoves;
+        const allowed = new Set(mon.moveIds);
+        const seen = new Set();
+        return [id, Array.from({ length: 4 }, (_, index) => {
+          const move = savedMoves?.[index];
+          if (!allowed.has(move) || seen.has(move)) return null;
+          seen.add(move);
+          return move;
+        })];
+      }));
+      boardOptions = Object.fromEntries(boardSlots.filter(Boolean).map((id) => {
+        const options = saved?.options?.[id];
+        const mon = boardCatalog.get(id);
+        return [id, {
+          ability: mon.abilityOptions.find(({ id }) => id === options?.ability)?.id ?? toId(mon.ability),
+          item: boardItemCatalog.has(options?.item) ? options.item : "",
+        }];
+      }));
+      activeBoardSlot = Math.max(0, boardSlots.indexOf(null));
+      boardFilter = null;
+      boardQuery = "";
+      boardMoveCategory = "";
+      boardPickingReplacement = false;
+      selectedLeadId = null;
+      if (route === "lead" || route === "leaderboard") route = "home";
+    }
+    todayState = next;
     clearTimeout(rolloverTimer);
     const delay = Math.max(1000, Date.parse(todayState.nextRolloverAt) - Date.now() + 500);
     rolloverTimer = setTimeout(async () => {
@@ -319,10 +386,14 @@
     leaderboardResultError = "";
     leaderboardScrollCaptureLocked = true;
     render();
-    requestAnimationFrame(() => document.querySelector(`[data-leaderboard-result="${CSS.escape(trigger || "")}"] .leaderboard-total`)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`[data-leaderboard-result="${CSS.escape(trigger || "")}"]`);
+      (row?.querySelector(".leaderboard-total") || row)?.focus({ preventScroll: true });
+    });
   }
 
   async function refreshVictoryStanding() {
+    if (todayState.board) return;
     const request = ++victoryStandingRequest;
     victoryStanding = null;
     victoryStandingError = "";
@@ -606,7 +677,11 @@
     try {
       acceptBattleState(await apiRequest("/api/battles", {
         method: "POST",
-        body: JSON.stringify({ partyIds: [...team].slice(0, 6), leadId: selectedLeadId }),
+        body: JSON.stringify(todayState.board
+          ? { partyIds: boardSlots, leadId: selectedLeadId, boardId: todayState.board.id, boardVersion: todayState.board.version,
+              movesBySpecies: Object.fromEntries(boardSlots.map((id) => [id, (boardMoves[id] || []).filter(Boolean)])),
+              optionsBySpecies: boardOptions }
+          : { partyIds: [...team].slice(0, 6), leadId: selectedLeadId }),
       }));
       if (gameState) gameState.dailyBattleAttempted = true;
       if (gameState) {
@@ -688,6 +763,12 @@
     const currentClass = (name) => current === name ? " is-current" : "";
     const currentPage = (name) => current === name ? ' aria-current="page"' : "";
     const dailyBattleUsed = Boolean(currentUser && gameState?.dailyBattleAttempted && gameState?.dailyBattleId);
+    if (todayState.board) return `<nav class="${className}" aria-label="Game sections">
+      <button class="gloss-button orange" data-route="builder">Build team</button>
+      <button class="gloss-button red" data-route="${dailyBattleUsed ? "battle" : boardTeamReady() ? "lead" : "builder"}">${dailyBattleUsed ? gameState.dailyBattleEnded ? "View result" : "Resume battle" : "Battle"}</button>
+      <button class="gloss-button purple" data-route="leaderboard" ${gameState?.dailyBattleEnded ? "" : 'disabled title="Complete today’s battle to unlock the leaderboard"'}>Leaderboard</button>
+      <button class="gloss-button blue" data-route="settings">More</button>
+    </nav>`;
     const leaderboardUnlocked = Boolean(!gameState?.sharedDailyBoxesActive || currentUser?.isAdmin || gameState?.dailyBattleEnded);
     const unclaimedEncounters = encounters.filter((item) => !item.claimed).length;
     const battleRoute = dailyBattleUsed ? "battle" : currentUser && gameState && !gameState.battleUnlocked ? (unclaimedEncounters || !gameState.roster?.length ? "encounters" : "pc") : "lead";
@@ -704,7 +785,7 @@
 
   function authCard() {
     if (currentUser && avatarPickerOpen) return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card avatar-picker-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close account" data-close-auth>×</button><div class="avatar-picker-head"><h2 id="account-title">Choose an avatar</h2><button type="button" data-cancel-avatar>Cancel</button></div><label class="avatar-search"><span>Find a trainer</span><input type="search" value="${escapeHtml(avatarQuery)}" placeholder="Type to narrow the list" autocomplete="off" data-avatar-search></label>${avatarError ? `<p class="auth-error" role="alert">${escapeHtml(avatarError)}</p>` : ""}<div class="avatar-grid" data-avatar-grid>${avatarLoading ? '<p class="avatar-empty">Loading avatars…</p>' : avatarChoices()}</div></section></div>`;
-    if (currentUser?.isGuest && authMode === "guest") return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card guest-account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close guest account" data-close-auth>×</button><h2 id="account-title">${escapeHtml(currentUser.username)}</h2><p>Playing as a guest gives you the same daily encounters and preparation budget as every other player.</p><p>Create an account to keep your identity, avatar, and win streak across daily puzzles.</p><button class="auth-primary" type="button" data-guest-register>Create account</button><button class="auth-mode-link" type="button" data-guest-login>Log in to an existing account</button></section></div>`;
+    if (currentUser?.isGuest && authMode === "guest") return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card guest-account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close guest account" data-close-auth>×</button><h2 id="account-title">${escapeHtml(currentUser.username)}</h2><p>Log in or create an account to keep your identity, avatar, and win streak across days.</p><div class="guest-account-actions"><button class="auth-primary" type="button" data-guest-login>Log in</button><button class="auth-primary" type="button" data-guest-register>Create account</button></div></section></div>`;
     if (currentUser && !currentUser.isGuest) return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close account" data-close-auth>×</button><h2 id="account-title">Account</h2><div class="account-profile"><span class="account-avatar">${avatarContent(currentUser)}</span><strong class="account-name">${escapeHtml(currentUser.username)}</strong><button class="profile-link" type="button" data-edit-avatar>Choose avatar</button></div>${avatarError ? `<p class="auth-error" role="alert">${escapeHtml(avatarError)}</p>` : ""}<button class="auth-primary logout-button" type="button" data-logout ${authLoading ? "disabled" : ""}>${authLoading ? "Logging out…" : "Log out"}</button></section></div>`;
     const registering = authMode === "register";
     return `<div class="auth-backdrop" data-close-auth><section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title"><button class="auth-close" type="button" aria-label="Close login" data-close-auth>×</button><h2 id="auth-title">${registering ? "Create account" : "Log in"}</h2><form data-auth-form><label for="auth-username">Username</label><input id="auth-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" required><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${registering ? "new-password" : "current-password"}" minlength="7" maxlength="128" required>${registering ? '<label for="auth-password-confirmation">Confirm password</label><input id="auth-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="7" maxlength="128" required><small class="password-help">Use at least 7 characters.</small>' : ""}${authError ? `<p class="auth-error" role="alert">${escapeHtml(authError)}</p>` : ""}<button class="auth-primary" type="submit" ${authLoading ? "disabled" : ""}>${authLoading ? "Please wait…" : registering ? "Register" : "Log in"}</button></form><button class="auth-mode-link" type="button" data-auth-mode="${registering ? "login" : "register"}">${registering ? "Already have an account? Log in" : "Don't have an account? Register"}</button></section></div>`;
@@ -712,6 +793,7 @@
 
   function welcomeCard() {
     if (!welcomeOpen || !currentUser) return "";
+    if (todayState.board) return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Build a team of six Pokémon and beat the daily trainer. Each Pokémon can fill one tile of a row, column, or diagonal. A winning team earns credit for every line it fills.</p><button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>Let's go</button>${welcomeError ? `<p role="alert">${escapeHtml(welcomeError)}</p>` : ""}</section></div>`;
     return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Nuzzle is a daily puzzle game built around simulated Nuzlocke battles. Everyone receives the same twelve encounters, chooses one Pokémon from each trio, and prepares a team for the daily Trainer.</p><p>Your box and ₽50,000 preparation budget reset at midnight Eastern. Complete your battle to unlock the leaderboard and compare solutions.</p>${welcomeError ? `<p class="auth-error" role="alert">${escapeHtml(welcomeError)}</p>` : ""}<button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>${welcomeLoading ? "Please wait…" : "Let’s go"}</button></section></div>`;
   }
 
@@ -733,6 +815,7 @@
   }
 
   function home() {
+    if (todayState.board) return boardHome();
     const trainer = todayState.trainer;
     return `<section class="screen home-screen">${header()}<div class="landing">
       <div class="trainer-wrap"><img class="sprite trainer" src="${trainerSprite(trainer.spriteId)}" alt="${escapeHtml(trainer.name)}" /></div>
@@ -741,25 +824,375 @@
     </div></section>`;
   }
 
+  function boardColumnHeaders() {
+    return [...columns].map((letter) => `<b class="nuzzle-column">${letter}</b>`).join("");
+  }
+
+  function boardGrid(mode) {
+    return `<div class="nuzzle-grid" role="group" aria-label="Daily NUZZLE board">
+      ${boardColumnHeaders()}
+      ${todayState.board.cells.map(({ label }, i) => `<button type="button" data-board-cell="${i}"
+        aria-label="Row ${Math.floor(i / 6) + 1}, column ${i % 6 + 1}: ${escapeHtml(label)}"
+        ${mode === "builder" ? `aria-pressed="${boardFilter === i}"` : ""}>${escapeHtml(label)}</button>`).join("")}
+    </div>`;
+  }
+
+  function boardHome() {
+    const { trainer } = todayState;
+    return `<section class="screen nuzzle-screen nuzzle-home">${header()}
+      <div class="nuzzle-opponent">
+        <img class="nuzzle-opponent-trainer" src="${trainerSprite(trainer.spriteId)}" alt="${escapeHtml(trainer.name)}">
+        <div class="nuzzle-opponent-team" role="group" aria-label="${escapeHtml(trainer.name)}'s team">
+          ${trainer.pokemon.map((pokemon, index) => `<button type="button" data-trainer-pokemon="${index}" aria-label="${escapeHtml(pokemon.name)}${pokemon.shiny ? ", shiny" : ""}"><img src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""></button>`).join("")}
+        </div>
+      </div>
+      ${boardGrid("home")}
+      ${navigation("", "nuzzle-actions nuzzle-home-actions")}
+    </section>`;
+  }
+
+  function boardLineStatus() {
+    if (boardSlots.some((id) => !id)) return "";
+    const lines = qualifyingBoardLines(todayState.board.cells, boardSlots);
+    if (!lines.length) return '<p class="nuzzle-status" role="status">No line matches this team.</p>';
+    return `<div class="nuzzle-status qualified"><strong>On a win</strong>
+      ${lines.map(({ name, assignment }) => `<details><summary>${escapeHtml(boardLineLabel(name))}</summary><ul>${Object.entries(assignment).map(([cell, id]) =>
+        `<li>${escapeHtml(todayState.board.cells[cell].label)} <span>· ${escapeHtml(boardCatalog.get(id).name)}</span></li>`).join("")}</ul></details>`).join("")}
+    </div>`;
+  }
+
+  function boardSearchRows() {
+    const search = toId(boardQuery);
+    const eligible = boardFilter === null ? null : new Set(todayState.board.cells[boardFilter].candidates);
+    const picked = new Set(boardSlots.flatMap((id, i) => i !== activeBoardSlot && id ? [boardCatalog.get(id).family] : []));
+    const results = [...boardCatalog.values()].filter((mon) => (!eligible || eligible.has(mon.id)) && !picked.has(mon.family)
+      && (orderedSearchMatch(toId(mon.name), search) || (/^\d+$/.test(search) && mon.number === Number(search))));
+    return results.map((mon) => `<button type="button" class="nuzzle-search-row" data-board-pokemon="${mon.id}">
+      <small>#${String(mon.number).padStart(3, "0")}</small><img loading="lazy" src="${sprite(mon.id, false, mon.spriteId)}" alt="">
+      <strong>${escapeHtml(mon.name)}</strong><span class="nuzzle-types">${mon.types.map(showdownTypeIcon).join("")}</span>
+      </button>`).join("") || '<p class="nuzzle-note">No Pokémon match this search.</p>';
+  }
+
+  function orderedSearchMatch(name, query) {
+    let end = -1;
+    for (const letter of query) {
+      end = name.indexOf(letter, end + 1);
+      if (end === -1) return false;
+    }
+    return true;
+  }
+
+  function boardTeamReady() {
+    return boardSlots.every((id) => id && boardMoves[id]?.some(Boolean));
+  }
+
+  function boardEditedPokemon() {
+    return boardPickingReplacement ? null : boardCatalog.get(boardSlots[activeBoardSlot]);
+  }
+
+  function boardAbilityId(mon) {
+    return boardOptions[mon.id]?.ability ?? toId(mon.ability);
+  }
+
+  function boardAbilityName(mon) {
+    return mon.abilityOptions.find(({ id }) => id === boardAbilityId(mon))?.name ?? mon.ability;
+  }
+
+  function boardHeldItem(mon) {
+    return boardItemCatalog.get(boardOptions[mon.id]?.item);
+  }
+
+  function boardMoveRows(mon, slot) {
+    const query = toId(boardQuery);
+    const selected = boardMoves[mon.id] || [];
+    const elsewhere = new Set(selected.filter((_, index) => index !== slot));
+    const moves = mon.moveIds.map((id) => boardMoveCatalog.get(id))
+      .filter((move) => !elsewhere.has(move.id) && (!boardMoveCategory || move.category === boardMoveCategory)
+        && orderedSearchMatch(move.id, query))
+      .sort((a, b) => Number(b.id.includes(query)) - Number(a.id.includes(query)) || a.name.localeCompare(b.name));
+    return moves.map((move) => `<button class="showdown-move-row" type="button" data-board-add-move="${move.id}" aria-pressed="${selected[slot] === move.id}">${showdownMoveRow(move)}</button>`).join("")
+      || '<p class="nuzzle-note">No matching moves.</p>';
+  }
+
+  function boardPokemonSummary(mon) {
+    const selected = boardMoves[mon.id] || [];
+    const item = boardHeldItem(mon);
+    return `<div class="nuzzle-move-heading"><h3>${escapeHtml(mon.name)} summary</h3><button type="button" class="plain-button" data-board-remove>Clear slot</button></div>
+      <h4 class="nuzzle-summary-label">Base stats</h4>
+      <dl class="nuzzle-base-stats">${trainingStats.map(([stat, label]) => `<div><dt>${label}</dt><dd>${mon.baseStats[stat]}</dd></div>`).join("")}</dl>
+      <div class="nuzzle-summary-facts">
+        <button type="button" class="plain-button" data-board-option-open="ability" aria-haspopup="dialog"><span>Ability</span><strong>${escapeHtml(boardAbilityName(mon))}</strong><span aria-hidden="true">›</span></button>
+        <button type="button" class="plain-button" data-board-option-open="item" aria-haspopup="dialog"><span>Held item</span><strong>${item ? heldItemSprite(item) : ""}${escapeHtml(item?.name || "None")}</strong><span aria-hidden="true">›</span></button>
+      </div>
+      <h4 class="nuzzle-summary-label">Moves</h4>
+      <div class="nuzzle-picked-moves" role="group" aria-label="Move slots">${Array.from({ length: 4 }, (_, index) => {
+        const move = boardMoveCatalog.get(selected[index]);
+        return move ? `<div class="nuzzle-filled-move"><button class="showdown-move-row" type="button" data-board-edit-move="${index}" aria-label="Change ${escapeHtml(move.name)}" aria-haspopup="dialog">${showdownMoveRow(move)}</button><button type="button" class="nuzzle-remove-move" data-board-remove-move="${index}" aria-label="Remove ${escapeHtml(move.name)}">×</button></div>`
+          : `<button type="button" class="nuzzle-empty-move" data-board-edit-move="${index}" aria-label="Choose move ${index + 1}" aria-haspopup="dialog">Move</button>`;
+      }).join("")}</div>
+      <dialog id="nuzzle-move-picker" class="nuzzle-board-picker nuzzle-move-picker" aria-labelledby="nuzzle-move-picker-title">
+        <section class="nuzzle-board-picker-panel">
+          <header><h2 id="nuzzle-move-picker-title">Choose a move</h2><button type="button" class="nuzzle-picker-close" data-board-move-back aria-label="Close move picker" autofocus>×</button></header>
+          <label class="nuzzle-search-label"><span>Search moves</span><input type="search" data-board-move-query placeholder="Search" autocomplete="off"></label>
+          <div class="nuzzle-search-tools" role="group" aria-label="Move category">${["", "Physical", "Special", "Status"].map((category) =>
+            `<button type="button" class="plain-button" data-board-move-category="${category}">${category || "All"}</button>`).join("")}</div>
+          <div class="nuzzle-search-results nuzzle-move-results" data-board-move-results></div>
+          <div class="nuzzle-actions"><button type="button" class="gloss-button purple" data-board-move-back>Back</button></div>
+        </section>
+      </dialog>
+      <dialog id="nuzzle-option-picker" class="nuzzle-board-picker nuzzle-option-picker" aria-labelledby="nuzzle-option-picker-title">
+        <section class="nuzzle-board-picker-panel">
+          <header><h2 id="nuzzle-option-picker-title"></h2><button type="button" class="nuzzle-picker-close" data-board-option-back aria-label="Close picker" autofocus>×</button></header>
+          <label class="nuzzle-search-label"><span data-board-option-label></span><input type="search" data-board-option-search placeholder="Search" autocomplete="off"></label>
+          <div class="nuzzle-option-results" data-board-option-results></div>
+          <div class="nuzzle-actions"><button type="button" class="gloss-button purple" data-board-option-back>Back</button></div>
+        </section>
+      </dialog>`;
+  }
+
+  function boardPokemonPicker() {
+    return `<label class="nuzzle-search-label"><span>${boardPickingReplacement ? "Replace Pokémon in" : "Pokémon for"} slot ${activeBoardSlot + 1}</span><input type="search" data-board-query value="${escapeHtml(boardQuery)}" placeholder="Search" autocomplete="off"></label>
+      <div class="nuzzle-search-tools">
+        <button type="button" class="plain-button" data-board-toggle aria-haspopup="dialog" aria-controls="nuzzle-board-picker">Filter by board tile</button>
+        ${boardFilter === null ? "" : `<button type="button" class="plain-button" data-board-clear aria-label="Clear tile filter: ${escapeHtml(todayState.board.cells[boardFilter].label)}">${escapeHtml(todayState.board.cells[boardFilter].label)} ×</button>`}
+      </div>
+      <div class="nuzzle-search-results" data-board-results>${boardSearchRows()}</div>`;
+  }
+
+  function boardBuilder() {
+    const mon = boardEditedPokemon();
+    const ready = boardTeamReady();
+    const trainer = todayState.trainer;
+    return `<section class="screen nuzzle-screen nuzzle-builder">${header()}
+      <h2 class="nuzzle-heading">Team builder</h2>
+      <h3 class="nuzzle-team-label">${escapeHtml(trainer.name)}’s team</h3>
+      <div class="nuzzle-team nuzzle-scout-team" role="group" aria-label="${escapeHtml(trainer.name)}’s team">
+        ${trainer.pokemon.map((pokemon, index) => `<button class="party-slot trainer-party-slot" type="button" data-trainer-pokemon="${index}" aria-label="View ${escapeHtml(pokemon.name)}"><img src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""><span>${escapeHtml(pokemon.name)}</span></button>`).join("")}
+      </div>
+      <h3 class="nuzzle-team-label">Your team</h3>
+      <div class="nuzzle-team" role="group" aria-label="Team slots">
+        ${boardSlots.map((id, i) => {
+          const mon = boardCatalog.get(id);
+          return `<button type="button" class="party-slot" data-board-slot="${i}" aria-pressed="${i === activeBoardSlot}" aria-label="Slot ${i + 1}, ${mon ? escapeHtml(mon.name) : "empty"}">${mon ? `<img src="${sprite(id, false, mon.spriteId)}" alt=""><span>${escapeHtml(mon.name)}</span>` : '<b>+</b><span>Empty</span>'}</button>`;
+        }).join("")}
+      </div>
+      ${mon ? boardPokemonSummary(mon) : boardPokemonPicker()}
+      ${!ready && boardSlots.every(Boolean) ? '<p class="nuzzle-note nuzzle-move-needed">Add at least one move to each Pokémon to battle.</p>' : ""}
+      <div class="nuzzle-actions nuzzle-builder-actions">
+        <button class="gloss-button purple" data-route="home">Back</button>
+        <button class="gloss-button red" data-route="lead" ${ready && !gameState?.dailyBattleAttempted ? "" : "disabled"}>Battle preview</button>
+      </div>
+      <dialog id="nuzzle-board-picker" class="nuzzle-board-picker" aria-labelledby="nuzzle-board-picker-title">
+        <section class="nuzzle-board-picker-panel">
+          <header><h2 id="nuzzle-board-picker-title">Filter by board tile</h2><button type="button" class="plain-button" data-board-close autofocus>Close</button></header>
+          ${boardGrid("builder")}
+        </section>
+      </dialog>
+    </section>`;
+  }
+
+  function boardLeaderboard() {
+    const trophies = ["", "gold", "silver", "bronze"];
+    const rows = (leaderboardData?.entries || []).map((entry) => {
+      const current = entry.battleId === gameState?.dailyBattleId;
+      return `<li><button type="button" class="leaderboard-row nuzzle-rank${entry.won ? "" : " leaderboard-loss"}${current ? " leaderboard-current" : ""}" data-leaderboard-result="${escapeHtml(entry.battleId)}" aria-haspopup="dialog"${current ? ' aria-current="true"' : ""}>
+        <span class="leaderboard-rank" aria-label="Rank ${entry.rank}">${trophies[entry.rank] ? `<img class="leaderboard-trophy" src="assets/leaderboard/trophy-${trophies[entry.rank]}.png" alt="">` : entry.rank}</span>
+        <span class="leaderboard-entry">
+          <span class="leaderboard-player-line"><strong class="leaderboard-player-name"><span>${escapeHtml(entry.username)}</span><small class="leaderboard-outcome">${entry.won ? "WIN" : "LOSE"}</small></strong><strong class="streak-count">${entry.streak}-day streak</strong></span>
+          <span class="leaderboard-roster"><span class="leaderboard-avatar" aria-hidden="true">${avatarContent(entry)}</span><span class="leaderboard-team nuzzle-rank-team">${entry.team.map((mon) => `<span class="leaderboard-mon"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt="${escapeHtml(mon.name)}" title="${escapeHtml(mon.name)}"></span>`).join("")}</span></span>
+          ${entry.lines.length ? `<small class="nuzzle-rank-lines">${escapeHtml(entry.lines.map(boardLineLabel).join(" · "))}</small>` : ""}
+        </span>
+      </button></li>`;
+    }).join("");
+    return `<section class="screen nuzzle-screen nuzzle-leaderboard">${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
+      <div class="leaderboard-content nuzzle-leaderboard-results">${leaderboardLoading ? "<p>Loading leaderboard…</p>" : leaderboardError ? `<p role="alert">${escapeHtml(leaderboardError)}</p>` : rows ? `<ol class="nuzzle-ranks">${rows}</ol>` : "<p>No completed battles yet today.</p>"}</div>
+      <div class="nuzzle-actions">${backButton()}</div></section>${leaderboardResultOverlay()}`;
+  }
+
+  function saveBoardTeam() {
+    localStorage.setItem("nuzzleBoardTeam", JSON.stringify({ date: todayState.date, slots: boardSlots, moves: boardMoves, options: boardOptions }));
+  }
+
+  function setBoardSlot(id) {
+    const previous = boardSlots[activeBoardSlot];
+    if (previous && previous !== id) {
+      delete boardMoves[previous];
+      delete boardOptions[previous];
+    }
+    if (id && previous !== id) boardMoves[id] = [...boardCatalog.get(id).defaultMoves];
+    boardSlots[activeBoardSlot] = id;
+    boardPickingReplacement = false;
+    boardQuery = "";
+    boardMoveCategory = "";
+    saveBoardTeam();
+    render();
+  }
+
+  function bindBoard() {
+    document.querySelectorAll("[data-board-cell]").forEach((tile) => tile.addEventListener("click", () => {
+      const index = Number(tile.dataset.boardCell);
+      if (route === "home") {
+        const emptySlot = boardSlots.indexOf(null);
+        if (emptySlot >= 0) activeBoardSlot = emptySlot;
+        boardPickingReplacement = emptySlot === -1;
+      }
+      boardFilter = index === boardFilter && route === "builder" ? null : index;
+      boardQuery = "";
+      route = "builder";
+      render();
+      document.querySelector("[data-board-toggle]")?.focus({ preventScroll: true });
+    }));
+    document.querySelectorAll("[data-board-slot]").forEach((slot) => slot.addEventListener("click", () => {
+      activeBoardSlot = Number(slot.dataset.boardSlot);
+      boardPickingReplacement = false;
+      boardQuery = "";
+      boardMoveCategory = "";
+      render();
+      document.querySelector("[data-board-query]")?.focus({ preventScroll: true });
+    }));
+    const picker = document.querySelector("#nuzzle-board-picker");
+    document.querySelector("[data-board-toggle]")?.addEventListener("click", () => picker.showModal());
+    picker?.querySelector("[data-board-close]").addEventListener("click", () => picker.close());
+    picker?.addEventListener("click", (event) => {
+      if (event.target === picker) picker.close();
+    });
+    document.querySelector("[data-board-clear]")?.addEventListener("click", () => {
+      boardFilter = null;
+      render();
+      document.querySelector("[data-board-query]")?.focus({ preventScroll: true });
+    });
+    document.querySelector("[data-board-remove]")?.addEventListener("click", () => setBoardSlot(null));
+    const results = document.querySelector("[data-board-results]");
+    document.querySelector("[data-board-query]")?.addEventListener("input", (event) => {
+      boardQuery = event.target.value;
+      results.innerHTML = boardSearchRows();
+      results.scrollTop = 0;
+    });
+    results?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-board-pokemon]");
+      if (button) setBoardSlot(button.dataset.boardPokemon);
+    });
+    const movePicker = document.querySelector("#nuzzle-move-picker");
+    if (movePicker) bindBoardMovePicker(movePicker, boardEditedPokemon());
+    const optionPicker = document.querySelector("#nuzzle-option-picker");
+    if (optionPicker) bindBoardOptionPicker(optionPicker, boardEditedPokemon());
+  }
+
+  function bindBoardOptionPicker(picker, mon) {
+    const search = picker.querySelector("[data-board-option-search]");
+    const results = picker.querySelector("[data-board-option-results]");
+    let kind;
+    const updateResults = () => {
+      const selected = kind === "ability" ? boardAbilityId(mon) : boardOptions[mon.id]?.item ?? "";
+      const options = kind === "ability" ? mon.abilityOptions : [{ id: "", name: "None" }, ...boardItemCatalog.values()];
+      const query = toId(search.value);
+      results.innerHTML = options.filter(({ name }) => orderedSearchMatch(toId(name), query)).map((option) =>
+        `<button type="button" class="ability-picker-option${selected === option.id ? " selected" : ""}" data-board-option-id="${option.id}" aria-pressed="${selected === option.id}">${Number.isInteger(option.spriteNumber) ? heldItemSprite(option) : ""}<span><strong>${escapeHtml(option.name)}</strong>${option.description || option.detail ? `<small>${escapeHtml(option.description || option.detail)}</small>` : ""}</span></button>`).join("")
+        || '<p class="nuzzle-note">No matches.</p>';
+      results.scrollTop = 0;
+    };
+    document.querySelectorAll("[data-board-option-open]").forEach((button) => button.addEventListener("click", () => {
+      kind = button.dataset.boardOptionOpen;
+      results.dataset.optionKind = kind;
+      picker.querySelector("h2").textContent = kind === "ability" ? "Choose an ability" : "Choose a held item";
+      picker.querySelector("[data-board-option-label]").textContent = kind === "ability" ? "Search abilities" : "Search held items";
+      search.value = "";
+      updateResults();
+      picker.showModal();
+    }));
+    search.addEventListener("input", updateResults);
+    results.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-board-option-id]");
+      if (!option) return;
+      boardOptions[mon.id] = { ...boardOptions[mon.id], [kind]: option.dataset.boardOptionId };
+      saveBoardTeam();
+      const scrollTop = document.querySelector(".nuzzle-builder").scrollTop;
+      picker.close();
+      render();
+      document.querySelector(".nuzzle-builder").scrollTop = scrollTop;
+      document.querySelector(`[data-board-option-open="${kind}"]`).focus({ preventScroll: true });
+    });
+    picker.querySelectorAll("[data-board-option-back]").forEach((button) => button.addEventListener("click", () => picker.close()));
+    picker.addEventListener("click", (event) => {
+      if (event.target === picker) picker.close();
+    });
+  }
+
+  function bindBoardMovePicker(picker, mon) {
+    const search = picker.querySelector("[data-board-move-query]");
+    const results = picker.querySelector("[data-board-move-results]");
+    const categoryButtons = picker.querySelectorAll("[data-board-move-category]");
+    let activeMoveSlot = 0;
+
+    const updateResults = () => {
+      results.innerHTML = boardMoveRows(mon, activeMoveSlot);
+      results.scrollTop = 0;
+      categoryButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.boardMoveCategory === boardMoveCategory)));
+    };
+    const setMove = (index, id) => {
+      const selected = boardMoves[mon.id] || [];
+      boardMoves[mon.id] = Array.from({ length: 4 }, (_, slot) => slot === index ? id : selected[slot] || null);
+      saveBoardTeam();
+      const builder = document.querySelector(".nuzzle-builder");
+      const scrollTop = builder.scrollTop;
+      if (picker.open) picker.close();
+      render();
+      document.querySelector(".nuzzle-builder").scrollTop = scrollTop;
+      document.querySelector(`[data-board-edit-move="${index}"]`)?.focus({ preventScroll: true });
+    };
+
+    document.querySelectorAll("[data-board-edit-move]").forEach((button) => button.addEventListener("click", () => {
+      activeMoveSlot = Number(button.dataset.boardEditMove);
+      boardQuery = "";
+      boardMoveCategory = "";
+      search.value = "";
+      updateResults();
+      picker.showModal();
+    }));
+    picker.querySelectorAll("[data-board-move-back]").forEach((button) => {
+      button.addEventListener("click", () => picker.close());
+    });
+    picker.addEventListener("click", (event) => {
+      if (event.target === picker) picker.close();
+    });
+    search.addEventListener("input", () => {
+      boardQuery = search.value;
+      updateResults();
+    });
+    categoryButtons.forEach((button) => button.addEventListener("click", () => {
+      boardMoveCategory = button.dataset.boardMoveCategory;
+      updateResults();
+    }));
+    document.querySelectorAll("[data-board-remove-move]").forEach((button) => button.addEventListener("click", () => {
+      setMove(Number(button.dataset.boardRemoveMove), null);
+    }));
+    results.addEventListener("click", (event) => {
+      const addMove = event.target.closest("[data-board-add-move]");
+      if (addMove) setMove(activeMoveSlot, addMove.dataset.boardAddMove);
+    });
+    picker.addEventListener("close", () => { boardQuery = ""; });
+  }
+
   function lead() {
-    const chosen = [...team].slice(0, 6);
+    const chosen = todayState.board ? boardSlots.filter(Boolean) : [...team].slice(0, 6);
     const trainer = todayState.trainer;
     return `<section class="screen lead-screen">${header()}<div class="arena battle-arena lead-arena"><div class="battle-platform enemy" aria-hidden="true"></div><div class="battle-platform player" aria-hidden="true"></div><img class="sprite trainer trainer-${escapeHtml(trainer.spriteId)}" src="${trainerSprite(trainer.spriteId)}" alt="${escapeHtml(trainer.name)}" /></div>
       <div class="lead-prompt"><p class="prompt">How will you start the battle?</p><h2 class="section-label">Choose Lead</h2>
-      <div class="lead-grid">${chosen.map(monButton).join("")}</div><div class="lead-details-slot" data-lead-details aria-live="polite">${leadDetails(selectedLeadId)}</div></div>
+      <div class="lead-grid">${chosen.map(monButton).join("")}</div><div class="lead-details-slot" data-lead-details aria-live="polite">${leadDetails(selectedLeadId)}</div>
+      ${todayState.board ? boardLineStatus() : ""}</div>
       ${battleError ? `<p class="battle-error" role="alert">${escapeHtml(battleError)}</p>` : ""}
-      <div class="lead-actions"><button class="gloss-button red" type="button" data-start-battle ${selectedLeadId && !battleLoading ? "" : "disabled"}>${battleLoading ? "Starting…" : "Start battle"}</button><button class="gloss-button purple" type="button" data-route="home">Back</button></div>
+      <div class="lead-actions"><button class="gloss-button red" type="button" data-start-battle ${selectedLeadId && !battleLoading ? "" : "disabled"}>${battleLoading ? "Starting…" : "Start battle"}</button><button class="gloss-button purple" type="button" data-route="${todayState.board ? "builder" : "home"}">Back</button></div>
     </section>`;
   }
 
   function monButton(id) {
-    const mon = mons[id];
+    const mon = todayState.board ? boardCatalog.get(id) : mons[id];
     const selected = id === selectedLeadId;
-    return `<button class="lead-choice${selected ? " selected" : ""}" type="button" data-select-lead="${id}" aria-label="Choose ${escapeHtml(mon.name)} as lead" aria-pressed="${selected}"><img class="sprite" src="${sprite(id)}" alt=""/><span>${mon.name}</span></button>`;
+    return `<button class="lead-choice${selected ? " selected" : ""}" type="button" data-select-lead="${id}" aria-label="Choose ${escapeHtml(mon.name)} as lead" aria-pressed="${selected}"><img class="sprite" src="${sprite(id, false, mon.spriteId)}" alt=""/><span>${escapeHtml(mon.name)}</span></button>`;
   }
 
   function leadDetails(id) {
-    const mon = mons[id];
+    const mon = todayState.board ? boardCatalog.get(id) : mons[id];
     if (!mon) return "";
     const statLabels = { hp: "HP", atk: "Atk", def: "Def", spa: "SpA", spd: "SpD", spe: "Spe" };
     const statOrder = ["hp", "atk", "def", "spa", "spd", "spe"];
@@ -768,12 +1201,14 @@
       const label = statLabels[stat];
       return `<span class="lead-stat" aria-label="${label}, ${statValues[stat] ?? "—"}"><small>${label}</small> <strong>${statValues[stat] ?? "—"}</strong></span>`;
     }).join("");
-    const moveDetails = mon.moveDetails || mon.moves.map((name) => ({ name, type: "Normal" }));
+    const moveDetails = todayState.board
+      ? (boardMoves[id] || []).filter(Boolean).map((move) => boardMoveCatalog.get(move))
+      : mon.moveDetails || mon.moves.map((name) => ({ name, type: "Normal" }));
     return `<article class="lead-details-card" aria-label="${escapeHtml(mon.name)} battle details">
-      <header><strong>${escapeHtml(mon.name)}</strong><span class="lead-detail-types">${mon.types.map((type) => `<i class="type-chip ${type.toLowerCase()}">${escapeHtml(type)}</i>`).join("")}</span></header>
-      <p class="lead-fact-line"><span><b>Ability:</b> ${escapeHtml(mon.ability)}</span><span><b>Item:</b> ${escapeHtml(mon.item || "None")}</span></p>
+      <header><strong>${escapeHtml(mon.name)}</strong><span class="lead-detail-types">${mon.types.map(showdownTypeIcon).join("")}</span></header>
+      <p class="lead-fact-line"><span><b>Ability:</b> ${escapeHtml(todayState.board ? boardAbilityName(mon) : mon.ability)}</span><span><b>Item:</b> ${escapeHtml((todayState.board ? boardHeldItem(mon)?.name : mon.item) || "None")}</span></p>
       <div class="lead-stat-line" aria-label="Battle stats">${statLine}</div>
-      <div class="lead-move-grid">${moveDetails.map((move) => `<span><strong>${escapeHtml(move.name)}</strong><i class="type-chip ${move.type.toLowerCase()}">${escapeHtml(move.type)}</i></span>`).join("")}</div>
+      <div class="lead-move-grid">${moveDetails.map((move) => `<span><strong>${escapeHtml(move.name)}</strong>${showdownTypeIcon(move.type)}</span>`).join("")}</div>
     </article>`;
   }
 
@@ -875,6 +1310,7 @@
   }
 
   function battleResultOverlay(state = battleState, { leaderboard = false, username = "" } = {}) {
+    if (todayState.board) return nuzzleBattleResult(state, leaderboard ? username : "");
     const knockouts = state.knockouts || [];
     const cards = state.opponent.team.map((pokemon) => {
       const defeatedBy = knockouts.filter((entry) => entry.defeated?.side === "opponent" && sameResultPokemon(entry.defeated, pokemon));
@@ -897,6 +1333,37 @@
     const owner = leaderboard ? `${username}${username.toLowerCase().endsWith("s") ? "’" : "’s"}` : "your";
     const closeAttribute = leaderboard ? "data-close-leaderboard-result" : "data-close-result";
     return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title"><button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button><header><span>${leaderboard ? "leaderboard battle result" : "daily battle result"}</span><h2 id="result-title">${heading}</h2><p>${escapeHtml(subheading)}</p></header>${standing}<div class="result-legend"><span class="green-key">▲ ${escapeHtml(owner)} Pokémon that KO'd it</span><span class="red-key">▼ ${escapeHtml(owner)} Pokémon it KO'd</span></div><div class="result-grid">${cards}</div></section></div>`;
+  }
+
+  function nuzzleResultBoard(state, line) {
+    const labels = state.nuzzleBoard || (state.challengeDate === todayState.date ? todayState.board.cells.map(({ label }) => label) : null);
+    if (!labels) return "";
+    const cells = labels.map((label, index) => {
+      const id = line?.assignment[index];
+      const battler = id ? state.player.team.find((mon) => (mon.startingSpeciesId || mon.id) === id) : null;
+      const mon = id ? boardCatalog.get(id) || battler : null;
+      return `<div class="nuzzle-result-tile${id ? " cleared" : ""}">
+        ${mon ? `<img src="${sprite(id, false, mon.spriteId, battler?.shiny)}" alt="${escapeHtml(mon.name)}">` : ""}
+        <span>${escapeHtml(label)}</span></div>`;
+    }).join("");
+    return `<div class="nuzzle-grid nuzzle-result-grid" role="group" aria-label="${line ? `Completed ${escapeHtml(boardLineLabel(line.name))}` : "Daily NUZZLE board"}">${boardColumnHeaders()}${cells}</div>`;
+  }
+
+  function nuzzleBattleResult(state, username = "") {
+    const victory = state.winner === "Player";
+    const lines = state.nuzzleLines || [];
+    const heading = lines.length ? "NUZZLE!" : victory ? "Victory!" : state.winner ? "Defeat" : "Battle complete";
+    const subheading = username ? `${username} vs. ${state.opponent.name} · Nuzzle #${state.challengeNumber || todayState.number}`
+      : state.forfeited ? `You forfeited against ${state.opponent.name}.` : `${state.opponent.name} · Nuzzle #${state.challengeNumber || todayState.number}`;
+    const closeAttribute = username ? "data-close-leaderboard-result" : "data-close-result";
+    return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal nuzzle-result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button>
+      <header><h2 id="result-title">${heading}</h2><p>${escapeHtml(subheading)}</p></header>
+      ${lines.length > 1 ? `<label class="nuzzle-result-lines"><span>Cleared line</span><select data-result-line>${lines.map(({ name }, index) => `<option value="${index}">${escapeHtml(boardLineLabel(name))}</option>`).join("")}</select></label>`
+        : lines.length ? `<p class="nuzzle-result-line">${escapeHtml(boardLineLabel(lines[0].name))}</p>`
+          : victory ? "<p class=\"nuzzle-result-line\">This team didn’t complete a line.</p>" : ""}
+      ${victory || username ? `<div data-nuzzle-result-board>${nuzzleResultBoard(state, lines[0])}</div>` : ""}
+    </section></div>`;
   }
 
   function baseStatTotal(pokemon) {
@@ -994,10 +1461,14 @@
     };
   }
 
+  function showdownTypeIcon(type) {
+    return `<span class="showdown-move-sprite"><img src="assets/showdown/types/${encodeURIComponent(type)}.png" alt="${escapeHtml(type)} type"></span>`;
+  }
+
   function showdownMoveRow(item, price = null) {
     const power = item.category === "Status" || !item.power ? "—" : item.power;
     const accuracy = item.accuracy === true ? "—" : `${item.accuracy}%`;
-    return `<span class="showdown-move-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.description || "No additional effect.")}</small></span><span class="showdown-move-data"><span class="showdown-move-sprite"><img src="assets/showdown/types/${encodeURIComponent(item.type)}.png" alt="${escapeHtml(item.type)} type"></span><span class="showdown-move-sprite"><img src="assets/showdown/categories/${encodeURIComponent(item.category)}.png" alt="${escapeHtml(item.category)} move"></span><span class="showdown-move-stat" data-move-stat><small>Power</small><b>${power}</b></span><span class="showdown-move-stat" data-move-stat><small>Accuracy</small><b>${accuracy}</b></span><span class="showdown-move-stat showdown-move-price${price === null ? " empty" : ""}" data-move-price><small>Price</small><b>${price === null ? "" : `₽${price.toLocaleString()}`}</b></span></span>`;
+    return `<span class="showdown-move-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.description || "No additional effect.")}</small></span><span class="showdown-move-data">${showdownTypeIcon(item.type)}<span class="showdown-move-sprite"><img src="assets/showdown/categories/${encodeURIComponent(item.category)}.png" alt="${escapeHtml(item.category)} move"></span><span class="showdown-move-stat" data-move-stat><small>Power</small><b>${power}</b></span><span class="showdown-move-stat" data-move-stat><small>Accuracy</small><b>${accuracy}</b></span><span class="showdown-move-stat showdown-move-price${price === null ? " empty" : ""}" data-move-price><small>Price</small><b>${price === null ? "" : `₽${price.toLocaleString()}`}</b></span></span>`;
   }
 
   function trainingMovePicker(mon) {
@@ -1240,9 +1711,9 @@
 
   function settingsScreen() {
     const adminActions = currentUser?.isAdmin
-      ? `<section class="more-developer" aria-labelledby="developer-actions-title"><h3 id="developer-actions-title">Developer</h3><div class="more-actions"><button class="gloss-button gold" type="button" data-route="config">Scheduler</button><button class="gloss-button slate" type="button" data-reset-daily-battle ${battleResetBusy || wipeMeBusy || !gameState?.dailyBattleAttempted ? "disabled" : ""}>${battleResetBusy ? "Resetting…" : "Battle reset"}</button><button class="gloss-button crystal" type="button" data-wipe-me ${wipeMeBusy || battleResetBusy ? "disabled" : ""}>${wipeMeBusy ? "Resetting…" : "Reset day"}</button></div><small class="more-status" role="status" aria-live="polite">${escapeHtml(wipeMeMessage || battleResetMessage)}</small></section>`
+      ? `<section class="more-developer" aria-labelledby="developer-actions-title"><h3 id="developer-actions-title">Developer</h3><div class="more-actions"><button class="gloss-button gold" type="button" data-route="config">Scheduler</button><button class="gloss-button slate" type="button" data-reset-daily-battle ${battleResetBusy || wipeMeBusy || !gameState?.dailyBattleAttempted ? "disabled" : ""}>${battleResetBusy ? "Resetting…" : "Battle reset"}</button>${todayState.board ? "" : `<button class="gloss-button crystal" type="button" data-wipe-me ${wipeMeBusy || battleResetBusy ? "disabled" : ""}>${wipeMeBusy ? "Resetting…" : "Reset day"}</button>`}</div><small class="more-status" role="status" aria-live="polite">${escapeHtml(wipeMeMessage || battleResetMessage)}</small></section>`
       : "";
-    return `<section class="screen">${header()}<div class="simple-stage more-stage${currentUser?.isAdmin ? " has-developer-actions" : ""}"><h2>More</h2><div class="more-actions"><button class="gloss-button red" type="button" data-open-more-card="how-to-play">How to play</button><button class="gloss-button yellow" type="button" data-open-more-card="nuzlocke">What a Nuzlocke is</button><button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button><button class="gloss-button blue" type="button" data-open-more-card="affiliation">Affiliation</button><button class="gloss-button discord" type="button" data-open-more-card="discord">Discord</button></div>${adminActions}${backButton()}</div>${moreCard()}</section>`;
+    return `<section class="screen">${header()}<div class="simple-stage more-stage${currentUser?.isAdmin ? " has-developer-actions" : ""}"><h2>More</h2><div class="more-actions"><button class="gloss-button red" type="button" data-open-more-card="how-to-play">How to play</button>${todayState.board ? "" : '<button class="gloss-button yellow" type="button" data-open-more-card="nuzlocke">What a Nuzlocke is</button>'}<button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button><button class="gloss-button blue" type="button" data-open-more-card="affiliation">Affiliation</button><button class="gloss-button discord" type="button" data-open-more-card="discord">Discord</button></div>${adminActions}${backButton()}</div>${moreCard()}</section>`;
   }
 
   function moreCard() {
@@ -1262,13 +1733,20 @@
       },
       affiliation: {
         title: "Affiliation",
-        content: `<p><strong>Nuzzle is an unofficial, fan-made daily <a href="https://bulbapedia.bulbagarden.net/wiki/Nuzlocke_Challenge" target="_blank" rel="noopener noreferrer">Nuzlocke</a> battle simulator.</strong></p><p>It turns the fan-created, self-imposed rules of a Nuzlocke into a daily puzzle, similar in spirit to Wordle or Pokédoku but built around a simulated battle.</p><p>Battles use the open-source <a href="https://github.com/smogon/pokemon-showdown" target="_blank" rel="noopener noreferrer">Pokémon Showdown</a> engine. Sprites are used for identification and readability in place of a text-only display.</p><p>Nuzzle is not affiliated with or endorsed by Nintendo, Creatures Inc., GAME FREAK inc., The Pokémon Company, Smogon, or Pokémon Showdown. Pokémon, Pokémon character names, and sprites are © Nintendo, Creatures Inc., and GAME FREAK inc.</p>`,
+        content: `${todayState.board
+          ? "<p><strong>Nuzzle is an unofficial, fan-made daily Pokémon puzzle and battle simulator.</strong></p>"
+          : '<p><strong>Nuzzle is an unofficial, fan-made daily <a href="https://bulbapedia.bulbagarden.net/wiki/Nuzlocke_Challenge" target="_blank" rel="noopener noreferrer">Nuzlocke</a> battle simulator.</strong></p><p>It turns the fan-created, self-imposed rules of a Nuzlocke into a daily puzzle, similar in spirit to Wordle or Pokédoku but built around a simulated battle.</p>'
+        }<p>Battles use the open-source <a href="https://github.com/smogon/pokemon-showdown" target="_blank" rel="noopener noreferrer">Pokémon Showdown</a> engine. Sprites are used for identification and readability in place of a text-only display.</p><p>Nuzzle is not affiliated with or endorsed by Nintendo, Creatures Inc., GAME FREAK inc., The Pokémon Company, Smogon, or Pokémon Showdown. Pokémon, Pokémon character names, and sprites are © Nintendo, Creatures Inc., and GAME FREAK inc.</p>`,
       },
       discord: {
         title: "Discord",
         content: `<p><strong>Join the <a href="https://discord.gg/nwWpFZHv7c" target="_blank" rel="noopener noreferrer">discord</a>!</strong></p><p>Share your runs, report bugs, follow game updates, and hang out with the Nuzzle community.</p>`,
       },
     };
+    if (todayState.board) {
+      cards["how-to-play"].content = `<ol class="more-card-steps"><li>Tap a tile on today's board to find matching Pokémon.</li><li>Build a team of six. Each Pokémon fills one tile in a row, column, or diagonal. The builder and battle preview show which lines your team covers.</li><li>Pick a lead and beat the daily trainer to complete every line your team covers.</li><li>After your battle, check today's leaderboard to see other players' lines and win streaks.</li></ol>`;
+      cards.schedule.content = "<p>A new board and trainer arrive every day at midnight Eastern time.</p>";
+    }
     const card = cards[moreCardOpen];
     if (!card) return "";
     return `<div class="auth-backdrop more-card-backdrop" data-close-more-card><section class="auth-card more-card more-card-${moreCardOpen}" role="dialog" aria-modal="true" aria-labelledby="more-card-title"><button class="auth-close" type="button" aria-label="Close ${card.title}" data-close-more-card>×</button><h2 id="more-card-title">${card.title}</h2><div class="more-card-content">${card.content}</div><button class="gloss-button purple more-card-back" type="button" data-close-more-card>Back</button></section></div>`;
@@ -1446,9 +1924,10 @@
       if (battleLogFollow) battleLogHasNew = false;
     }
     hideTooltip();
-    const screens = { home, lead, battle, pc, bag, encounters: encountersScreen, mart, leaderboard: leaderboardScreen, settings: settingsScreen, config: configScreen };
+    const screens = { home, lead, battle, pc, bag, encounters: encountersScreen, mart, builder: boardBuilder, leaderboard: todayState.board ? boardLeaderboard : leaderboardScreen, settings: settingsScreen, config: configScreen };
     app.innerHTML = `${screens[route] ? screens[route]() : simpleScreen(route)}${welcomeCard()}`;
     bind();
+    if (todayState.board) bindBoard();
     if (pendingBattleAnimation && route === "battle") requestAnimationFrame(playPendingBattleAnimation);
     leaderboardScrollCaptureLocked = false;
     updateCountdown();
@@ -1459,13 +1938,19 @@
     const currentHp = Number.isFinite(mon.hp) && mon.maxHp > 0
       ? `<div class="tip-row">HP: ${(100 * mon.hp / mon.maxHp).toFixed(1)}% (${mon.hp}/${mon.maxHp})</div>`
       : "";
-    const types = mon.types.map((type) => `<i class="type-chip ${toId(type)}">${escapeHtml(type)}</i>`).join("");
+    const types = todayState.board ? mon.types.map(showdownTypeIcon).join("")
+      : mon.types.map((type) => `<i class="type-chip ${toId(type)}">${escapeHtml(type)}</i>`).join("");
     const stats = trainingStats.map(([key, label]) => `${label} ${mon.baseStats[key]}`).join(" / ");
-    const moveList = mon.moves.map((move) => `• ${escapeHtml(move)}`).join("<br>");
+    const moveList = todayState.board
+      ? `<strong>Moves</strong><ul class="tip-moves">${mon.moves.map((move) => `<li>${escapeHtml(move)}</li>`).join("")}</ul>`
+      : mon.moves.map((move) => `• ${escapeHtml(move)}`).join("<br>");
+    const matchups = mon.matchups ? [
+      ["Weak to", mon.matchups.weakTo], ["Strong against", mon.matchups.strongAgainst], ["Coverage", mon.matchups.coverage],
+    ].map(([label, types]) => `<div class="tip-row tip-matchup"><strong>${label}</strong><span>${types.map(showdownTypeIcon).join("") || "—"}</span></div>`).join("") : "";
     return `<div class="tip-head">${escapeHtml(mon.name)}<span class="tip-types">${types}</span></div>
       ${currentHp}
       <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}</div>
-      <div class="tip-row">${stats}</div><div class="tip-row">${moveList}</div>`;
+      <div class="tip-row">${stats}</div><div class="tip-row">${moveList}</div>${matchups}`;
   }
 
   function bindBattlerTip(image, side) {
@@ -2776,7 +3261,7 @@
       avatarError = "";
       pendingRoute = null;
       render();
-      requestAnimationFrame(() => document.querySelector(currentUser?.isGuest ? "[data-guest-register]" : currentUser ? "[data-logout]" : "#auth-username")?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => document.querySelector(currentUser?.isGuest ? "[data-guest-login]" : currentUser ? "[data-logout]" : "#auth-username")?.focus({ preventScroll: true }));
     });
     document.querySelectorAll("[data-close-auth]").forEach((element) => element.addEventListener("click", (event) => {
       if (element.classList.contains("auth-backdrop") && event.target !== element) return;
@@ -2838,6 +3323,12 @@
     });
     document.querySelectorAll("[data-route]").forEach((button) => button.addEventListener("click", () => {
       const requestedRoute = button.dataset.route;
+      if (requestedRoute === "builder" && route === "home") {
+        boardFilter = null;
+        boardQuery = "";
+        boardMoveCategory = "";
+        boardPickingReplacement = false;
+      }
       if (!currentUser && requestedRoute !== "home") {
         openAuth(requestedRoute);
         return;
@@ -2970,6 +3461,11 @@
       resultOverlayOpen = true;
       render();
       if (battleState?.winner === "Player") void refreshVictoryStanding();
+    });
+    document.querySelector("[data-result-line]")?.addEventListener("change", (event) => {
+      const result = route === "leaderboard" ? leaderboardResult : battleState;
+      const line = result.nuzzleLines[Number(event.target.value)];
+      document.querySelector("[data-nuzzle-result-board]").innerHTML = nuzzleResultBoard(result, line);
     });
     document.querySelectorAll("[data-close-result]").forEach((element) => element.addEventListener("click", (event) => {
       if (element.classList.contains("result-backdrop") && event.target !== element) return;
@@ -3304,7 +3800,9 @@
     document.querySelectorAll("[data-battle-move-tip]").forEach((element) => addInfoInteractions(element, () => battleMoveTip(element.dataset.battleMoveTip)));
     document.onkeydown = (event) => {
       if (event.key === "Escape") hideTooltip();
-      if (event.key === "Escape" && moreCardOpen) {
+      if (event.key === "Escape" && leaderboardResultId) {
+        closeLeaderboardResult();
+      } else if (event.key === "Escape" && moreCardOpen) {
         const trigger = moreCardOpen;
         moreCardOpen = null;
         render();
@@ -3391,7 +3889,7 @@
     if (!currentUser) return;
     const battleId = gameState?.dailyBattleAttempted && gameState?.dailyBattleId
       ? gameState.dailyBattleId
-      : currentUser.isGuest ? null : localStorage.getItem("nuzzleBattleId");
+      : todayState.board || currentUser.isGuest ? null : localStorage.getItem("nuzzleBattleId");
     if (!battleId) return;
     try {
       acceptBattleState(await apiRequest(`/api/battles/${battleId}`));
@@ -3406,7 +3904,8 @@
 
   async function loadSession() {
     try {
-      await Promise.all([loadContent(), loadToday()]);
+      await loadToday();
+      if (!todayState.board) await loadContent();
       const result = await apiRequest("/api/auth/me");
       currentUser = result.user;
       welcomeOpen = Boolean(currentUser && !currentUser.welcomeSeen);

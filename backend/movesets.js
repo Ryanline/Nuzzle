@@ -89,6 +89,9 @@ const lowValueStatusMoves = new Set([
   "confide", "defensecurl", "flash", "growl", "harden", "leer", "playnice", "sandattack",
   "smokescreen", "stringshot", "sweetscent", "tailwhip", "withdraw",
 ]);
+const boardTargetTypes = Dex.types.names().filter((type) => type !== "Stellar");
+const boardWeakTargets = new Map(boardTargetTypes.map((type) => [type, boardTargetTypes.filter((target) =>
+  Dex.getImmunity(type, target) && Dex.getEffectiveness(type, target) > 0)]));
 
 function directMoveIds(speciesId) {
   return [...new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset)))];
@@ -164,10 +167,8 @@ function signatureIds(speciesId, table) {
   return table[speciesId] || [];
 }
 
-export function generateEncounterMoves(speciesId) {
-  const species = Dex.species.get(speciesId);
-  const legalIds = new Set(directMoveIds(speciesId));
-  const legalMoves = [...legalIds].map((id) => Dex.moves.get(id));
+function selectCoreMoves(species, legalMoves, choose) {
+  const legalIds = new Set(legalMoves.map(({ id }) => id));
   const pool = legalMoves.filter(validRandomMove);
   const selected = [];
 
@@ -175,13 +176,20 @@ export function generateEncounterMoves(speciesId) {
     const candidates = pool.filter((move) => validStab(move, type, species) && !selected.includes(move.id));
     const fallback = legalMoves.filter((move) => move.exists && !move.isMax && !move.isZ && !bannedRandomMoves.has(move.id) && isDamaging(move) && isStabType(move, type, species) && accuracy(move) >= 70 && !selected.includes(move.id));
     const choicePool = candidates.length ? candidates : fallback;
-    if (choicePool.length) selected.push(weightedChoice(choicePool, (move) => stabWeight(move, species)).id);
+    if (choicePool.length) selected.push(choose(choicePool, (move) => stabWeight(move, species)).id);
   }
 
-  for (const id of signatureIds(speciesId, guaranteedSignatures)) {
+  for (const id of signatureIds(species.id, guaranteedSignatures)) {
     if (!selected.includes(id) && legalIds.has(id) && selected.length < 4) selected.push(id);
   }
 
+  return { pool, selected };
+}
+
+export function generateEncounterMoves(speciesId) {
+  const species = Dex.species.get(speciesId);
+  const legalMoves = directMoveIds(speciesId).map((id) => Dex.moves.get(id));
+  const { pool, selected } = selectCoreMoves(species, legalMoves, weightedChoice);
   const optionalIds = new Set(signatureIds(speciesId, optionalSignaturePool));
   while (selected.length < 4) {
     const candidates = pool.filter((move) => !selected.includes(move.id));
@@ -191,6 +199,47 @@ export function generateEncounterMoves(speciesId) {
 
   while (selected.length < 4) selected.push(selected.at(-1) || "tackle");
   return selected.slice(0, 4).map((id) => Dex.moves.get(id).name);
+}
+
+export function generateBoardDefaultMoves(species, legalMoves) {
+  const best = (moves, score) => moves.toSorted((a, b) => score(b) - score(a) || a.id.localeCompare(b.id))[0];
+  const preferAccurate = (moves, score) => best(moves, (move) => score(move)
+    + (accuracy(move) >= 90 ? 10 : 0)
+    + Math.min(effectivePower(move), 100) / 1000
+    - (move.flags?.recharge || move.flags?.charge ? 0.25 : 0));
+  const { pool, selected } = selectCoreMoves(species, legalMoves, preferAccurate);
+  const covered = new Set();
+  const addCoverage = (type) => {
+    for (const target of boardWeakTargets.get(type) || []) covered.add(target);
+  };
+  for (const type of species.types) addCoverage(type);
+
+  const nonStab = (move) => !species.types.some((type) => isStabType(move, type, species));
+  const selectedTypes = new Set();
+  for (const move of legalMoves) {
+    if (!selected.includes(move.id) || !isDamaging(move) || !nonStab(move)) continue;
+    selectedTypes.add(move.type);
+    addCoverage(move.type);
+  }
+  while (selected.length < 4) {
+    const remaining = pool.filter((move) => !selected.includes(move.id));
+    const coverage = remaining.filter((move) => isDamaging(move) && nonStab(move) && !selectedTypes.has(move.type)
+      && boardWeakTargets.get(move.type)?.length);
+    const damaging = remaining.filter(isDamaging);
+    const candidates = coverage.length ? coverage : damaging.length ? damaging : remaining;
+    if (!candidates.length) break;
+    const choice = preferAccurate(candidates, (move) => {
+      const extraTargets = (boardWeakTargets.get(move.type) || []).filter((type) => !covered.has(type)).length;
+      return stabWeight(move, species) + extraTargets * 0.18;
+    });
+    selected.push(choice.id);
+    if (isDamaging(choice)) {
+      selectedTypes.add(choice.type);
+      addCoverage(choice.type);
+    }
+  }
+  if (!selected.length) selected.push(legalMoves[0].id);
+  return selected;
 }
 
 export const encounterSignatureMoves = guaranteedSignatures;

@@ -4,6 +4,7 @@ import "./custom-battle-species.js";
 import { buildBrockTeam, buildPlayerTeam } from "./teams.js";
 import { pokemonSetView } from "./pokemon-set-view.js";
 import { defaultLaunchDate } from "./game-clock.js";
+import { boardStreak } from "./board-cutover.js";
 
 const require = createRequire(import.meta.url);
 const { BattleStream, Dex, Teams, getPlayerStreams, toID } = require("pokemon-showdown");
@@ -33,6 +34,13 @@ function seed() {
 function speciesBst(speciesName) {
   const species = Dex.species.get(speciesName);
   return species.exists ? Object.values(species.baseStats).reduce((sum, stat) => sum + stat, 0) : null;
+}
+
+function nuzzleStartingTeam(record) {
+  return (record.playerTeam || []).map((set) => {
+    const species = Dex.species.get(set.species);
+    return { id: species.id, name: species.name, spriteId: species.spriteid || species.id, shiny: Boolean(set.shiny) };
+  });
 }
 
 function battleTeamBst(record) {
@@ -1496,6 +1504,8 @@ export class BattleController {
       },
       challengeDate: this.record.challengeDate || null,
       challengeNumber: this.record.challengeNumber || null,
+      nuzzleLines: battle.ended && battle.winner === "Player" ? this.record.nuzzleLines : undefined,
+      nuzzleBoard: battle.ended && battle.winner === "Player" ? this.record.nuzzleBoard : undefined,
       knockouts: structuredClone(this.knockouts),
       effects: battleEffectsView(battle),
       moves,
@@ -1632,6 +1642,58 @@ export class BattleService {
         || left.teamSize - right.teamSize
         || String(left.completedAt).localeCompare(String(right.completedAt)))
       .map((entry, index) => ({ rank: index + 1, ...entry }));
+  }
+
+  nuzzleLeaderboard(challengeDate, userById, cutover = null) {
+    const attempts = new Map();
+    for (const { record } of this.battles.values()) {
+      if (record.dailyAttemptReset || !record.itemsSettled || !record.result || !Array.isArray(record.nuzzleLines)) continue;
+      if (!attempts.has(record.userId)) attempts.set(record.userId, new Map());
+      attempts.get(record.userId).set(record.challengeDate, record);
+    }
+    const entries = [];
+    for (const [userId, days] of attempts) {
+      const record = days.get(challengeDate);
+      const user = userById(userId);
+      if (!record || !user) continue;
+      const carried = cutover?.streaks[userId];
+      const streak = boardStreak(days, challengeDate, carried ? { date: cutover.date, ...carried } : null);
+      entries.push({
+        battleId: record.id,
+        username: user.username,
+        avatarSpriteId: user.avatarSpriteId,
+        streak,
+        won: record.result.winner === "Player",
+        completedAt: record.completedAt || record.createdAt,
+        lines: record.result.winner === "Player" ? record.nuzzleLines.map(({ name }) => name) : [],
+        team: nuzzleStartingTeam(record),
+      });
+    }
+    entries.sort((a, b) => b.streak - a.streak || a.completedAt.localeCompare(b.completedAt));
+    let rank = 0;
+    return entries.map((entry, i) => {
+      if (!i || entry.streak !== entries[i - 1].streak) rank = i + 1;
+      return { ...entry, rank };
+    });
+  }
+
+  nuzzleLeaderboardResult(id, challengeDate, userById) {
+    const record = this.battles.get(id)?.record;
+    if (!record || record.dailyAttemptReset || record.challengeDate !== challengeDate || !record.itemsSettled
+      || !record.result || !Array.isArray(record.nuzzleLines)) return null;
+    const user = userById(record.userId);
+    if (!user) return null;
+    return {
+      username: user.username,
+      winner: record.result.winner,
+      forfeited: Boolean(record.forfeited),
+      challengeDate,
+      challengeNumber: record.challengeNumber,
+      opponent: { name: record.trainerName },
+      player: { team: nuzzleStartingTeam(record) },
+      nuzzleBoard: record.nuzzleBoard,
+      nuzzleLines: record.result.winner === "Player" ? record.nuzzleLines : [],
+    };
   }
 
   combinedLeaderboard(challengeDate, identityById, currentPlayerId = null) {
@@ -1825,7 +1887,7 @@ export class BattleService {
     }
   }
 
-  async create({ partyIds, leadId, playerTeam = null, opponentTeam = null, trainerName = "Brock", trainerSpriteId = "brock", challengeDate = null, challengeNumber = null }, userId = null) {
+  async create({ partyIds, leadId, playerTeam = null, opponentTeam = null, trainerName = "Brock", trainerSpriteId = "brock", challengeDate = null, challengeNumber = null, nuzzleLines, nuzzleBoard }, userId = null) {
     const attemptKey = this.dailyAttemptKey(userId, challengeDate);
     if (attemptKey && this.dailyAttempts.has(attemptKey)) choiceError("You already used today's daily battle attempt.", 409);
     const teamSnapshot = playerTeam || buildPlayerTeam(partyIds, leadId);
@@ -1847,6 +1909,8 @@ export class BattleService {
       trainerSpriteId,
       challengeDate,
       challengeNumber,
+      nuzzleLines,
+      nuzzleBoard,
       choices: { p1: [], p2: [] },
       forfeited: false,
       itemAcquisitions: [],

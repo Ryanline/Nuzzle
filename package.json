@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "node --watch backend/server.js",
+    "dev:board": "node --watch backend/server.js --board-preview",
     "start": "node backend/server.js",
     "test": "node --test backend/test/*.test.js",
     "test:browser": "node backend/test/run-browser.mjs",
