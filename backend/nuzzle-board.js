@@ -24,6 +24,7 @@ const growthRates = [null, "Slow", "Medium Fast", "Fast", "Medium Slow", "Errati
 const fossils = new Set([138, 139, 140, 141, 142, 345, 346, 347, 348, 408, 409, 410, 411, 564, 565, 566, 567, 696, 697, 698, 699, 880, 881, 882, 883]);
 const starterRoots = new Set([1, 4, 7, 152, 155, 158, 252, 255, 258, 387, 390, 393, 495, 498, 501, 650, 653, 656, 722, 725, 728, 810, 813, 816, 906, 909, 912]);
 const pikaClones = new Set([183, 311, 312, 417, 587, 702, 777, 877, 921, 922, 923]);
+const additionalPikaClones = new Set(["pichu", "pikachu", "raichu", "raichualola", "mimikyu", "makuhita"]);
 const pseudos = new Set([149, 248, 373, 376, 445, 635, 706, 784, 887, 998]);
 const abilityImmunities = {
   Ground: ["Levitate", "Earth Eater"],
@@ -109,7 +110,7 @@ function collectFacts(species, moves, abilities) {
   if (fossils.has(species.num)) add("fossil", "Fossil");
   if (starterRoots.has(ancestors.at(-1)?.num ?? species.num)) add("starter", "Starter line");
   if (pseudos.has(species.num)) add("pseudo", "Pseudo-legendary");
-  if (pikaClones.has(species.num)) add("pika", "Pika clone");
+  if (pikaClones.has(species.num) || additionalPikaClones.has(species.id)) add("pika", "Pika clone");
   if (ancestors[0]?.id === "eevee") add("eevee", "Eeveelution");
   const gender = { N: "Genderless", M: "Male-exclusive", F: "Female-exclusive" }[species.gender];
   if (gender) add("gender", gender);
@@ -182,6 +183,14 @@ export function nuzzleMoveCatalog() {
 
 export function nuzzleHeldItems() {
   return boardContent().items;
+}
+
+export function refreshPikaCloneTile(board) {
+  const tile = board.cells.find(({ label }) => label === "Pika clone");
+  if (!tile) return board;
+  const [{ candidates }] = boardContent().families.get("pika");
+  if (tile.candidates.length === candidates.length && tile.candidates.every((id, i) => id === candidates[i])) return board;
+  return { ...board, cells: board.cells.map((cell) => cell === tile ? { ...cell, candidates } : cell) };
 }
 
 export function generateBoard(date) {

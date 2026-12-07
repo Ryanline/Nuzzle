@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BattleService } from "../battle-service.js";
-import { generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleLearnset } from "../nuzzle-board.js";
+import { generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleLearnset, refreshPikaCloneTile } from "../nuzzle-board.js";
 import { boardLines, matchLine, matchingLines } from "../../frontend/nuzzle-lines.js";
 import { pokemonMatchups } from "../pokemon-set-view.js";
 
@@ -35,6 +35,21 @@ test("each daily line can be solved with six different species", () => {
     assert.equal(build.playerTeam[0].species, catalog.find(({ id }) => id === lead).name);
     assert.ok(build.nuzzleLines.some(({ name }) => name === line.name));
   }
+});
+
+test("an existing Pika clone tile keeps its position and includes the added species", () => {
+  const board = { id: "2026-12-07", cells: [
+    { label: "Fire type", candidates: ["charmander"] },
+    { label: "Pika clone", candidates: ["marill", "plusle", "minun"] },
+  ] };
+  const updated = refreshPikaCloneTile(board);
+  assert.equal(updated.id, board.id);
+  assert.equal(updated.cells[0], board.cells[0]);
+  assert.equal(updated.cells[1].label, "Pika clone");
+  for (const id of ["pichu", "pikachu", "raichu", "raichualola", "mimikyu", "makuhita", "marill", "plusle", "minun"]) {
+    assert.ok(updated.cells[1].candidates.includes(id), id);
+  }
+  assert.equal(refreshPikaCloneTile(updated), updated);
 });
 
 test("potential abilities and learnable moves count regardless of the selected build", () => {

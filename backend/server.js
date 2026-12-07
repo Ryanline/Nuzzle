@@ -14,7 +14,7 @@ import { avatarSprites, trainerSprites, TrainerStore } from "./trainer-store.js"
 import { showdownTrainerSpriteIds } from "./trainer-sprite-ids.js";
 import { applyInfinightHypeRollback } from "./one-time-rollback.js";
 import { applyLiveTrainerAdjustments } from "./live-trainer-adjustments.js";
-import { boardRulesVersion, generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleHeldItems, nuzzleMoveCatalog } from "./nuzzle-board.js";
+import { boardRulesVersion, generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleHeldItems, nuzzleMoveCatalog, refreshPikaCloneTile } from "./nuzzle-board.js";
 import { pokemonMatchups } from "./pokemon-set-view.js";
 import { loadBoardCutover } from "./board-cutover.js";
 import { gameDate } from "./game-clock.js";
@@ -92,13 +92,17 @@ await auth.initialize();
 if (!boardMode) await game.initialize();
 await trainers.initialize();
 await applyLiveTrainerAdjustments(trainers);
+const startupGameDate = gameDate(new Date(), process.env.NUZZLE_TIME_ZONE);
 const cutover = boardLive
-  ? await loadBoardCutover(dataDirectory, gameDate(new Date(), process.env.NUZZLE_TIME_ZONE), (id) => auth.identityById(id))
+  ? await loadBoardCutover(dataDirectory, startupGameDate, (id) => auth.identityById(id))
   : null;
 await service.initialize();
 if (boardMode) {
   for (const board of await boardStore.loadAll()) {
-    if (board.version === boardRulesVersion) boards.set(board.id, Promise.resolve(board));
+    if (board.version !== boardRulesVersion) continue;
+    const current = board.id === startupGameDate ? refreshPikaCloneTile(board) : board;
+    if (current !== board) await boardStore.save(current);
+    boards.set(board.id, Promise.resolve(current));
   }
 } else {
   game.setDailyOutcomeLookup((userId, date) => service.dailyOutcome(userId, date));
