@@ -829,11 +829,17 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
   }
 
   function boardGrid(mode) {
-    return `<div class="nuzzle-grid" role="group" aria-label="Daily NUZZLE board">
+    const queued = mode === "builder" ? boardSlots.filter(Boolean) : [];
+    return `<div class="nuzzle-grid${mode === "builder" ? " nuzzle-filter-grid" : ""}" role="group" aria-label="Daily NUZZLE board">
       ${boardColumnHeaders()}
-      ${todayState.board.cells.map(({ label }, i) => `<button type="button" data-board-cell="${i}"
-        aria-label="Row ${Math.floor(i / 6) + 1}, column ${i % 6 + 1}: ${escapeHtml(label)}"
-        ${mode === "builder" ? `aria-pressed="${boardFilter === i}"` : ""}>${escapeHtml(label)}</button>`).join("")}
+      ${todayState.board.cells.map(({ label, candidates }, i) => {
+        const mon = boardCatalog.get(queued.find((id) => candidates.includes(id)));
+        return `<button type="button" data-board-cell="${i}"${mon ? ' class="satisfied"' : ""}
+          aria-label="Row ${Math.floor(i / 6) + 1}, column ${i % 6 + 1}: ${escapeHtml(label)}${mon ? `, matched by ${escapeHtml(mon.name)}` : ""}"
+          ${mode === "builder" ? `aria-pressed="${boardFilter === i}"` : ""}>
+          ${mon ? `<img src="${sprite(mon.id, false, mon.spriteId)}" alt="">` : ""}<span>${escapeHtml(label)}</span>
+        </button>`;
+      }).join("")}
     </div>`;
   }
 
@@ -963,7 +969,7 @@ import { boardLineLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js
     const mon = boardEditedPokemon();
     const ready = boardTeamReady();
     const trainer = todayState.trainer;
-    return `<section class="screen nuzzle-screen nuzzle-builder">${header()}
+    return `<section class="screen nuzzle-screen nuzzle-builder${mon ? " nuzzle-builder-summary" : ""}">${header()}
       <h2 class="nuzzle-heading">Team builder</h2>
       <h3 class="nuzzle-team-label">${escapeHtml(trainer.name)}’s team</h3>
       <div class="nuzzle-team nuzzle-scout-team" role="group" aria-label="${escapeHtml(trainer.name)}’s team">

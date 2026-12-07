@@ -1546,6 +1546,11 @@ html[data-theme="dark"] .encounter-card.mystery:disabled:hover { border-color: #
 .nuzzle-team button[aria-pressed="true"] {
   border-color: var(--blue-b); background: color-mix(in srgb, var(--blue-a) 28%, var(--surface));
 }
+.nuzzle-filter-grid button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: clamp(48px, 9dvh, 67px); }
+.nuzzle-filter-grid button.satisfied { border-color: var(--gold-b); background: color-mix(in srgb, var(--yellow-a) 60%, var(--page)); }
+html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color-mix(in srgb, var(--gold-b) 24%, var(--page)); }
+.nuzzle-filter-grid button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--blue-b); }
+.nuzzle-filter-grid button img { width: 100%; height: clamp(20px, 4dvh, 30px); object-fit: contain; image-rendering: pixelated; }
 .nuzzle-team .party-slot { min-width: 0; min-height: 69px; padding: 4px 2px; gap: 2px; cursor: pointer; }
 .nuzzle-team .party-slot img { flex: 0 0 auto; width: 100%; height: 50px; max-height: calc(100% - 16px); object-fit: contain; image-rendering: pixelated; }
 .nuzzle-team .party-slot span { max-width: 100%; font-size: 10px; overflow-wrap: anywhere; }
@@ -1565,14 +1570,6 @@ html[data-theme="dark"] .encounter-card.mystery:disabled:hover { border-color: #
   .nuzzle-opponent-team img { height: 58px; }
   .nuzzle-home .nuzzle-grid button { min-height: 48px; }
   .nuzzle-home .nuzzle-grid { margin-block: 5px; }
-}
-@media (max-height: 600px) and (max-width: 480px) {
-  .nuzzle-home .screen-header { height: 62px; }
-  .nuzzle-opponent-trainer { height: 60px; }
-  .nuzzle-opponent-team img { height: 54px; }
-  .nuzzle-home .nuzzle-grid { gap: 3px; margin-block: 5px; }
-  .nuzzle-home .nuzzle-grid button { min-height: 40px; }
-  .nuzzle-home .nuzzle-home-actions { margin-top: 7px; }
 }
 .nuzzle-status { padding: 8px 10px; margin: 10px 0; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; font-size: 13px; }
 .nuzzle-status.qualified { border-color: var(--green-b); }
@@ -1675,6 +1672,36 @@ html[data-theme="dark"] .nuzzle-result-modal.victory h2 { color: var(--green-a);
 .nuzzle-result-tile.cleared { border-color: var(--green-b); background: color-mix(in srgb, var(--green-a) 27%, var(--page)); }
 html[data-theme="dark"] .nuzzle-result-tile.cleared { background: color-mix(in srgb, var(--green-b) 25%, var(--page)); }
 .nuzzle-result-tile img { width: 100%; height: clamp(24px, 7vw, 42px); object-fit: contain; image-rendering: pixelated; }
+
+@media (max-width: 520px) and (orientation: portrait) {
+  .nuzzle-home { height: var(--viewport-height); padding-bottom: max(7px, var(--safe-bottom)); }
+  .nuzzle-home .screen-header, .nuzzle-builder .screen-header { height: 53px; flex-basis: 53px; }
+  .nuzzle-home .header-title-group { right: 104px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+  .nuzzle-home .screen-title { text-align: left; }
+  .nuzzle-home .screen-meta { white-space: normal; font-size: 11px; }
+  .nuzzle-opponent { flex-shrink: 0; }
+  .nuzzle-opponent-trainer { height: clamp(38px, 7.2dvh, 65px); }
+  .nuzzle-opponent-team img { height: clamp(32px, 6.3dvh, 58px); }
+  .nuzzle-home .nuzzle-grid { flex: 1 1 0; min-height: 0; grid-template-rows: auto repeat(6, minmax(min-content, 1fr)); gap: 3px; margin-block: 4px; }
+  .nuzzle-home .nuzzle-column { line-height: 1.05; }
+  .nuzzle-home .nuzzle-grid button { min-height: 0; padding: 1px; font-size: clamp(9px, 1.55dvh, 12px); line-height: 1.07; }
+  .nuzzle-home .nuzzle-home-actions { flex-shrink: 0; gap: 5px; margin-top: 5px; }
+  .nuzzle-home .nuzzle-home-actions .gloss-button { min-height: clamp(32px, 5.4dvh, 43px); padding-block: 2px 4px; }
+  .nuzzle-builder .nuzzle-heading { margin: 0 0 5px; font-size: 18px; }
+  .nuzzle-builder .nuzzle-team-label, .nuzzle-builder .nuzzle-summary-label { margin: 4px 0 3px; line-height: 1.1; }
+  .nuzzle-builder .nuzzle-team .party-slot { height: clamp(46px, 8.1dvh, 68px); min-height: 0; padding-block: 2px; }
+  .nuzzle-builder .nuzzle-team .party-slot img { height: clamp(28px, 5.7dvh, 49px); max-height: calc(100% - 13px); }
+  .nuzzle-builder .nuzzle-move-heading { margin-block: 7px 3px; }
+  .nuzzle-builder .nuzzle-move-heading button { min-height: 29px; }
+  .nuzzle-builder .nuzzle-base-stats div { padding-block: 1px; }
+  .nuzzle-builder .nuzzle-summary-facts { gap: 3px; margin: 6px 0 2px; }
+  .nuzzle-builder .nuzzle-summary-facts button { min-height: 29px; padding-block: 1px; }
+  .nuzzle-builder-summary > .nuzzle-picked-moves { flex: 1 1 0; min-height: 116px; max-height: 204px; grid-auto-rows: minmax(0, 1fr); gap: 3px; }
+  .nuzzle-builder .nuzzle-picked-moves .showdown-move-row { min-height: 0; padding-block: 2px; }
+  .nuzzle-builder .nuzzle-picked-moves .showdown-move-copy > small { -webkit-line-clamp: 1; }
+  .nuzzle-builder .nuzzle-builder-actions { padding-top: 6px; }
+  .nuzzle-builder .nuzzle-builder-actions .gloss-button { min-height: 35px; padding-block: 2px 4px; }
+}
 
 @media (max-width: 520px) {
   .encounter-choice { gap: 5px; }
