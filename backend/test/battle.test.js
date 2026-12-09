@@ -843,8 +843,9 @@ test("classic streaks rank by consecutive wins and remain active until today's r
   }
   const leaderboard = (date) => service.classicLeaderboard(date, (id) => ({ username: id }), "carol")
     .map(({ username, streak, rank }) => [username, streak, rank]);
-  assert.deepEqual(leaderboard("2026-12-08"), [["alice", 2, 1], ["bob", 2, 1], ["carol", 0, 2]]);
-  assert.deepEqual(leaderboard("2026-12-09"), [["bob", 2, 1], ["carol", 0, 2]]);
+  assert.deepEqual(leaderboard("2026-12-08"), [["bob", 2, 1], ["carol", 0, 2]]);
+  assert.deepEqual(leaderboard("2026-12-09"), []);
+  assert.equal(service.currentStreak("alice", "2026-12-08"), 2);
 });
 
 test("a classic forfeit keeps surviving Pokémon and stays complete after restart", async () => {

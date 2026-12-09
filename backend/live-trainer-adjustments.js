@@ -48,8 +48,16 @@ IVs: 0 Atk
 - Signal Beam
 - Acid Spray`;
 
-export async function applyLiveTrainerAdjustments(trainers) {
+export async function applyLiveTrainerAdjustments(trainers, { promoteLindsey = false } = {}) {
   const today = await trainers.current();
+  if (promoteLindsey && today.date === "2026-12-09") {
+    try {
+      return await trainers.promoteQueuedTrainer(today.date, "Psychic Lindsey");
+    } catch (error) {
+      console.error("Could not promote Psychic Lindsey:", error.message);
+      return false;
+    }
+  }
   if (today.date === "2026-11-15") return trainers.replaceDailyPokemon(today.date, "Arboliva", vanilluxeTeamText);
   if (today.date === "2026-11-17") return trainers.simplifyDailyStats(today.date);
   if (today.date === "2026-11-19") return trainers.replaceDailyTrainer(today.date, {

@@ -1855,29 +1855,29 @@ export class BattleService {
   }
 
   classicLeaderboard(date, identityById, playerId) {
-    const players = new Set([...this.battles.values()].map(({ record }) => record.userId).filter(Boolean));
-    for (const id of this.streakCarry()?.streaks.keys() || []) players.add(id);
-    players.add(playerId);
+    const players = new Set([...this.battles.values()]
+      .filter(({ record }) => record.challengeDate === date && !record.dailyAttemptReset)
+      .map(({ record }) => record.userId).filter(Boolean));
     const entries = [];
     for (const id of players) {
       const user = identityById(id);
       if (!user) continue;
       const battle = this.dailyBattle(id, date);
       const state = battle?.state();
-      const completed = state?.ended;
-      const won = completed ? state.winner === "Player" : null;
-      const streak = won === false ? 0 : this.winningStreak(id, won ? date : previousGameDate(date), null, user.streakStartDate || undefined);
-      const lostStreak = won === false ? this.winningStreak(id, previousGameDate(date), null, user.streakStartDate || undefined) : 0;
-      if (completed || streak > 0 || id === playerId) {
-        entries.push({
-          username: user.username,
-          avatarSpriteId: user.avatarSpriteId,
-          streak,
-          ...(lostStreak ? { lostStreak, streakLabel: `Lost ${lostStreak}-day streak` } : {}),
-          isCurrentPlayer: id === playerId,
-          ...(completed ? { battleId: battle.record.id, won, team: nuzzleStartingTeam(battle.record) } : {}),
-        });
-      }
+      if (!state?.ended) continue;
+      const won = state.winner === "Player";
+      const streak = won ? this.winningStreak(id, date, null, user.streakStartDate || undefined) : 0;
+      const lostStreak = won ? 0 : this.winningStreak(id, previousGameDate(date), null, user.streakStartDate || undefined);
+      entries.push({
+        username: user.username,
+        avatarSpriteId: user.avatarSpriteId,
+        streak,
+        ...(lostStreak ? { lostStreak, streakLabel: `Lost ${lostStreak}-day streak` } : {}),
+        isCurrentPlayer: id === playerId,
+        battleId: battle.record.id,
+        won,
+        team: nuzzleStartingTeam(battle.record),
+      });
     }
     entries.sort((left, right) => right.streak - left.streak || left.username.localeCompare(right.username));
     let rank = 0;

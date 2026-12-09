@@ -29,8 +29,9 @@ test("classic cutover carries the final board streak and displays its length on 
   });
   const rows = service.classicLeaderboard(classicStartDate, identity, "alice");
   assert.deepEqual(rows.map(({ username, streak, streakLabel }) => [username, streak, streakLabel]), [
-    ["bob", 2, undefined], ["guest", 1, undefined], ["alice", 0, "Lost 9-day streak"],
+    ["bob", 2, undefined], ["alice", 0, "Lost 9-day streak"],
   ]);
+  assert.equal(service.currentStreak("guest", classicStartDate), 1);
   assert.equal(service.currentStreak("alice", "2026-12-10"), 0);
   assert.equal(service.currentStreak("guest", "2026-12-10"), 0);
 });

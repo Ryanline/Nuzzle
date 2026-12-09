@@ -29,6 +29,26 @@ Level: 100
 - Moonblast
 - Sleep Powder`;
 
+test("promoting Psychic Lindsey swaps only the daily trainer and her queue slot", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-lindsey-"));
+  let now = new Date("2026-12-08T16:00:00Z");
+  const store = new TrainerStore(path.join(directory, "trainers.json"), { classic: true, now: () => now });
+  await store.initialize();
+  await store.current();
+  await store.add({ name: "Misty", spriteId: "misty", teamText: mistyTeam });
+  await store.add({ name: "Erika", spriteId: "erika", teamText: erikaTeam });
+  await store.add({ name: "Psychic Lindsey", spriteId: "sabrina", teamText: mistyTeam });
+  now = new Date("2026-12-09T16:00:00Z");
+  const earlier = await store.current();
+  assert.equal(await applyLiveTrainerAdjustments(store, { promoteLindsey: true }), true);
+  assert.equal(await applyLiveTrainerAdjustments(store, { promoteLindsey: true }), false);
+  const updated = await store.adminState();
+  assert.equal(updated.current.trainer.name, "Psychic Lindsey");
+  assert.equal(updated.current.number, earlier.number);
+  assert.equal(earlier.trainer.name, "Misty");
+  assert.deepEqual(updated.queue.map(({ name }) => name), ["Erika", "Misty"]);
+});
+
 test("the Nuzzle day rolls over at midnight America/New_York", () => {
   assert.equal(gameDate(new Date("2026-10-24T03:59:59Z")), "2026-10-23");
   assert.equal(gameDate(new Date("2026-10-24T04:00:00Z")), "2026-10-24");

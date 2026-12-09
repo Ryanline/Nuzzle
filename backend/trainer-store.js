@@ -255,6 +255,24 @@ export class TrainerStore {
     });
   }
 
+  async promoteQueuedTrainer(date, name) {
+    return this.mutate(() => {
+      this.ensureThrough(date);
+      const challenge = this.data.daily[date];
+      const matches = (trainer) => toID(trainer.name) === toID(name);
+      if (matches(challenge.trainer)) return false;
+      const index = this.data.queue.findIndex(matches);
+      if (index === -1) trainerError(`${name} was not found in the trainer queue.`, 404);
+      const trainer = this.data.queue[index];
+      const ineligible = this.classicOn(date) ? trainer.team.filter(({ species }) => !isClassicSpecies(species)) : [];
+      if (ineligible.length) trainerError(`${name}'s queued team includes Pokémon outside generations 1–4: ${ineligible.map(({ species }) => species).join(", ")}.`);
+      const displaced = challenge.trainer;
+      this.data.queue.splice(index, 1, ...(displaced.fallback ? [] : [displaced]));
+      challenge.trainer = structuredClone(trainer);
+      return true;
+    });
+  }
+
   async simplifyDailyStats(date) {
     return this.mutate(() => {
       const challenge = this.data.daily[date];

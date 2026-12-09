@@ -111,7 +111,7 @@ await support.initialize();
 await auth.initialize();
 if (!boardPreview) await game.initialize();
 await trainers.initialize();
-if (!classicPreview) await applyLiveTrainerAdjustments(trainers);
+if (!classicPreview) await applyLiveTrainerAdjustments(trainers, { promoteLindsey: production });
 const startupGameDate = gameDate(new Date(), process.env.NUZZLE_TIME_ZONE);
 const cutover = boardLive
   ? await loadBoardCutover(dataDirectory, startupGameDate, (id) => auth.identityById(id))
