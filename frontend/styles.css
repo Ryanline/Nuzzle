@@ -505,7 +505,7 @@ button:focus-visible { outline: 3px solid #276fe6; outline-offset: 2px; }
 .party-strip { display: grid; width: 100%; min-width: 0; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px; }
 .party-card, .pc-mon-card { position: relative; min-width: 0; }
 .pc-held-item-badge { position: absolute; z-index: 2; bottom: 24px; left: 4px; display: grid; width: 21px; height: 21px; place-items: center; pointer-events: none; }
-.classic-pc-stage .party-card .pc-held-item-badge { bottom: 20px; left: 2px; }
+.classic-pc-stage .pc-held-item-badge { bottom: 21px; left: 2px; }
 .pc-held-item-badge .held-item-sprite { transform: scale(.875); }
 .party-slot { display: flex; min-width: 0; height: 88px; flex-direction: column; align-items: center; justify-content: center; padding: 2px; overflow: hidden; border: 1px solid #aaa; border-radius: 6px; background: #fff; cursor: pointer; }
 .party-card .party-slot { width: 100%; }
@@ -1598,13 +1598,13 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .classic-location-card strong { font-size: 12px; line-height: 1.15; }
 .classic-location-card small { color: var(--muted); font-size: 10px; }
 .encounter-location-image { display: block; width: 100%; height: 100%; background: var(--surface); object-fit: cover; image-rendering: pixelated; }
-.encounter-preview.nuzzle-board-picker { --odds-row-height: 38px; height: calc(8 * var(--odds-row-height) + 204px); }
+.encounter-preview.nuzzle-board-picker { --encounter-rows: 8; --odds-row-height: 38px; height: calc(var(--encounter-rows) * var(--odds-row-height) + 204px); }
 .encounter-preview .nuzzle-board-picker-panel { display: flex; height: 100%; flex-direction: column; }
 .encounter-preview .nuzzle-board-picker-panel > :not(.encounter-odds) { flex: 0 0 auto; }
 .encounter-preview .nuzzle-board-picker-panel > .encounter-farewell-roster { flex: 1 1 auto; min-height: 0; align-content: start; }
 .encounter-preview-meta { margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
 .encounter-preview-meta select { max-width: 65%; padding: 0; border: 0; background: var(--page); color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
-.encounter-odds { display: grid; flex: 1 1 auto; min-height: calc(8 * var(--odds-row-height) + 7px); align-content: start; margin: 0 0 8px; padding: 0; list-style: none; }
+.encounter-odds { display: grid; flex: 1 1 auto; min-height: calc(var(--encounter-rows) * var(--odds-row-height) + 7px); align-content: start; margin: 0 0 8px; padding: 0; list-style: none; }
 .encounter-odds li + li { border-top: 1px solid var(--line); }
 .encounter-odds button { display: grid; width: 100%; grid-template-columns: 68px 34px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: var(--odds-row-height); padding: 1px 3px; border: 0; background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .encounter-odds button:hover, .encounter-odds button:focus-visible { background: var(--surface); }
@@ -1614,7 +1614,7 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .encounter-preview-back { margin-top: 6px; }
 .encounter-preview .home-actions > .gloss-button { min-height: 36px; padding-block: 3px; font-size: 16px; }
 @media (max-height: 530px) {
-  .encounter-preview.nuzzle-board-picker { --odds-row-height: clamp(20px, calc((100dvh - 181px) / 8), 38px); height: calc(8 * var(--odds-row-height) + 157px); }
+  .encounter-preview.nuzzle-board-picker { --odds-row-height: clamp(20px, calc((100dvh - 181px) / var(--encounter-rows)), 38px); height: calc(var(--encounter-rows) * var(--odds-row-height) + 157px); }
   .encounter-preview .nuzzle-board-picker-panel { padding: 8px; }
   .encounter-preview .nuzzle-picker-close { height: 30px; }
   .encounter-preview .home-actions > .gloss-button { min-height: 29px; }
@@ -1629,6 +1629,7 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
   .classic-sheet-backdrop .classic-pokemon-sheet { align-self: auto; }
 }
 .classic-summary h3 { margin: 5px 0 8px; font-size: 17px; }
+.pokemon-met-location { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
 .classic-sheet-actions { flex: 0 0 auto; margin-top: auto; padding-top: 8px; }
 .classic-pokemon-sheet .showdown-move-price { display: none; }
 .classic-pokemon-sheet .showdown-move-row { grid-template-columns: minmax(0, 1fr) auto; }

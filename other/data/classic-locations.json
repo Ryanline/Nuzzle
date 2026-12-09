@@ -1,0 +1,3912 @@
+[
+  {
+    "id": "altering-cave",
+    "name": "Altering Cave",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/84.png",
+    "methods": [
+      ["Tall grass",{"crobat":100}]
+    ]
+  },
+  {
+    "id": "berry-forest",
+    "name": "Berry Forest",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/67.png",
+    "methods": [
+      ["Tall grass",{"vileplume":15,"bellossom":15,"pidgeot":30,"hypno":15,"venomoth":15,"exeggutor":5,"golduck":5}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":60,"gyarados":20,"poliwrath":10,"politoed":10}],
+      ["Super Rod",{"seaking":80,"gyarados":15,"golduck":5}],
+      ["Stationary",{"hypno":100}]
+    ]
+  },
+  {
+    "id": "bond-bridge",
+    "name": "Bond Bridge",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/66.png",
+    "methods": [
+      ["Tall grass",{"vileplume":15,"bellossom":15,"pidgeot":45,"persian":15,"golduck":5,"venomoth":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "cape-brink",
+    "name": "Cape Brink",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/62.png",
+    "methods": [
+      ["Tall grass",{"vileplume":22.5,"bellossom":22.5,"fearow":30,"persian":15,"golduck":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "celadon-city",
+    "name": "Celadon City",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/35.png",
+    "methods": [
+      ["Surfing",{"golduck":99,"weezing":1}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":100}],
+      ["Super Rod",{"gyarados":99,"muk":1}]
+    ]
+  },
+  {
+    "id": "cerulean-cave",
+    "name": "Cerulean Cave",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/43.png",
+    "methods": [
+      ["1F",{"magnezone":20,"parasect":25,"ditto":11,"crobat":14,"machamp":10,"primeape":11,"electrode":5,"wobbuffet":4},"/pokearth/maps/kanto-frlg/43-1f.png"],
+      ["1F - Surfing",{"golduck":100},"/pokearth/maps/kanto-frlg/43-1f.png"],
+      ["1F - Old Rod",{"gyarados":100},"/pokearth/maps/kanto-frlg/43-1f.png"],
+      ["1F - Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20},"/pokearth/maps/kanto-frlg/43-1f.png"],
+      ["1F - Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5},"/pokearth/maps/kanto-frlg/43-1f.png"],
+      ["1F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/43-1f.png"],
+      ["2F",{"crobat":25,"machamp":20,"ditto":11,"alakazam":11,"magnezone":10,"parasect":14,"wobbuffet":5,"electrode":4},"/pokearth/maps/kanto-frlg/43-2f.png"],
+      ["2F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/43-2f.png"],
+      ["B1F",{"ditto":25,"alakazam":25,"crobat":11,"machamp":10,"magnezone":10,"parasect":14,"electrode":4,"wobbuffet":1},"/pokearth/maps/kanto-frlg/43-b1f.png"],
+      ["B1F - Surfing",{"golduck":100},"/pokearth/maps/kanto-frlg/43-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":100},"/pokearth/maps/kanto-frlg/43-b1f.png"],
+      ["B1F - Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20},"/pokearth/maps/kanto-frlg/43-b1f.png"],
+      ["B1F - Super Rod",{"poliwrath":40,"politoed":40,"gyarados":16,"golduck":4},"/pokearth/maps/kanto-frlg/43-b1f.png"],
+      ["B1F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/43-b1f.png"]
+    ]
+  },
+  {
+    "id": "cerulean-city",
+    "name": "Cerulean City",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/32.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "cinnabar-island",
+    "name": "Cinnabar Island",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/38.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "digletts-cave",
+    "name": "Diglett's Cave",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/41.png",
+    "methods": [
+      ["Tall grass",{"dugtrio":100}]
+    ]
+  },
+  {
+    "id": "dilford-chamber",
+    "name": "Dilford Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "five-island",
+    "name": "Five Island",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/70.png",
+    "methods": [
+      ["Surfing",{"tentacruel":70,"jumpluff":30}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "five-isle-meadow",
+    "name": "Five Isle Meadow",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/71.png",
+    "methods": [
+      ["Tall grass",{"pidgeot":35,"furret":30,"jumpluff":15,"persian":15,"golduck":5}],
+      ["Surfing",{"tentacruel":70,"jumpluff":30}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "four-island",
+    "name": "Four Island",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/68.png",
+    "methods": [
+      ["Surfing",{"quagsire":70,"golduck":30}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "fuchsia-city",
+    "name": "Fuchsia City",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/37.png",
+    "methods": [
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":60,"gyarados":20,"poliwrath":10,"politoed":10}],
+      ["Super Rod",{"seaking":80,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "green-path",
+    "name": "Green Path",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/81.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "icefall-cave",
+    "name": "Icefall Cave",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/69.png",
+    "methods": [
+      ["1F",{"crobat":35,"mamoswine":50,"dewgong":10,"delibird":5}],
+      ["B1F",{"crobat":35,"mamoswine":50,"dewgong":10,"delibird":5},"/pokearth/maps/kanto-frlg/69-b1f.png"],
+      ["Back",{"crobat":35,"dewgong":60,"golduck":5}],
+      ["Back - Surfing",{"tentacruel":99,"lapras":1}],
+      ["Back - Old Rod",{"gyarados":100}],
+      ["Back - Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Back - Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}],
+      ["Entrance",{"crobat":35,"dewgong":60,"golduck":5}],
+      ["Entrance - Surfing",{"dewgong":65,"golduck":30,"quagsire":5}],
+      ["Entrance - Old Rod",{"gyarados":100}],
+      ["Entrance - Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Entrance - Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "kindle-road",
+    "name": "Kindle Road",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/59.png",
+    "methods": [
+      ["Tall grass",{"rapidash":35,"fearow":35,"golem":10,"persian":15,"golduck":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}],
+      ["Rock Smash",{"golem":100}]
+    ]
+  },
+  {
+    "id": "liptoo-chamber",
+    "name": "Liptoo Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "lost-cave",
+    "name": "Lost Cave",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/76.png",
+    "methods": [
+      ["Room 1",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 2",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 3",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 4",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 5",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 6",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 7",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 8",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 9",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 10",{"gengar":55,"crobat":40,"honchkrow":5}],
+      ["Room 11",{"gengar":50,"crobat":30,"honchkrow":20}],
+      ["Room 12",{"gengar":50,"crobat":30,"honchkrow":20}],
+      ["Room 13",{"gengar":50,"crobat":30,"honchkrow":20}],
+      ["Room 14",{"gengar":50,"crobat":30,"honchkrow":20}]
+    ]
+  },
+  {
+    "id": "memorial-pillar",
+    "name": "Memorial Pillar",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/72.png",
+    "methods": [
+      ["Tall grass",{"jumpluff":100}],
+      ["Surfing",{"tentacruel":70,"jumpluff":30}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "monean-chamber",
+    "name": "Monean Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "mt-ember",
+    "name": "Mt. Ember",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/60.png",
+    "methods": [
+      ["Exterior",{"fearow":40,"rapidash":40,"golem":10,"machamp":10}],
+      ["Exterior - Rock Smash",{"golem":100}],
+      ["Ruby Path 1F",{"golem":50,"machamp":50},"/pokearth/maps/kanto-frlg/60-rubypath1f.png"],
+      ["Ruby Path 1F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/60-rubypath1f.png"],
+      ["Ruby Path B1F Stairs",{"golem":40,"magcargo":60}],
+      ["Ruby Path B1F Stairs - Rock Smash",{"golem":100}],
+      ["Ruby Path B1F",{"golem":70,"magcargo":30},"/pokearth/maps/kanto-frlg/60-rubypathb1f.png"],
+      ["Ruby Path B1F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/60-rubypathb1f.png"],
+      ["Ruby Path B2F Stairs",{"golem":70,"magcargo":30}],
+      ["Ruby Path B2F Stairs - Rock Smash",{"golem":100}],
+      ["Ruby Path B2F",{"golem":40,"magcargo":60},"/pokearth/maps/kanto-frlg/60-rubypathb2f.png"],
+      ["Ruby Path B2F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/60-rubypathb2f.png"],
+      ["Ruby Path B3F",{"magcargo":100},"/pokearth/maps/kanto-frlg/60-rubypathb3f.png"],
+      ["Ruby Path B3F - Rock Smash",{"magcargo":100},"/pokearth/maps/kanto-frlg/60-rubypathb3f.png"],
+      ["Summit Path 1F",{"golem":50,"machamp":50},"/pokearth/maps/kanto-frlg/60-summitpath1f.png"],
+      ["Summit Path 2F",{"golem":40,"machamp":60},"/pokearth/maps/kanto-frlg/60-summitpath2f.png"],
+      ["Summit Path 2F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/60-summitpath2f.png"],
+      ["Summit Path 3F",{"golem":50,"machamp":50},"/pokearth/maps/kanto-frlg/60-summitpath3f.png"]
+    ]
+  },
+  {
+    "id": "mt-moon",
+    "name": "Mt. Moon",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/42.png",
+    "methods": [
+      ["1F",{"crobat":69,"golem":25,"parasect":5,"clefable":1},"/pokearth/maps/kanto-frlg/42-1f.png"],
+      ["B1F",{"parasect":100},"/pokearth/maps/kanto-frlg/42-b1f.png"],
+      ["B2F",{"golem":30,"crobat":49,"parasect":15,"clefable":6},"/pokearth/maps/kanto-frlg/42-b2f.png"]
+    ]
+  },
+  {
+    "id": "one-island",
+    "name": "One Island",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/57.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "outcast-island",
+    "name": "Outcast Island",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/83.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "pallet-town",
+    "name": "Pallet Town",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/29.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "pattern-bush",
+    "name": "Pattern Bush",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/82.png",
+    "methods": [
+      ["Tall grass",{"beedrill":30,"ariados":30,"butterfree":15,"heracross":20,"ledian":5}]
+    ]
+  },
+  {
+    "id": "pokemon-mansion",
+    "name": "Pokémon Mansion",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/54.png",
+    "methods": [
+      ["1F",{"weezing":35,"raticate":45,"arcanine":15,"muk":5},"/pokearth/maps/kanto-frlg/54-1f.png"],
+      ["2F",{"weezing":35,"raticate":45,"arcanine":15,"muk":5},"/pokearth/maps/kanto-frlg/54-2f.png"],
+      ["3F",{"weezing":35,"raticate":45,"arcanine":15,"muk":5},"/pokearth/maps/kanto-frlg/54-3f.png"],
+      ["B1F",{"weezing":35,"raticate":35,"ditto":10,"arcanine":15,"muk":5},"/pokearth/maps/kanto-frlg/54-b1f.png"]
+    ]
+  },
+  {
+    "id": "pokemon-tower",
+    "name": "Pokémon Tower",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/48.png",
+    "methods": [
+      ["3F",{"gengar":91,"marowak":9},"/pokearth/maps/kanto-frlg/48-3f.png"],
+      ["4F",{"gengar":91,"marowak":9},"/pokearth/maps/kanto-frlg/48-4f.png"],
+      ["5F",{"gengar":91,"marowak":9},"/pokearth/maps/kanto-frlg/48-5f.png"],
+      ["6F",{"gengar":91,"marowak":9},"/pokearth/maps/kanto-frlg/48-6f.png"],
+      ["7F",{"gengar":90,"marowak":10},"/pokearth/maps/kanto-frlg/48-7f.png"]
+    ]
+  },
+  {
+    "id": "power-plant",
+    "name": "Power Plant",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/52.png",
+    "methods": [
+      ["Tall grass",{"magnezone":40,"electrode":30,"raichu":25,"electivire":5}],
+      ["Stationary",{"electrode":100}]
+    ]
+  },
+  {
+    "id": "resort-gorgeous",
+    "name": "Resort Gorgeous",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/74.png",
+    "methods": [
+      ["Surfing",{"tentacruel":70,"jumpluff":30}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "rixy-chamber",
+    "name": "Rixy Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "rock-tunnel",
+    "name": "Rock Tunnel",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/44.png",
+    "methods": [
+      ["1F",{"golem":35,"crobat":30,"machamp":15,"primeape":15,"steelix":5},"/pokearth/maps/kanto-frlg/44-1f.png"],
+      ["B1F",{"golem":35,"crobat":30,"machamp":10,"primeape":15,"steelix":10},"/pokearth/maps/kanto-frlg/44-b1f.png"],
+      ["B1F - Rock Smash",{"golem":100},"/pokearth/maps/kanto-frlg/44-b1f.png"]
+    ]
+  },
+  {
+    "id": "route-1",
+    "name": "Route 1",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/1.png",
+    "methods": [
+      ["Tall grass",{"pidgeot":50,"raticate":50}]
+    ]
+  },
+  {
+    "id": "route-2",
+    "name": "Route 2",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/2.png",
+    "methods": [
+      ["Tall grass",{"pidgeot":45,"raticate":45,"butterfree":5,"beedrill":5}]
+    ]
+  },
+  {
+    "id": "route-3",
+    "name": "Route 3",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/3.png",
+    "methods": [
+      ["Tall grass",{"pidgeot":30,"fearow":35,"primeape":10,"nidoking":14,"wigglytuff":10,"nidoqueen":1}]
+    ]
+  },
+  {
+    "id": "route-4",
+    "name": "Route 4",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/4.png",
+    "methods": [
+      ["Tall grass",{"raticate":35,"fearow":35,"arbok":25,"primeape":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-5",
+    "name": "Route 5",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/5.png",
+    "methods": [
+      ["Tall grass",{"persian":35,"pidgeot":40,"vileplume":12.5,"bellossom":12.5}]
+    ]
+  },
+  {
+    "id": "route-6",
+    "name": "Route 6",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/6.png",
+    "methods": [
+      ["Tall grass",{"persian":35,"pidgeot":40,"vileplume":12.5,"bellossom":12.5}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "route-7",
+    "name": "Route 7",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/7.png",
+    "methods": [
+      ["Tall grass",{"persian":40,"pidgeot":30,"vileplume":10,"bellossom":10,"arcanine":10}]
+    ]
+  },
+  {
+    "id": "route-8",
+    "name": "Route 8",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/8.png",
+    "methods": [
+      ["Tall grass",{"persian":30,"pidgeot":30,"arbok":20,"arcanine":20}]
+    ]
+  },
+  {
+    "id": "route-9",
+    "name": "Route 9",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/9.png",
+    "methods": [
+      ["Tall grass",{"raticate":40,"fearow":35,"arbok":25}]
+    ]
+  },
+  {
+    "id": "route-10",
+    "name": "Route 10",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/10.png",
+    "methods": [
+      ["Tall grass",{"fearow":35,"electrode":40,"arbok":25}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-11",
+    "name": "Route 11",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/11.png",
+    "methods": [
+      ["Tall grass",{"arbok":40,"fearow":35,"hypno":25}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-12",
+    "name": "Route 12",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/12.png",
+    "methods": [
+      ["Tall grass",{"vileplume":20,"bellossom":20,"venomoth":30,"pidgeot":30}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}],
+      ["Poké Flute",{"snorlax":100}]
+    ]
+  },
+  {
+    "id": "route-13",
+    "name": "Route 13",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/13.png",
+    "methods": [
+      ["Tall grass",{"vileplume":20,"bellossom":20,"venomoth":30,"pidgeot":25,"ditto":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-14",
+    "name": "Route 14",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/14.png",
+    "methods": [
+      ["Tall grass",{"vileplume":20,"bellossom":20,"venomoth":30,"ditto":15,"pidgeot":15}]
+    ]
+  },
+  {
+    "id": "route-15",
+    "name": "Route 15",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/15.png",
+    "methods": [
+      ["Tall grass",{"vileplume":20,"bellossom":20,"venomoth":30,"pidgeot":25,"ditto":5}]
+    ]
+  },
+  {
+    "id": "route-16",
+    "name": "Route 16",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/16.png",
+    "methods": [
+      ["Tall grass",{"dodrio":35,"fearow":30,"raticate":35}],
+      ["Poké Flute",{"snorlax":100}]
+    ]
+  },
+  {
+    "id": "route-17",
+    "name": "Route 17",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/17.png",
+    "methods": [
+      ["Tall grass",{"dodrio":35,"fearow":35,"raticate":30}]
+    ]
+  },
+  {
+    "id": "route-18",
+    "name": "Route 18",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/18.png",
+    "methods": [
+      ["Tall grass",{"dodrio":35,"fearow":45,"raticate":20}]
+    ]
+  },
+  {
+    "id": "route-19",
+    "name": "Route 19",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/19.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-20",
+    "name": "Route 20",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/20.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-21",
+    "name": "Route 21",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/21.png",
+    "methods": [
+      ["North - Tall grass",{"tangrowth":100}],
+      ["North - Surfing",{"tentacruel":100}],
+      ["North - Old Rod",{"gyarados":100}],
+      ["North - Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["North - Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}],
+      ["South - Tall grass",{"tangrowth":100}],
+      ["South - Surfing",{"tentacruel":100}],
+      ["South - Old Rod",{"gyarados":100}],
+      ["South - Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["South - Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-22",
+    "name": "Route 22",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/22.png",
+    "methods": [
+      ["Tall grass",{"primeape":45,"raticate":45,"fearow":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "route-23",
+    "name": "Route 23",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/23.png",
+    "methods": [
+      ["Tall grass",{"fearow":40,"primeape":35,"arbok":25}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "route-24",
+    "name": "Route 24",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/24.png",
+    "methods": [
+      ["Tall grass",{"butterfree":21,"beedrill":24,"alakazam":15,"vileplume":12.5,"bellossom":12.5,"pidgeot":15}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "route-25",
+    "name": "Route 25",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/25.png",
+    "methods": [
+      ["Tall grass",{"butterfree":21,"beedrill":24,"alakazam":15,"vileplume":12.5,"bellossom":12.5,"pidgeot":15}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "ruin-valley",
+    "name": "Ruin Valley",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/79.png",
+    "methods": [
+      ["Tall grass",{"xatu":25,"fearow":30,"persian":15,"quagsire":10,"yanmega":10,"golduck":5,"wobbuffet":5}],
+      ["Surfing",{"quagsire":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "safari-zone",
+    "name": "Safari Zone",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/51.png",
+    "methods": [
+      ["Center",{"nidoking":30,"rhyperior":20,"venomoth":15,"exeggutor":20,"nidoqueen":5,"parasect":5,"scizor":4,"blissey":1}],
+      ["Center - Surfing",{"golduck":100}],
+      ["Center - Old Rod",{"gyarados":100}],
+      ["Center - Good Rod",{"seaking":60,"gyarados":20,"poliwrath":10,"politoed":10}],
+      ["Center - Super Rod",{"seaking":80,"dragonite":16,"golduck":4}],
+      ["East",{"dodrio":20,"nidoking":30,"parasect":20,"exeggutor":20,"nidoqueen":5,"kangaskhan":4,"scizor":1}],
+      ["East - Surfing",{"golduck":100}],
+      ["East - Old Rod",{"gyarados":100}],
+      ["East - Good Rod",{"seaking":60,"gyarados":20,"poliwrath":10,"politoed":10}],
+      ["East - Super Rod",{"seaking":80,"dragonite":16,"golduck":4}],
+      ["North",{"nidoking":30,"rhyperior":20,"parasect":15,"exeggutor":20,"nidoqueen":5,"venomoth":5,"blissey":4,"tauros":1}],
+      ["North - Surfing",{"golduck":100}],
+      ["North - Old Rod",{"gyarados":100}],
+      ["North - Good Rod",{"seaking":60,"gyarados":20,"poliwrath":10,"politoed":10}],
+      ["North - Super Rod",{"seaking":80,"dragonite":16,"golduck":4}],
+      ["West",{"dodrio":20,"nidoking":30,"venomoth":20,"exeggutor":20,"nidoqueen":5,"tauros":4,"kangaskhan":1}],
+      ["West - Surfing",{"golduck":100}],
+      ["West - Old Rod",{"gyarados":100}],
+      ["West - Good Rod",{"seaking":60,"gyarados":20,"poliwrath":10,"politoed":10}],
+      ["West - Super Rod",{"seaking":80,"dragonite":16,"golduck":4}]
+    ]
+  },
+  {
+    "id": "scufib-chamber",
+    "name": "Scufib Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "seafoam-islands",
+    "name": "Seafoam Islands",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/53.png",
+    "methods": [
+      ["1F",{"golduck":55,"crobat":45},"/pokearth/maps/kanto-frlg/53-1f.png"],
+      ["B1F",{"golduck":45,"crobat":45,"dewgong":10},"/pokearth/maps/kanto-frlg/53-b1f.png"],
+      ["B2F",{"golduck":50,"dewgong":20,"crobat":30},"/pokearth/maps/kanto-frlg/53-b2f.png"],
+      ["B3F",{"dewgong":45,"golduck":35,"crobat":20},"/pokearth/maps/kanto-frlg/53-b3f.png"],
+      ["B3F - Surfing",{"dewgong":65,"kingdra":30,"golduck":5},"/pokearth/maps/kanto-frlg/53-b3f.png"],
+      ["B3F - Old Rod",{"gyarados":100},"/pokearth/maps/kanto-frlg/53-b3f.png"],
+      ["B3F - Good Rod",{"kingdra":60,"kingler":20,"gyarados":20},"/pokearth/maps/kanto-frlg/53-b3f.png"],
+      ["B3F - Super Rod",{"kingdra":80,"gyarados":16,"golduck":4},"/pokearth/maps/kanto-frlg/53-b3f.png"],
+      ["B4F",{"dewgong":60,"crobat":15,"golduck":25},"/pokearth/maps/kanto-frlg/53-b4f.png"],
+      ["B4F - Surfing",{"dewgong":65,"kingdra":30,"golduck":5},"/pokearth/maps/kanto-frlg/53-b4f.png"],
+      ["B4F - Old Rod",{"gyarados":100},"/pokearth/maps/kanto-frlg/53-b4f.png"],
+      ["B4F - Good Rod",{"kingdra":60,"kingler":20,"gyarados":20},"/pokearth/maps/kanto-frlg/53-b4f.png"],
+      ["B4F - Super Rod",{"kingdra":80,"gyarados":16,"golduck":4},"/pokearth/maps/kanto-frlg/53-b4f.png"]
+    ]
+  },
+  {
+    "id": "sevault-canyon",
+    "name": "Sevault Canyon",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/88.png",
+    "methods": [
+      ["Tall grass",{"golem":20,"donphan":20,"marowak":20,"fearow":10,"persian":15,"steelix":5,"skarmory":5,"tyranitar":5}],
+      ["Rock Smash",{"golem":100}],
+      ["Entrance",{"furret":30,"fearow":35,"persian":15,"donphan":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "tanoby-ruins",
+    "name": "Tanoby Ruins",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "three-isle-port",
+    "name": "Three Isle Port",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/64.png",
+    "methods": [
+      ["Tall grass",{"dunsparce":100}]
+    ]
+  },
+  {
+    "id": "trainer-tower",
+    "name": "Trainer Tower",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/86.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "treasure-beach",
+    "name": "Treasure Beach",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/58.png",
+    "methods": [
+      ["Tall grass",{"fearow":50,"tangrowth":30,"persian":15,"golduck":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":84,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "vermilion-city",
+    "name": "Vermilion City",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/33.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "vermilion-harbor",
+    "name": "Vermilion Harbor",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/33.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":60,"kingler":20,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"cloyster":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "viapois-chamber",
+    "name": "Viapois Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "victory-road",
+    "name": "Victory Road",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/55.png",
+    "methods": [
+      ["1F",{"golem":20,"machamp":25,"steelix":30,"crobat":15,"arbok":5,"marowak":5},"/pokearth/maps/kanto-frlg/55-1f.png"],
+      ["2F",{"golem":20,"machamp":25,"steelix":20,"primeape":10,"crobat":15,"arbok":5,"marowak":5},"/pokearth/maps/kanto-frlg/55-2f.png"],
+      ["3F",{"golem":20,"machamp":25,"steelix":30,"crobat":15,"arbok":5,"marowak":5},"/pokearth/maps/kanto-frlg/55-3f.png"]
+    ]
+  },
+  {
+    "id": "viridian-city",
+    "name": "Viridian City",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/30.png",
+    "methods": [
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"seaking":20,"gyarados":20}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":15,"golduck":5}]
+    ]
+  },
+  {
+    "id": "viridian-forest",
+    "name": "Viridian Forest",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/40.png",
+    "methods": [
+      ["Tall grass",{"butterfree":45,"beedrill":50,"raichu":5}]
+    ]
+  },
+  {
+    "id": "water-labyrinth",
+    "name": "Water Labyrinth",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/73.png",
+    "methods": [
+      ["Surfing",{"tentacruel":70,"jumpluff":30}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "water-path",
+    "name": "Water Path",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/78.png",
+    "methods": [
+      ["Tall grass",{"furret":30,"fearow":35,"persian":15,"vileplume":7.5,"bellossom":7.5,"golduck":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":80,"gyarados":20}],
+      ["Super Rod",{"kingdra":44,"qwilfish":40,"gyarados":15,"golduck":1}]
+    ]
+  },
+  {
+    "id": "weepth-chamber",
+    "name": "Weepth Chamber",
+    "region": "Kanto",
+    "game": "FireRed",
+    "image": "/pokearth/maps/kanto-frlg/89.png",
+    "methods": [
+      ["Tall grass",{"unown":100}]
+    ]
+  },
+  {
+    "id": "pewter-city",
+    "name": "Pewter City",
+    "region": "Kanto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/kanto-lgpe/31.jpg",
+    "methods": [
+      ["Headbutt",{"noctowl":50,"forretress":30,"beautifly":10,"dustox":10}],
+      ["Headbutt (Rare Tree)",{"noctowl":80,"beautifly":10,"dustox":10}],
+      ["Headbutt (Special Tree)",{"beautifly":32.5,"dustox":32.5,"staraptor":35}]
+    ]
+  },
+  {
+    "id": "route-26",
+    "name": "Route 26",
+    "region": "Kanto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/kanto-hgss/26.png",
+    "methods": [
+      ["Tall grass (Day)",{"dodrio":45,"sandslash":30,"rapidash":20,"raticate":5}],
+      ["Tall grass (Night)",{"raticate":40,"sandslash":30,"rapidash":20,"quagsire":10}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"gyarados":40,"tentacruel":30,"lanturn":20,"cloyster":10}],
+      ["Super Rod",{"lanturn":50,"cloyster":30,"tentacruel":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-27",
+    "name": "Route 27",
+    "region": "Kanto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/kanto-hgss/27.png",
+    "methods": [
+      ["Tall grass (Day)",{"dodrio":50,"raticate":40,"rapidash":5,"sandslash":5}],
+      ["Tall grass (Night)",{"quagsire":50,"raticate":40,"rapidash":5,"sandslash":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"gyarados":40,"tentacruel":30,"lanturn":20,"cloyster":10}],
+      ["Super Rod",{"lanturn":50,"cloyster":30,"tentacruel":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-28",
+    "name": "Route 28",
+    "region": "Kanto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/kanto-hgss/28.png",
+    "methods": [
+      ["Tall grass (Day)",{"rapidash":40,"tangrowth":30,"donphan":20,"dodrio":10}],
+      ["Tall grass (Night)",{"rapidash":40,"tangrowth":30,"donphan":20,"weavile":10}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"heracross":50,"ambipom":30,"xatu":20}],
+      ["Headbutt (Rare Tree)",{"heracross":50,"ambipom":30,"xatu":20}]
+    ]
+  },
+  {
+    "id": "tohjo-falls",
+    "name": "Tohjo Falls",
+    "region": "Kanto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/kanto-hgss/56.png",
+    "methods": [
+      ["Tall grass",{"raticate":35,"crobat":50,"slowbro":7.5,"slowking":7.5}],
+      ["Surfing",{"seaking":70,"slowbro":15,"slowking":15}],
+      ["Old Rod",{"gyarados":85,"seaking":15}],
+      ["Good Rod",{"seaking":60,"gyarados":40}],
+      ["Super Rod",{"seaking":80,"gyarados":20}]
+    ]
+  },
+  {
+    "id": "cerulean-gym",
+    "name": "Cerulean Gym",
+    "region": "Kanto",
+    "game": "Red",
+    "image": "/pokearth/maps/kanto-rb/32.png",
+    "methods": [
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":50,"poliwrath":25,"politoed":25}],
+      ["Super Rod",{"golduck":34,"seaking":33,"kingler":33}]
+    ]
+  },
+  {
+    "id": "azalea-town",
+    "name": "Azalea Town",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/22.png",
+    "methods": [
+      ["Headbutt",{"fearow":50,"heracross":30,"ambipom":20}],
+      ["Headbutt (Rare Tree)",{"fearow":80,"ambipom":20}]
+    ]
+  },
+  {
+    "id": "bell-tower",
+    "name": "Bell Tower",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/63.png",
+    "methods": [
+      ["2F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-2f.png"],
+      ["2F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-2f.png"],
+      ["3F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-3f.png"],
+      ["3F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-3f.png"],
+      ["4F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-4f.png"],
+      ["4F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-4f.png"],
+      ["5F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-5f.png"],
+      ["5F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-5f.png"],
+      ["6F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-6f.png"],
+      ["6F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-6f.png"],
+      ["7F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-7f.png"],
+      ["7F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-7f.png"],
+      ["8F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-8f.png"],
+      ["8F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-8f.png"],
+      ["9F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-9f.png"],
+      ["9F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-9f.png"],
+      ["10F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/63-10f.png"],
+      ["10F (Night)",{"gengar":80,"raticate":20},"/pokearth/maps/johto-hgss/63-10f.png"]
+    ]
+  },
+  {
+    "id": "blackthorn-city",
+    "name": "Blackthorn City",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/27.png",
+    "methods": [
+      ["Surfing",{"gyarados":100}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}]
+    ]
+  },
+  {
+    "id": "burned-tower",
+    "name": "Burned Tower",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/37.png",
+    "methods": [
+      ["1F",{"weezing":35,"raticate":55,"crobat":10},"/pokearth/maps/johto-hgss/37-1f.png"],
+      ["B1F (Day)",{"raticate":35,"weezing":50,"magmortar":10,"crobat":5},"/pokearth/maps/johto-hgss/37-b1f.png"],
+      ["B1F (Morning)",{"weezing":50,"raticate":40,"magmortar":5,"crobat":5},"/pokearth/maps/johto-hgss/37-b1f.png"]
+    ]
+  },
+  {
+    "id": "cherrygrove-city",
+    "name": "Cherrygrove City",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/20.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"kingler":15}],
+      ["Good Rod (Day)",{"kingler":50,"gyarados":40,"corsola":10}],
+      ["Good Rod (Night)",{"kingler":50,"gyarados":40,"starmie":10}],
+      ["Super Rod (Day)",{"kingler":70,"corsola":30}],
+      ["Super Rod (Night)",{"kingler":70,"starmie":30}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}],
+      ["Headbutt (Special Tree)",{"exeggutor":65,"swellow":35}]
+    ]
+  },
+  {
+    "id": "cianwood-city",
+    "name": "Cianwood City",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/26.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"kingler":15}],
+      ["Good Rod (Day)",{"kingler":50,"gyarados":40,"corsola":10}],
+      ["Good Rod (Night)",{"kingler":50,"gyarados":40,"starmie":10}],
+      ["Super Rod (Day)",{"kingler":70,"corsola":30}],
+      ["Super Rod (Night)",{"kingler":70,"starmie":30}],
+      ["Rock Smash",{"kingler":80,"shuckle":20}]
+    ]
+  },
+  {
+    "id": "cliff-cave",
+    "name": "Cliff Cave",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/56.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":24,"crobat":20,"kingler":20,"machamp":14,"steelix":12,"quagsire":10}],
+      ["Tall grass (Night)",{"golem":20,"crobat":29,"kingler":20,"machamp":14,"steelix":12,"mismagius":5}],
+      ["Rock Smash",{"kingler":100}]
+    ]
+  },
+  {
+    "id": "cliff-edge-gate",
+    "name": "Cliff Edge Gate",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/55.png",
+    "methods": [
+      ["Surfing",{"quagsire":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod (Day)",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod (Night)",{"gyarados":95,"poliwrath":2.5,"politoed":2.5}],
+      ["Super Rod",{"gyarados":70,"poliwrath":15,"politoed":15}]
+    ]
+  },
+  {
+    "id": "dark-cave",
+    "name": "Dark Cave",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/38.png",
+    "methods": [
+      ["Route 31 Side",{"golem":60,"crobat":39,"dunsparce":1}],
+      ["Route 31 Side - Surfing",{"gyarados":100}],
+      ["Route 31 Side - Old Rod",{"gyarados":85,"seaking":15}],
+      ["Route 31 Side - Good Rod",{"seaking":60,"gyarados":40}],
+      ["Route 31 Side - Super Rod",{"seaking":80,"gyarados":20}],
+      ["Route 31 Side - Rock Smash",{"dunsparce":80,"golem":20}],
+      ["Route 45 Side",{"golem":50,"crobat":35,"wobbuffet":15}],
+      ["Route 45 Side - Surfing",{"gyarados":100}],
+      ["Route 45 Side - Old Rod",{"gyarados":85,"seaking":15}],
+      ["Route 45 Side - Good Rod",{"seaking":60,"gyarados":40}],
+      ["Route 45 Side - Super Rod",{"seaking":80,"gyarados":20}]
+    ]
+  },
+  {
+    "id": "dragons-den",
+    "name": "Dragon's Den",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/41.png",
+    "methods": [
+      ["Surfing",{"gyarados":90,"dragonite":10}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":90,"dragonite":10}],
+      ["Super Rod",{"gyarados":60,"dragonite":40}]
+    ]
+  },
+  {
+    "id": "ecruteak-city",
+    "name": "Ecruteak City",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/24.png",
+    "methods": [
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "embedded-tower",
+    "name": "Embedded Tower",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/57.png",
+    "methods": [
+      ["Rayquaza’s room - Stationary",{"rayquaza":100}]
+    ]
+  },
+  {
+    "id": "ice-path",
+    "name": "Ice Path",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/43.png",
+    "methods": [
+      ["1F (Day)",{"crobat":50,"mamoswine":40,"jynx":10},"/pokearth/maps/johto-hgss/43-1f.png"],
+      ["1F (Morning)",{"crobat":55,"mamoswine":40,"jynx":5},"/pokearth/maps/johto-hgss/43-1f.png"],
+      ["B1F (Day)",{"crobat":50,"mamoswine":40,"jynx":10},"/pokearth/maps/johto-hgss/43-b1f.png"],
+      ["B1F (Morning)",{"crobat":55,"mamoswine":40,"jynx":5},"/pokearth/maps/johto-hgss/43-b1f.png"],
+      ["B2F (Day)",{"crobat":50,"mamoswine":40,"jynx":10},"/pokearth/maps/johto-hgss/43-b2f.png"],
+      ["B2F (Morning)",{"crobat":55,"mamoswine":40,"jynx":5},"/pokearth/maps/johto-hgss/43-b2f.png"],
+      ["B3F (Day)",{"crobat":50,"mamoswine":40,"jynx":10},"/pokearth/maps/johto-hgss/43-b3f.png"],
+      ["B3F (Morning)",{"crobat":55,"mamoswine":40,"jynx":5},"/pokearth/maps/johto-hgss/43-b3f.png"]
+    ]
+  },
+  {
+    "id": "ilex-forest",
+    "name": "Ilex Forest",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/32.png",
+    "methods": [
+      ["Tall grass (Day)",{"butterfree":90,"parasect":5,"crobat":5}],
+      ["Tall grass (Morning)",{"butterfree":80,"parasect":15,"crobat":5}],
+      ["Tall grass (Night)",{"vileplume":30,"bellossom":30,"crobat":25,"parasect":15}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":60,"butterfree":40}],
+      ["Headbutt (Rare Tree)",{"noctowl":60,"forretress":30,"butterfree":10}]
+    ]
+  },
+  {
+    "id": "lake-of-rage",
+    "name": "Lake of Rage",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/42.png",
+    "methods": [
+      ["Surfing",{"gyarados":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":100}],
+      ["Super Rod",{"gyarados":100}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":65,"exeggutor":20,"venomoth":15}],
+      ["Stationary",{"gyarados":100}]
+    ]
+  },
+  {
+    "id": "mt-mortar",
+    "name": "Mt. Mortar",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/35.png",
+    "methods": [
+      ["1F Back",{"golem":50,"machamp":35,"raticate":10,"crobat":5}],
+      ["1F Entrance",{"crobat":60,"machamp":20,"raticate":14,"golem":5,"azumarill":1}],
+      ["1F Entrance - Surfing",{"seaking":100}],
+      ["1F Entrance - Old Rod",{"gyarados":85,"seaking":15}],
+      ["1F Entrance - Good Rod",{"seaking":60,"gyarados":40}],
+      ["1F Entrance - Super Rod",{"seaking":80,"gyarados":20}],
+      ["2F",{"golem":50,"machamp":35,"raticate":10,"crobat":5}],
+      ["2F - Surfing",{"seaking":100}],
+      ["2F - Old Rod",{"gyarados":85,"seaking":15}],
+      ["2F - Good Rod",{"seaking":60,"gyarados":40}],
+      ["2F - Super Rod",{"seaking":80,"gyarados":20}],
+      ["B1F",{"crobat":60,"raticate":25,"machamp":10,"golem":5},"/pokearth/maps/johto-hgss/35-b1f.png"],
+      ["B1F - Surfing",{"seaking":100},"/pokearth/maps/johto-hgss/35-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/35-b1f.png"],
+      ["B1F - Good Rod",{"seaking":60,"gyarados":40},"/pokearth/maps/johto-hgss/35-b1f.png"],
+      ["B1F - Super Rod",{"seaking":80,"gyarados":20},"/pokearth/maps/johto-hgss/35-b1f.png"]
+    ]
+  },
+  {
+    "id": "mt-silver-cave",
+    "name": "Mt. Silver Cave",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/40.png",
+    "methods": [
+      ["Tall grass (Day)",{"rapidash":40,"tangrowth":30,"donphan":20,"dodrio":10}],
+      ["Tall grass (Night)",{"rapidash":40,"tangrowth":30,"donphan":20,"weavile":10}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"heracross":50,"ambipom":30,"xatu":20}],
+      ["Headbutt (Rare Tree)",{"heracross":50,"ambipom":30,"xatu":20}],
+      ["1F",{"donphan":40,"steelix":30,"golem":20,"crobat":5,"tyranitar":5},"/pokearth/maps/johto-hgss/40-1f.png"],
+      ["1F - Surfing",{"seaking":100},"/pokearth/maps/johto-hgss/40-1f.png"],
+      ["1F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/40-1f.png"],
+      ["1F - Good Rod",{"gyarados":50,"seaking":50},"/pokearth/maps/johto-hgss/40-1f.png"],
+      ["1F - Super Rod (Day)",{"gyarados":50,"seaking":50},"/pokearth/maps/johto-hgss/40-1f.png"],
+      ["1F - Super Rod (Night)",{"gyarados":80,"seaking":20},"/pokearth/maps/johto-hgss/40-1f.png"],
+      ["2F (Day)",{"quagsire":30,"weavile":20,"donphan":30,"golduck":10,"crobat":5,"tyranitar":5},"/pokearth/maps/johto-hgss/40-2f.png"],
+      ["2F (Night)",{"quagsire":20,"weavile":20,"donphan":30,"golduck":10,"mismagius":10,"crobat":5,"tyranitar":5},"/pokearth/maps/johto-hgss/40-2f.png"],
+      ["2F - Surfing",{"seaking":100},"/pokearth/maps/johto-hgss/40-2f.png"],
+      ["2F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/40-2f.png"],
+      ["2F - Good Rod",{"seaking":60,"gyarados":40},"/pokearth/maps/johto-hgss/40-2f.png"],
+      ["2F - Super Rod",{"seaking":80,"gyarados":20},"/pokearth/maps/johto-hgss/40-2f.png"],
+      ["3F (Day)",{"golduck":30,"donphan":20,"quagsire":20,"weavile":20,"crobat":5,"tyranitar":5},"/pokearth/maps/johto-hgss/40-3f.png"],
+      ["3F (Night)",{"golduck":30,"donphan":20,"weavile":20,"mismagius":10,"quagsire":10,"crobat":5,"tyranitar":5},"/pokearth/maps/johto-hgss/40-3f.png"],
+      ["3F - Surfing",{"seaking":100},"/pokearth/maps/johto-hgss/40-3f.png"],
+      ["3F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/40-3f.png"],
+      ["3F - Good Rod",{"seaking":60,"gyarados":40},"/pokearth/maps/johto-hgss/40-3f.png"],
+      ["3F - Super Rod",{"seaking":80,"gyarados":20},"/pokearth/maps/johto-hgss/40-3f.png"],
+      ["Expert Belt Chamber (Day)",{"quagsire":35,"golduck":20,"donphan":30,"crobat":5,"tyranitar":10}],
+      ["Expert Belt Chamber (Night)",{"mismagius":30,"golduck":20,"donphan":30,"crobat":5,"tyranitar":10,"quagsire":5}],
+      ["Lower Mountainside",{"crobat":40,"steelix":30,"donphan":20,"golduck":5,"tyranitar":5}],
+      ["Lower Mountainside - Headbutt",{"heracross":50,"ambipom":30,"xatu":20}],
+      ["Lower Mountainside - Headbutt (Rare Tree)",{"heracross":50,"ambipom":30,"xatu":20}],
+      ["Moltres Chamber (Day)",{"quagsire":40,"steelix":20,"donphan":20,"golduck":10,"crobat":5,"tyranitar":5}],
+      ["Moltres Chamber (Night)",{"quagsire":30,"steelix":20,"donphan":20,"golduck":10,"mismagius":10,"crobat":5,"tyranitar":5}],
+      ["Moltres Chamber - Surfing",{"seaking":100}],
+      ["Moltres Chamber - Old Rod",{"gyarados":85,"seaking":15}],
+      ["Moltres Chamber - Good Rod",{"seaking":60,"gyarados":40}],
+      ["Moltres Chamber - Super Rod",{"seaking":80,"gyarados":20}],
+      ["Upper Mountainside (Day)",{"golduck":30,"donphan":20,"weavile":20,"quagsire":15,"crobat":5,"tyranitar":10}],
+      ["Upper Mountainside (Night)",{"donphan":20,"golduck":20,"weavile":20,"mismagius":15,"quagsire":10,"crobat":5,"tyranitar":10}],
+      ["Upper Mountainside - Surfing",{"seaking":100}],
+      ["Upper Mountainside - Old Rod",{"gyarados":85,"seaking":15}],
+      ["Upper Mountainside - Good Rod",{"seaking":60,"gyarados":40}],
+      ["Upper Mountainside - Super Rod",{"seaking":80,"gyarados":20}]
+    ]
+  },
+  {
+    "id": "national-park",
+    "name": "National Park",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/34.png",
+    "methods": [
+      ["Tall grass (Day)",{"butterfree":60,"sunflora":25,"pidgeot":15}],
+      ["Tall grass (Morning)",{"butterfree":80,"pidgeot":20}],
+      ["Tall grass (Night)",{"noctowl":100}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}],
+      ["Headbutt (Special Tree)",{"exeggutor":65,"cherrim":35}],
+      ["Bug-Catching Contest",{"butterfree":40,"beedrill":40,"parasect":5,"pinsir":5,"scizor":5,"venomoth":5}]
+    ]
+  },
+  {
+    "id": "new-bark-town",
+    "name": "New Bark Town",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/19.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"gyarados":40,"tentacruel":30,"lanturn":20,"cloyster":10}],
+      ["Super Rod",{"lanturn":50,"cloyster":30,"tentacruel":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "olivine-city",
+    "name": "Olivine City",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/25.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"kingler":15}],
+      ["Good Rod (Day)",{"kingler":50,"gyarados":40,"corsola":10}],
+      ["Good Rod (Night)",{"kingler":50,"gyarados":40,"starmie":10}],
+      ["Super Rod (Day)",{"kingler":70,"corsola":30}],
+      ["Super Rod (Night)",{"kingler":70,"starmie":30}]
+    ]
+  },
+  {
+    "id": "route-29",
+    "name": "Route 29",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/1.png",
+    "methods": [
+      ["Tall grass (Day)",{"pidgeot":55,"furret":40,"raticate":5}],
+      ["Tall grass (Night)",{"noctowl":85,"raticate":15}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-30",
+    "name": "Route 30",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/2.png",
+    "methods": [
+      ["Tall grass (Day)",{"butterfree":50,"pidgeot":50}],
+      ["Tall grass (Morning)",{"butterfree":60,"pidgeot":40}],
+      ["Tall grass (Night)",{"noctowl":30,"raticate":40,"ariados":30}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-31",
+    "name": "Route 31",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/3.png",
+    "methods": [
+      ["Tall grass (Day)",{"butterfree":50,"pidgeot":30,"victreebel":20}],
+      ["Tall grass (Night)",{"raticate":40,"ariados":30,"victreebel":20,"noctowl":10}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-32",
+    "name": "Route 32",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/4.png",
+    "methods": [
+      ["Tall grass (Day)",{"raticate":40,"victreebel":30,"ampharos":20,"jumpluff":10}],
+      ["Tall grass (Morning)",{"victreebel":30,"raticate":35,"ampharos":20,"jumpluff":10,"crobat":5}],
+      ["Tall grass (Night)",{"quagsire":35,"raticate":30,"victreebel":20,"ampharos":10,"crobat":5}],
+      ["Surfing",{"tentacruel":70,"quagsire":30}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"tentacruel":55,"gyarados":40,"qwilfish":5}],
+      ["Super Rod",{"tentacruel":70,"gyarados":20,"qwilfish":10}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":80,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-33",
+    "name": "Route 33",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/5.png",
+    "methods": [
+      ["Tall grass (Day)",{"jumpluff":35,"raticate":45,"fearow":20}],
+      ["Tall grass (Morning)",{"jumpluff":35,"raticate":40,"fearow":20,"crobat":5}],
+      ["Tall grass (Night)",{"raticate":60,"crobat":40}],
+      ["Headbutt",{"fearow":50,"heracross":30,"ambipom":20}],
+      ["Headbutt (Rare Tree)",{"fearow":80,"ambipom":20}]
+    ]
+  },
+  {
+    "id": "route-34",
+    "name": "Route 34",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/6.png",
+    "methods": [
+      ["Tall grass",{"hypno":50,"raticate":35,"alakazam":10,"ditto":5}],
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"kingler":15}],
+      ["Good Rod (Day)",{"kingler":50,"gyarados":40,"corsola":10}],
+      ["Good Rod (Night)",{"kingler":50,"gyarados":40,"starmie":10}],
+      ["Super Rod (Day)",{"kingler":70,"corsola":30}],
+      ["Super Rod (Night)",{"kingler":70,"starmie":30}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-35",
+    "name": "Route 35",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/7.png",
+    "methods": [
+      ["Tall grass (Day)",{"nidoqueen":30,"nidoking":30,"hypno":20,"alakazam":10,"pidgeot":5,"ditto":4,"yanmega":1}],
+      ["Tall grass (Night)",{"nidoqueen":30,"nidoking":30,"hypno":20,"alakazam":10,"noctowl":5,"ditto":4,"yanmega":1}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-36",
+    "name": "Route 36",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/8.png",
+    "methods": [
+      ["Tall grass (Day)",{"nidoqueen":30,"nidoking":30,"pidgeot":20,"arcanine":15,"stantler":5}],
+      ["Tall grass (Morning)",{"nidoqueen":30,"nidoking":30,"pidgeot":25,"arcanine":10,"stantler":5}],
+      ["Tall grass (Night)",{"nidoqueen":30,"nidoking":30,"noctowl":25,"arcanine":10,"stantler":5}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}],
+      ["Squirt Bottle",{"sudowoodo":100}]
+    ]
+  },
+  {
+    "id": "route-37",
+    "name": "Route 37",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/9.png",
+    "methods": [
+      ["Tall grass (Day)",{"pidgeot":55,"stantler":30,"arcanine":15}],
+      ["Tall grass (Morning)",{"pidgeot":60,"stantler":30,"arcanine":10}],
+      ["Tall grass (Night)",{"ariados":40,"stantler":30,"noctowl":20,"arcanine":10}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-38",
+    "name": "Route 38",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/10.png",
+    "methods": [
+      ["Tall grass (Day)",{"raticate":60,"magnezone":20,"farfetchd":10,"miltank":5,"tauros":4,"granbull":1}],
+      ["Tall grass (Night)",{"raticate":70,"magnezone":20,"miltank":5,"tauros":4,"granbull":1}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}],
+      ["Headbutt (Special Tree)",{"exeggutor":65,"wormadam":8.75,"wormadamsandy":8.75,"wormadamtrash":8.75,"mothim":8.75}]
+    ]
+  },
+  {
+    "id": "route-39",
+    "name": "Route 39",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/11.png",
+    "methods": [
+      ["Tall grass (Day)",{"raticate":60,"magnezone":20,"farfetchd":10,"miltank":5,"tauros":5}],
+      ["Tall grass (Night)",{"raticate":70,"magnezone":20,"miltank":5,"tauros":5}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "route-40",
+    "name": "Route 40",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/12.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"kingler":15}],
+      ["Good Rod (Day)",{"kingler":50,"gyarados":40,"corsola":10}],
+      ["Good Rod (Night)",{"kingler":50,"gyarados":40,"starmie":10}],
+      ["Super Rod (Day)",{"kingler":70,"corsola":30}],
+      ["Super Rod (Night)",{"kingler":70,"starmie":30}]
+    ]
+  },
+  {
+    "id": "route-41",
+    "name": "Route 41",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/13.png",
+    "methods": [
+      ["Surfing",{"tentacruel":90,"mantine":10}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"gyarados":40,"tentacruel":30,"lanturn":20,"cloyster":10}],
+      ["Super Rod",{"lanturn":50,"cloyster":30,"tentacruel":20}]
+    ]
+  },
+  {
+    "id": "route-42",
+    "name": "Route 42",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/14.png",
+    "methods": [
+      ["Tall grass (Day)",{"primeape":30,"ampharos":40,"fearow":30}],
+      ["Tall grass (Night)",{"primeape":30,"ampharos":40,"crobat":30}],
+      ["Surfing",{"seaking":100}],
+      ["Old Rod",{"gyarados":85,"seaking":15}],
+      ["Good Rod",{"seaking":60,"gyarados":40}],
+      ["Super Rod",{"seaking":80,"gyarados":20}],
+      ["Headbutt",{"fearow":50,"heracross":30,"ambipom":20}],
+      ["Headbutt (Rare Tree)",{"fearow":80,"ambipom":20}]
+    ]
+  },
+  {
+    "id": "route-43",
+    "name": "Route 43",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/15.png",
+    "methods": [
+      ["Tall grass (Day)",{"ampharos":50,"girafarig":30,"pidgeot":20}],
+      ["Tall grass (Morning)",{"ampharos":40,"girafarig":30,"pidgeot":25,"venomoth":5}],
+      ["Tall grass (Night)",{"ampharos":35,"girafarig":30,"noctowl":20,"venomoth":15}],
+      ["Surfing",{"gyarados":100}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":65,"exeggutor":20,"venomoth":15}]
+    ]
+  },
+  {
+    "id": "route-44",
+    "name": "Route 44",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/16.png",
+    "methods": [
+      ["Tall grass",{"tangrowth":30,"victreebel":55,"lickilicky":15}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":27.5,"politoed":27.5,"gyarados":40,"octillery":5}],
+      ["Super Rod",{"poliwrath":35,"politoed":35,"gyarados":20,"octillery":10}],
+      ["Headbutt",{"fearow":50,"heracross":30,"ambipom":20}],
+      ["Headbutt (Rare Tree)",{"fearow":80,"ambipom":20}]
+    ]
+  },
+  {
+    "id": "route-45",
+    "name": "Route 45",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/17.png",
+    "methods": [
+      ["Tall grass",{"golem":70,"gliscor":20,"donphan":10}],
+      ["Surfing",{"gyarados":100}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"fearow":50,"ambipom":20,"heracross":30}],
+      ["Headbutt (Rare Tree)",{"fearow":80,"ambipom":20}]
+    ]
+  },
+  {
+    "id": "route-46",
+    "name": "Route 46",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/18.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":40,"fearow":35,"raticate":25}],
+      ["Tall grass (Night)",{"raticate":55,"golem":45}],
+      ["Headbutt",{"fearow":50,"heracross":30,"ambipom":20}],
+      ["Headbutt (Rare Tree)",{"fearow":80,"ambipom":20}]
+    ]
+  },
+  {
+    "id": "route-47",
+    "name": "Route 47",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/51.png",
+    "methods": [
+      ["Tall grass (Day)",{"farfetchd":20,"miltank":20,"ditto":41,"vileplume":2.5,"bellossom":2.5,"fearow":9,"raticate":5}],
+      ["Tall grass (Night)",{"miltank":20,"noctowl":20,"ditto":41,"vileplume":2.5,"bellossom":2.5,"fearow":9,"raticate":5}],
+      ["Surfing",{"tentacruel":60,"dewgong":30,"starmie":10}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"gyarados":40,"tentacruel":30,"lanturn":20,"cloyster":10}],
+      ["Super Rod",{"lanturn":50,"cloyster":30,"tentacruel":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}],
+      ["Headbutt (Special Tree)",{"butterfree":80,"heracross":20}]
+    ]
+  },
+  {
+    "id": "route-48",
+    "name": "Route 48",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/52.png",
+    "methods": [
+      ["Tall grass (Day)",{"farfetchd":20,"tauros":21,"fearow":10,"vileplume":10,"bellossom":10,"jumpluff":11,"girafarig":5,"arcanine":9,"dugtrio":4}],
+      ["Tall grass (Night)",{"arcanine":29,"tauros":21,"fearow":10,"vileplume":10,"bellossom":10,"jumpluff":11,"girafarig":5,"dugtrio":4}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "ruins-of-alph",
+    "name": "Ruins of Alph",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/29.png",
+    "methods": [
+      ["Tall grass",{"xatu":100}],
+      ["Surfing",{"quagsire":100}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Rock Smash",{"golem":100}],
+      ["Underground Hall",{"unown":100}]
+    ]
+  },
+  {
+    "id": "safari-zone-gate",
+    "name": "Safari Zone Gate",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/59.png",
+    "methods": [
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":50,"ariados":30,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "sinjoh-ruins",
+    "name": "Sinjoh Ruins",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/61.png",
+    "methods": [
+      ["Stationary",{"giratina":100}]
+    ]
+  },
+  {
+    "id": "slowpoke-well",
+    "name": "Slowpoke Well",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/30.png",
+    "methods": [
+      ["B1F",{"crobat":85,"slowbro":7.5,"slowking":7.5},"/pokearth/maps/johto-hgss/30-b1f.png"],
+      ["B1F - Surfing",{"slowbro":50,"slowking":50},"/pokearth/maps/johto-hgss/30-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/30-b1f.png"],
+      ["B1F - Good Rod",{"seaking":60,"gyarados":40},"/pokearth/maps/johto-hgss/30-b1f.png"],
+      ["B1F - Super Rod",{"seaking":80,"gyarados":20},"/pokearth/maps/johto-hgss/30-b1f.png"],
+      ["B2F",{"crobat":85,"slowbro":7.5,"slowking":7.5}],
+      ["B2F - Surfing",{"slowbro":55,"slowking":45}],
+      ["B2F - Old Rod",{"gyarados":85,"seaking":15}],
+      ["B2F - Good Rod",{"seaking":60,"gyarados":40}],
+      ["B2F - Super Rod",{"seaking":80,"gyarados":20}]
+    ]
+  },
+  {
+    "id": "sprout-tower",
+    "name": "Sprout Tower",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/28.png",
+    "methods": [
+      ["2F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/28-2f.png"],
+      ["2F (Night)",{"gengar":85,"raticate":15},"/pokearth/maps/johto-hgss/28-2f.png"],
+      ["3F (Day)",{"raticate":100},"/pokearth/maps/johto-hgss/28-3f.png"],
+      ["3F (Night)",{"gengar":85,"raticate":15},"/pokearth/maps/johto-hgss/28-3f.png"]
+    ]
+  },
+  {
+    "id": "team-rocket-hq",
+    "name": "Team Rocket HQ",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/49.png",
+    "methods": [
+      ["Stationary",{"electrode":50,"golem":25,"weezing":25}]
+    ]
+  },
+  {
+    "id": "union-cave",
+    "name": "Union Cave",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/31.png",
+    "methods": [
+      ["1F",{"golem":30,"sandslash":30,"crobat":25,"raticate":10,"steelix":5},"/pokearth/maps/johto-hgss/31-1f.png"],
+      ["1F - Surfing",{"quagsire":100},"/pokearth/maps/johto-hgss/31-1f.png"],
+      ["1F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/31-1f.png"],
+      ["1F - Good Rod",{"seaking":60,"gyarados":40},"/pokearth/maps/johto-hgss/31-1f.png"],
+      ["1F - Super Rod",{"seaking":80,"gyarados":20},"/pokearth/maps/johto-hgss/31-1f.png"],
+      ["B1F",{"golem":30,"sandslash":30,"crobat":25,"steelix":10,"raticate":5},"/pokearth/maps/johto-hgss/31-b1f.png"],
+      ["B1F - Surfing",{"quagsire":100},"/pokearth/maps/johto-hgss/31-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":85,"seaking":15},"/pokearth/maps/johto-hgss/31-b1f.png"],
+      ["B1F - Good Rod",{"seaking":60,"gyarados":40},"/pokearth/maps/johto-hgss/31-b1f.png"],
+      ["B1F - Super Rod",{"seaking":80,"gyarados":20},"/pokearth/maps/johto-hgss/31-b1f.png"],
+      ["B2F",{"raticate":35,"crobat":50,"golem":10,"steelix":5},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Surfing",{"tentacruel":70,"quagsire":30},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Old Rod",{"gyarados":85,"kingler":15},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Good Rod (Day)",{"kingler":50,"gyarados":40,"corsola":10},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Good Rod (Night)",{"kingler":50,"gyarados":40,"starmie":10},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Super Rod (Day)",{"kingler":70,"corsola":30},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Super Rod (Night)",{"kingler":70,"starmie":30},"/pokearth/maps/johto-hgss/31-b2f.png"],
+      ["B2F - Stationary",{"lapras":100},"/pokearth/maps/johto-hgss/31-b2f.png"]
+    ]
+  },
+  {
+    "id": "violet-city",
+    "name": "Violet City",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/21.png",
+    "methods": [
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":85,"poliwrath":7.5,"politoed":7.5}],
+      ["Good Rod",{"poliwrath":30,"politoed":30,"gyarados":40}],
+      ["Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Headbutt",{"noctowl":50,"forretress":30,"exeggutor":20}],
+      ["Headbutt (Rare Tree)",{"noctowl":80,"exeggutor":20}]
+    ]
+  },
+  {
+    "id": "whirl-islands",
+    "name": "Whirl Islands",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/39.png",
+    "methods": [
+      ["1F",{"kingler":50,"crobat":35,"dewgong":15},"/pokearth/maps/johto-hgss/39-1f.png"],
+      ["1F - Surfing",{"tentacruel":70,"kingdra":30},"/pokearth/maps/johto-hgss/39-1f.png"],
+      ["1F - Old Rod",{"gyarados":85,"kingler":15},"/pokearth/maps/johto-hgss/39-1f.png"],
+      ["1F - Good Rod",{"kingler":50,"gyarados":40,"kingdra":10},"/pokearth/maps/johto-hgss/39-1f.png"],
+      ["1F - Super Rod",{"kingler":60,"kingdra":40},"/pokearth/maps/johto-hgss/39-1f.png"],
+      ["B1F",{"kingler":50,"crobat":35,"dewgong":15},"/pokearth/maps/johto-hgss/39-b1f.png"],
+      ["B2F",{"kingler":50,"crobat":35,"dewgong":15},"/pokearth/maps/johto-hgss/39-b2f.png"],
+      ["B2F - Surfing",{"kingdra":70,"tentacruel":30},"/pokearth/maps/johto-hgss/39-b2f.png"],
+      ["B2F - Old Rod",{"gyarados":85,"kingler":15},"/pokearth/maps/johto-hgss/39-b2f.png"],
+      ["B2F - Good Rod",{"kingler":50,"gyarados":40,"kingdra":10},"/pokearth/maps/johto-hgss/39-b2f.png"],
+      ["B2F - Super Rod",{"kingler":60,"kingdra":40},"/pokearth/maps/johto-hgss/39-b2f.png"],
+      ["B3F",{"kingler":50,"crobat":35,"dewgong":15},"/pokearth/maps/johto-hgss/39-b3f.png"]
+    ]
+  },
+  {
+    "id": "goldenrod-city",
+    "name": "Goldenrod City",
+    "region": "Johto",
+    "game": "Crystal",
+    "image": "/pokearth/maps/johto2nd/23.png",
+    "methods": [
+      ["Old Rod",{"gyarados":85,"kingler":15}],
+      ["Good Rod (Day)",{"kingler":55,"gyarados":35,"corsola":10}],
+      ["Good Rod (Night)",{"kingler":55,"gyarados":35,"starmie":10}],
+      ["Super Rod (Day)",{"kingler":70,"corsola":30}],
+      ["Super Rod (Night)",{"kingler":70,"starmie":30}]
+    ]
+  },
+  {
+    "id": "olivine-port",
+    "name": "Olivine Port",
+    "region": "Johto",
+    "game": "Crystal",
+    "image": "/pokearth/maps/johto2nd/25.png",
+    "methods": [
+      ["Surfing",{"tentacruel":100}],
+      ["Old Rod",{"gyarados":85,"tentacruel":15}],
+      ["Good Rod",{"gyarados":35,"tentacruel":35,"lanturn":20,"cloyster":10}],
+      ["Super Rod",{"lanturn":50,"cloyster":30,"tentacruel":20}]
+    ]
+  },
+  {
+    "id": "abandoned-ship",
+    "name": "Abandoned Ship",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/63.png",
+    "methods": [
+      ["B1F Rooms - Surfing",{"tentacruel":100}],
+      ["B1F Rooms - Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["B1F Rooms - Good Rod",{"gyarados":60,"tentacruel":40}],
+      ["B1F Rooms - Super Rod",{"tentacruel":100}],
+      ["Hidden Floor Corridors - Surfing",{"tentacruel":100}],
+      ["Hidden Floor Corridors - Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Hidden Floor Corridors - Good Rod",{"gyarados":60,"tentacruel":40}],
+      ["Hidden Floor Corridors - Super Rod",{"tentacruel":100}]
+    ]
+  },
+  {
+    "id": "altering-cave",
+    "name": "Altering Cave",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/70.png",
+    "methods": [
+      ["Tall grass",{"crobat":100}]
+    ]
+  },
+  {
+    "id": "battle-frontier",
+    "name": "Battle Frontier",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/68.png",
+    "methods": [
+      ["Wailmer Pail",{"sudowoodo":100}]
+    ]
+  },
+  {
+    "id": "cave-of-origin",
+    "name": "Cave of Origin",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/57.png",
+    "methods": [
+      ["1F",{"crobat":70,"sableye":30},"/pokearth/maps/hoenn-em/57-1f.png"],
+      ["Entrance",{"crobat":100}]
+    ]
+  },
+  {
+    "id": "desert-underpass",
+    "name": "Desert Underpass",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/69.png",
+    "methods": [
+      ["Tall grass",{"ditto":50,"exploud":50}]
+    ]
+  },
+  {
+    "id": "dewford-town",
+    "name": "Dewford Town",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/39.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "ever-grande-city",
+    "name": "Ever Grande City",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/50.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"luvdisc":20,"wailord":20}],
+      ["Super Rod",{"luvdisc":40,"wailord":45,"corsola":15}]
+    ]
+  },
+  {
+    "id": "fiery-path",
+    "name": "Fiery Path",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/79.png",
+    "methods": [
+      ["Tall grass",{"weezing":25,"camerupt":30,"machamp":15,"magcargo":10,"torkoal":18,"muk":2}]
+    ]
+  },
+  {
+    "id": "granite-cave",
+    "name": "Granite Cave",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/53.png",
+    "methods": [
+      ["1F",{"hariyama":50,"crobat":30,"alakazam":10,"golem":10},"/pokearth/maps/hoenn-em/53-1f.png"],
+      ["B1F",{"aggron":40,"crobat":30,"alakazam":10,"sableye":10,"hariyama":10},"/pokearth/maps/hoenn-em/53-b1f.png"],
+      ["B2F",{"aggron":40,"crobat":30,"alakazam":10,"sableye":20},"/pokearth/maps/hoenn-em/53-b2f.png"],
+      ["B2F - Rock Smash",{"golem":70,"probopass":30},"/pokearth/maps/hoenn-em/53-b2f.png"],
+      ["Steven's Room",{"hariyama":50,"crobat":30,"alakazam":10,"aggron":10}]
+    ]
+  },
+  {
+    "id": "jagged-pass",
+    "name": "Jagged Pass",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/56.png",
+    "methods": [
+      ["Tall grass",{"camerupt":55,"machamp":25,"grumpig":20}]
+    ]
+  },
+  {
+    "id": "lilycove-city",
+    "name": "Lilycove City",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/46.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":85,"starmie":15}]
+    ]
+  },
+  {
+    "id": "magma-hideout",
+    "name": "Magma Hideout",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/75.png",
+    "methods": [
+      ["1F",{"golem":70,"torkoal":30}],
+      ["2F, Room 1",{"golem":70,"torkoal":30}],
+      ["2F, Room 2",{"golem":70,"torkoal":30}],
+      ["2F, Room 3",{"golem":70,"torkoal":30}],
+      ["3F, Room 1",{"golem":70,"torkoal":30}],
+      ["3F, Room 2",{"golem":70,"torkoal":30}],
+      ["3F, Room 3",{"golem":70,"torkoal":30}],
+      ["4F",{"golem":70,"torkoal":30}]
+    ]
+  },
+  {
+    "id": "meteor-falls",
+    "name": "Meteor Falls",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/64.png",
+    "methods": [
+      ["1F, Room 1",{"crobat":80,"solrock":20},"/pokearth/maps/hoenn-em/64-1f-1.png"],
+      ["1F, Room 1 - Surfing",{"crobat":90,"solrock":10},"/pokearth/maps/hoenn-em/64-1f-1.png"],
+      ["1F, Room 1 - Old Rod",{"gyarados":70,"seaking":30},"/pokearth/maps/hoenn-em/64-1f-1.png"],
+      ["1F, Room 1 - Good Rod",{"gyarados":60,"whiscash":20,"seaking":20},"/pokearth/maps/hoenn-em/64-1f-1.png"],
+      ["1F, Room 1 - Super Rod",{"whiscash":100},"/pokearth/maps/hoenn-em/64-1f-1.png"],
+      ["1F, Room 2",{"crobat":65,"solrock":35},"/pokearth/maps/hoenn-em/64-1f-2.png"],
+      ["1F, Room 2 - Surfing",{"crobat":90,"solrock":10},"/pokearth/maps/hoenn-em/64-1f-2.png"],
+      ["1F, Room 2 - Old Rod",{"gyarados":70,"seaking":30},"/pokearth/maps/hoenn-em/64-1f-2.png"],
+      ["1F, Room 2 - Good Rod",{"gyarados":60,"whiscash":20,"seaking":20},"/pokearth/maps/hoenn-em/64-1f-2.png"],
+      ["1F, Room 2 - Super Rod",{"whiscash":100},"/pokearth/maps/hoenn-em/64-1f-2.png"],
+      ["B1F, Room 1",{"crobat":65,"solrock":35},"/pokearth/maps/hoenn-em/64-b1f-1.png"],
+      ["B1F, Room 1 - Surfing",{"crobat":90,"solrock":10},"/pokearth/maps/hoenn-em/64-b1f-1.png"],
+      ["B1F, Room 1 - Old Rod",{"gyarados":70,"seaking":30},"/pokearth/maps/hoenn-em/64-b1f-1.png"],
+      ["B1F, Room 1 - Good Rod",{"gyarados":60,"whiscash":20,"seaking":20},"/pokearth/maps/hoenn-em/64-b1f-1.png"],
+      ["B1F, Room 1 - Super Rod",{"whiscash":100},"/pokearth/maps/hoenn-em/64-b1f-1.png"],
+      ["B1F, Room 2",{"crobat":50,"salamence":25,"solrock":25},"/pokearth/maps/hoenn-em/64-b1f-2.png"],
+      ["B1F, Room 2 - Surfing",{"crobat":90,"solrock":10},"/pokearth/maps/hoenn-em/64-b1f-2.png"],
+      ["B1F, Room 2 - Old Rod",{"gyarados":70,"seaking":30},"/pokearth/maps/hoenn-em/64-b1f-2.png"],
+      ["B1F, Room 2 - Good Rod",{"gyarados":60,"whiscash":20,"seaking":20},"/pokearth/maps/hoenn-em/64-b1f-2.png"],
+      ["B1F, Room 2 - Super Rod",{"whiscash":100},"/pokearth/maps/hoenn-em/64-b1f-2.png"],
+      ["Steven's Cave",{"crobat":65,"solrock":35}]
+    ]
+  },
+  {
+    "id": "mirage-tower",
+    "name": "Mirage Tower",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/71.png",
+    "methods": [
+      ["1F",{"sandslash":50,"flygon":50},"/pokearth/maps/hoenn-em/71-1f.png"],
+      ["2F",{"sandslash":50,"flygon":50},"/pokearth/maps/hoenn-em/71-2f.png"],
+      ["3F",{"sandslash":50,"flygon":50},"/pokearth/maps/hoenn-em/71-3f.png"],
+      ["4F",{"sandslash":50,"flygon":50},"/pokearth/maps/hoenn-em/71-4f.png"]
+    ]
+  },
+  {
+    "id": "mossdeep-city",
+    "name": "Mossdeep City",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/47.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "mt-pyre",
+    "name": "Mt. Pyre",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/66.png",
+    "methods": [
+      ["1F",{"banette":100},"/pokearth/maps/hoenn-em/66-1f.png"],
+      ["2F",{"banette":100},"/pokearth/maps/hoenn-em/66-2f.png"],
+      ["3F",{"banette":100},"/pokearth/maps/hoenn-em/66-3f.png"],
+      ["4F",{"banette":90,"dusknoir":10},"/pokearth/maps/hoenn-em/66-4f.png"],
+      ["5F",{"banette":90,"dusknoir":10},"/pokearth/maps/hoenn-em/66-5f.png"],
+      ["6F",{"banette":90,"dusknoir":10},"/pokearth/maps/hoenn-em/66-6f.png"],
+      ["Exterior",{"banette":60,"ninetales":30,"pelipper":10}],
+      ["Summit",{"banette":85,"dusknoir":13,"chimecho":2}]
+    ]
+  },
+  {
+    "id": "new-mauville",
+    "name": "New Mauville",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/54.png",
+    "methods": [
+      ["Entrance",{"magnezone":50,"electrode":50},"/pokearth/maps/hoenn-em/54-entrance.png"],
+      ["Inside",{"magnezone":50,"electrode":50}],
+      ["Stationary",{"electrode":100}]
+    ]
+  },
+  {
+    "id": "pacifidlog-town",
+    "name": "Pacifidlog Town",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/48.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "petalburg-city",
+    "name": "Petalburg City",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/37.png",
+    "methods": [
+      ["Surfing",{"azumarill":100}],
+      ["Old Rod",{"gyarados":70,"seaking":30}],
+      ["Good Rod",{"gyarados":60,"crawdaunt":20,"seaking":20}],
+      ["Super Rod",{"crawdaunt":100}]
+    ]
+  },
+  {
+    "id": "petalburg-woods",
+    "name": "Petalburg Woods",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/51.png",
+    "methods": [
+      ["Tall grass",{"mightyena":30,"beautifly":22.5,"dustox":22.5,"breloom":15,"slaking":5,"swellow":5}]
+    ]
+  },
+  {
+    "id": "route-101",
+    "name": "Route 101",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/1.png",
+    "methods": [
+      ["Tall grass",{"beautifly":22.5,"dustox":22.5,"mightyena":45,"linoone":10}]
+    ]
+  },
+  {
+    "id": "route-102",
+    "name": "Route 102",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/2.png",
+    "methods": [
+      ["Tall grass",{"mightyena":30,"beautifly":15,"dustox":15,"ludicolo":20,"linoone":15,"gardevoir":2,"gallade":2,"shiftry":1}],
+      ["Surfing",{"azumarill":99,"seaking":1}],
+      ["Old Rod",{"gyarados":70,"seaking":30}],
+      ["Good Rod",{"gyarados":60,"crawdaunt":20,"seaking":20}],
+      ["Super Rod",{"crawdaunt":100}]
+    ]
+  },
+  {
+    "id": "route-103",
+    "name": "Route 103",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/3.png",
+    "methods": [
+      ["Tall grass",{"mightyena":60,"linoone":20,"pelipper":20}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-104",
+    "name": "Route 104",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/4.png",
+    "methods": [
+      ["Tall grass",{"mightyena":40,"beautifly":10,"dustox":10,"azumarill":20,"pelipper":10,"swellow":10}],
+      ["Surfing",{"pelipper":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":100}],
+      ["Super Rod",{"gyarados":100}]
+    ]
+  },
+  {
+    "id": "route-105",
+    "name": "Route 105",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/5.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-106",
+    "name": "Route 106",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/6.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-107",
+    "name": "Route 107",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/7.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-108",
+    "name": "Route 108",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/8.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-109",
+    "name": "Route 109",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/9.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-110",
+    "name": "Route 110",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/10.png",
+    "methods": [
+      ["Tall grass",{"manectric":30,"mightyena":20,"minun":15,"swalot":15,"vileplume":5,"bellossom":5,"pelipper":8,"plusle":2}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-111",
+    "name": "Route 111",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/11.png",
+    "methods": [
+      ["Tall grass",{"sandslash":35,"flygon":35,"claydol":24,"cacturne":6}],
+      ["Surfing",{"azumarill":99,"seaking":1}],
+      ["Old Rod",{"gyarados":70,"seaking":30}],
+      ["Good Rod",{"gyarados":60,"whiscash":20,"seaking":20}],
+      ["Super Rod",{"whiscash":100}],
+      ["Rock Smash",{"golem":100}]
+    ]
+  },
+  {
+    "id": "route-112",
+    "name": "Route 112",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/12.png",
+    "methods": [
+      ["Tall grass",{"camerupt":75,"azumarill":25}]
+    ]
+  },
+  {
+    "id": "route-113",
+    "name": "Route 113",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/13.png",
+    "methods": [
+      ["Tall grass",{"spinda":70,"magcargo":25,"skarmory":5}]
+    ]
+  },
+  {
+    "id": "route-114",
+    "name": "Route 114",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/14.png",
+    "methods": [
+      ["Tall grass",{"ludicolo":50,"altaria":40,"seviper":9,"shiftry":1}],
+      ["Surfing",{"azumarill":99,"seaking":1}],
+      ["Old Rod",{"gyarados":70,"seaking":30}],
+      ["Good Rod",{"gyarados":60,"whiscash":20,"seaking":20}],
+      ["Super Rod",{"whiscash":100}],
+      ["Rock Smash",{"golem":100}]
+    ]
+  },
+  {
+    "id": "route-115",
+    "name": "Route 115",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/15.png",
+    "methods": [
+      ["Tall grass",{"altaria":30,"swellow":50,"pelipper":10,"wigglytuff":10}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-116",
+    "name": "Route 116",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/16.png",
+    "methods": [
+      ["Tall grass",{"mightyena":28,"exploud":20,"alakazam":10,"ninjask":10,"shedinja":10,"swellow":20,"delcatty":2}]
+    ]
+  },
+  {
+    "id": "route-117",
+    "name": "Route 117",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/17.png",
+    "methods": [
+      ["Tall grass",{"vileplume":20,"bellossom":20,"mightyena":30,"illumise":18,"azumarill":10,"shiftry":1,"volbeat":1}],
+      ["Surfing",{"azumarill":99,"seaking":1}],
+      ["Old Rod",{"gyarados":70,"seaking":30}],
+      ["Good Rod",{"gyarados":60,"crawdaunt":20,"seaking":20}],
+      ["Super Rod",{"crawdaunt":100}]
+    ]
+  },
+  {
+    "id": "route-118",
+    "name": "Route 118",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/18.png",
+    "methods": [
+      ["Tall grass",{"manectric":40,"linoone":40,"pelipper":19,"kecleon":1}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"sharpedo":20,"tentacruel":20}],
+      ["Super Rod",{"sharpedo":100}]
+    ]
+  },
+  {
+    "id": "route-119",
+    "name": "Route 119",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/19.png",
+    "methods": [
+      ["Tall grass",{"linoone":60,"vileplume":15,"bellossom":15,"tropius":9,"kecleon":1}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"sharpedo":20,"tentacruel":20}],
+      ["Super Rod",{"sharpedo":100}],
+      ["Devon Scope",{"kecleon":100}],
+      ["Feebas Tile Fishing",{"milotic":100}]
+    ]
+  },
+  {
+    "id": "route-120",
+    "name": "Route 120",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/20.png",
+    "methods": [
+      ["Tall grass",{"mightyena":50,"azumarill":15,"vileplume":12.5,"bellossom":12.5,"absol":8,"kecleon":1,"shiftry":1}],
+      ["Surfing",{"azumarill":99,"seaking":1}],
+      ["Old Rod",{"gyarados":70,"seaking":30}],
+      ["Good Rod",{"gyarados":60,"whiscash":20,"seaking":20}],
+      ["Super Rod",{"whiscash":100}],
+      ["Devon Scope",{"kecleon":100}]
+    ]
+  },
+  {
+    "id": "route-121",
+    "name": "Route 121",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/21.png",
+    "methods": [
+      ["Tall grass",{"mightyena":40,"banette":30,"vileplume":10,"bellossom":10,"pelipper":9,"kecleon":1}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-122",
+    "name": "Route 122",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/22.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-123",
+    "name": "Route 123",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/23.png",
+    "methods": [
+      ["Tall grass",{"mightyena":40,"banette":30,"vileplume":10,"bellossom":10,"pelipper":9,"kecleon":1}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "route-124",
+    "name": "Route 124",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/24.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}],
+      ["Underwater - Seaweed",{"huntail":32.5,"gorebyss":32.5,"lanturn":30,"relicanth":5}]
+    ]
+  },
+  {
+    "id": "route-125",
+    "name": "Route 125",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/25.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-126",
+    "name": "Route 126",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/26.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}],
+      ["Underwater - Seaweed",{"huntail":32.5,"gorebyss":32.5,"lanturn":30,"relicanth":5}]
+    ]
+  },
+  {
+    "id": "route-127",
+    "name": "Route 127",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/27.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-128",
+    "name": "Route 128",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/28.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"luvdisc":20,"wailord":20}],
+      ["Super Rod",{"luvdisc":40,"wailord":45,"corsola":15}]
+    ]
+  },
+  {
+    "id": "route-129",
+    "name": "Route 129",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/29.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":39,"wailord":1}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-130",
+    "name": "Route 130",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/30.png",
+    "methods": [
+      ["Tall grass",{"wobbuffet":100}],
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-131",
+    "name": "Route 131",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/31.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":60}]
+    ]
+  },
+  {
+    "id": "route-132",
+    "name": "Route 132",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/32.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":45,"kingdra":15}]
+    ]
+  },
+  {
+    "id": "route-133",
+    "name": "Route 133",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/33.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":45,"kingdra":15}]
+    ]
+  },
+  {
+    "id": "route-134",
+    "name": "Route 134",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/34.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"sharpedo":40,"wailord":45,"kingdra":15}]
+    ]
+  },
+  {
+    "id": "rusturf-tunnel",
+    "name": "Rusturf Tunnel",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/52.png",
+    "methods": [
+      ["Tall grass",{"exploud":100}]
+    ]
+  },
+  {
+    "id": "safari-zone",
+    "name": "Safari Zone",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/59.png",
+    "methods": [
+      ["North",{"vileplume":22.5,"bellossom":22.5,"donphan":30,"xatu":20,"heracross":5},"/pokearth/maps/hoenn-em/59-northeast.png"],
+      ["North - Rock Smash",{"golem":100},"/pokearth/maps/hoenn-em/59-northeast.png"],
+      ["Northeast",{"ambipom":30,"ursaring":30,"ledian":10,"sunflora":10,"noctowl":5,"forretress":5,"houndoom":5,"miltank":5}],
+      ["Northeast - Rock Smash",{"shuckle":100}],
+      ["Northwest",{"vileplume":22.5,"bellossom":22.5,"rhyperior":30,"dodrio":20,"pinsir":5}],
+      ["Northwest - Surfing",{"golduck":100}],
+      ["Northwest - Old Rod",{"gyarados":70,"seaking":30}],
+      ["Northwest - Good Rod",{"gyarados":60,"seaking":40}],
+      ["Northwest - Super Rod",{"seaking":100}],
+      ["South",{"vileplume":22.5,"bellossom":22.5,"dodrio":10,"girafarig":20,"xatu":10,"wobbuffet":10,"raichu":5},"/pokearth/maps/hoenn-em/59-southwest.png"],
+      ["Southeast",{"ampharos":30,"sunflora":30,"ambipom":10,"ariados":10,"noctowl":5,"granbull":5,"gliscor":5,"stantler":5}],
+      ["Southeast - Surfing",{"quagsire":61,"azumarill":39}],
+      ["Southeast - Old Rod",{"gyarados":70,"seaking":30}],
+      ["Southeast - Good Rod",{"gyarados":60,"seaking":20,"octillery":20}],
+      ["Southeast - Super Rod",{"seaking":40,"octillery":60}],
+      ["Southwest",{"vileplume":22.5,"bellossom":22.5,"dodrio":10,"girafarig":20,"xatu":10,"wobbuffet":10,"raichu":5}],
+      ["Southwest - Surfing",{"golduck":100}],
+      ["Southwest - Old Rod",{"gyarados":70,"seaking":30}],
+      ["Southwest - Good Rod",{"gyarados":60,"seaking":40}],
+      ["Southwest - Super Rod",{"seaking":100}]
+    ]
+  },
+  {
+    "id": "seafloor-cavern",
+    "name": "Seafloor Cavern",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/60.png",
+    "methods": [
+      ["Entrance - Surfing",{"tentacruel":60,"crobat":40},"/pokearth/maps/hoenn-em/60-entrance.png"],
+      ["Entrance - Old Rod",{"gyarados":70,"tentacruel":30},"/pokearth/maps/hoenn-em/60-entrance.png"],
+      ["Entrance - Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20},"/pokearth/maps/hoenn-em/60-entrance.png"],
+      ["Entrance - Super Rod",{"wailord":100},"/pokearth/maps/hoenn-em/60-entrance.png"],
+      ["Room 1",{"crobat":100}],
+      ["Room 2",{"crobat":100}],
+      ["Room 3",{"crobat":100}],
+      ["Room 4",{"crobat":100}],
+      ["Room 5",{"crobat":100}],
+      ["Room 6",{"crobat":100}],
+      ["Room 6 - Surfing",{"tentacruel":60,"crobat":40}],
+      ["Room 6 - Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Room 6 - Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Room 6 - Super Rod",{"wailord":100}],
+      ["Room 7",{"crobat":100}],
+      ["Room 7 - Surfing",{"tentacruel":60,"crobat":40}],
+      ["Room 7 - Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Room 7 - Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Room 7 - Super Rod",{"wailord":100}],
+      ["Room 8",{"crobat":100}]
+    ]
+  },
+  {
+    "id": "shoal-cave",
+    "name": "Shoal Cave",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/65.png",
+    "methods": [
+      ["Entrance Room",{"walrein":50,"crobat":50}],
+      ["Entrance Room - Surfing",{"tentacruel":60,"crobat":30,"walrein":10}],
+      ["Entrance Room - Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Entrance Room - Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Entrance Room - Super Rod",{"wailord":100}],
+      ["Ice Room",{"walrein":45,"crobat":45,"glalie":5,"froslass":5}],
+      ["Inner Room",{"walrein":50,"crobat":50}],
+      ["Inner Room - Surfing",{"tentacruel":60,"crobat":30,"walrein":10}],
+      ["Inner Room - Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Inner Room - Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Inner Room - Super Rod",{"wailord":100}],
+      ["Lower Room",{"walrein":50,"crobat":50}],
+      ["Stairs Room",{"walrein":50,"crobat":50}]
+    ]
+  },
+  {
+    "id": "sky-pillar",
+    "name": "Sky Pillar",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/67.png",
+    "methods": [
+      ["1F",{"crobat":30,"sableye":30,"claydol":25,"banette":15},"/pokearth/maps/hoenn-em/67-1f.png"],
+      ["3F",{"crobat":30,"sableye":30,"claydol":25,"banette":15},"/pokearth/maps/hoenn-em/67-3f.png"],
+      ["5F",{"crobat":30,"sableye":30,"claydol":19,"banette":15,"altaria":6},"/pokearth/maps/hoenn-em/67-5f.png"],
+      ["Apex - Stationary",{"rayquaza":100}]
+    ]
+  },
+  {
+    "id": "slateport-city",
+    "name": "Slateport City",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/40.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":40}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":60,"tentacruel":20,"wailord":20}],
+      ["Super Rod",{"wailord":100}]
+    ]
+  },
+  {
+    "id": "sootopolis-city",
+    "name": "Sootopolis City",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/49.png",
+    "methods": [
+      ["Surfing",{"gyarados":100}],
+      ["Old Rod",{"gyarados":70,"tentacruel":30}],
+      ["Good Rod",{"gyarados":100}],
+      ["Super Rod",{"gyarados":100}]
+    ]
+  },
+  {
+    "id": "aqua-hideout",
+    "name": "Aqua Hideout",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/74.png",
+    "methods": [
+      ["Stationary",{"electrode":100}]
+    ]
+  },
+  {
+    "id": "victory-road",
+    "name": "Victory Road",
+    "region": "Hoenn",
+    "game": "Emerald",
+    "image": "/pokearth/maps/hoenn-em/80.png",
+    "methods": [
+      ["1F",{"crobat":35,"hariyama":35,"aggron":15,"exploud":15},"/pokearth/maps/hoenn-em/80-1f.png"],
+      ["B1F",{"crobat":35,"hariyama":35,"aggron":25,"mawile":5},"/pokearth/maps/hoenn-em/80-b1f.png"],
+      ["B1F - Rock Smash",{"golem":100},"/pokearth/maps/hoenn-em/80-b1f.png"],
+      ["B2F",{"crobat":35,"aggron":25,"sableye":35,"mawile":5},"/pokearth/maps/hoenn-em/80-b2f.png"],
+      ["B2F - Surfing",{"crobat":100},"/pokearth/maps/hoenn-em/80-b2f.png"],
+      ["B2F - Old Rod",{"gyarados":70,"seaking":30},"/pokearth/maps/hoenn-em/80-b2f.png"],
+      ["B2F - Good Rod",{"gyarados":60,"whiscash":20,"seaking":20},"/pokearth/maps/hoenn-em/80-b2f.png"],
+      ["B2F - Super Rod",{"whiscash":100},"/pokearth/maps/hoenn-em/80-b2f.png"]
+    ]
+  },
+  {
+    "id": "acuity-lakefront",
+    "name": "Acuity Lakefront",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/62.png",
+    "methods": [
+      ["Tall grass (Day)",{"mamoswine":35,"abomasnow":40,"weavile":25}],
+      ["Tall grass (Night)",{"mamoswine":35,"abomasnow":30,"weavile":15,"glalie":10,"froslass":10}]
+    ]
+  },
+  {
+    "id": "canalave-city",
+    "name": "Canalave City",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/60.png",
+    "methods": [
+      ["Surfing",{"tentacruel":69,"gastrodon":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":40,"lumineon":45,"starmie":15}]
+    ]
+  },
+  {
+    "id": "celestic-town",
+    "name": "Celestic Town",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/59.png",
+    "methods": [
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"crawdaunt":55,"gyarados":40,"seaking":5}]
+    ]
+  },
+  {
+    "id": "eterna-city",
+    "name": "Eterna City",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/44.png",
+    "methods": [
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"whiscash":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"whiscash":45}]
+    ]
+  },
+  {
+    "id": "eterna-forest",
+    "name": "Eterna Forest",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/42.png",
+    "methods": [
+      ["Tall grass (Day)",{"roserade":40,"lopunny":24,"bibarel":10,"beautifly":11,"dustox":11,"gengar":4}],
+      ["Tall grass (Morning)",{"roserade":30,"lopunny":24,"bibarel":10,"kricketune":10,"beautifly":11,"dustox":11,"gengar":4}],
+      ["Tall grass (Night)",{"roserade":30,"lopunny":24,"bibarel":10,"noctowl":10,"kricketune":10,"dustox":6,"beautifly":6,"gengar":4}]
+    ]
+  },
+  {
+    "id": "fuego-ironworks",
+    "name": "Fuego Ironworks",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/41.png",
+    "methods": [
+      ["Tall grass (Day)",{"magmortar":30,"magnezone":30,"floatzel":25,"gastrodon":15}],
+      ["Tall grass (Night)",{"magmortar":20,"magnezone":30,"floatzel":25,"gastrodon":25}],
+      ["Surfing",{"tentacruel":69,"gastrodon":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":40,"lumineon":45,"cloyster":15}]
+    ]
+  },
+  {
+    "id": "great-marsh",
+    "name": "Great Marsh",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/57.png",
+    "methods": [
+      ["Area 1 (Day)",{"quagsire":50,"bibarel":20,"tropius":20,"tangrowth":5,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area1.png"],
+      ["Area 1 (Night)",{"quagsire":50,"bibarel":20,"noctowl":20,"tangrowth":5,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area1.png"],
+      ["Area 1 - Surfing",{"quagsire":100},"/pokearth/maps/sinnoh-pt/57-area1.png"],
+      ["Area 1 - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/57-area1.png"],
+      ["Area 1 - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/57-area1.png"],
+      ["Area 1 - Super Rod",{"sharpedo":45,"gyarados":40,"whiscash":15},"/pokearth/maps/sinnoh-pt/57-area1.png"],
+      ["Area 2 (Day)",{"quagsire":50,"bibarel":20,"tropius":20,"tangrowth":5,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area2.png"],
+      ["Area 2 (Night)",{"quagsire":50,"bibarel":20,"noctowl":20,"tangrowth":5,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area2.png"],
+      ["Area 2 - Surfing",{"quagsire":100},"/pokearth/maps/sinnoh-pt/57-area2.png"],
+      ["Area 2 - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/57-area2.png"],
+      ["Area 2 - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/57-area2.png"],
+      ["Area 2 - Super Rod",{"sharpedo":45,"gyarados":40,"whiscash":15},"/pokearth/maps/sinnoh-pt/57-area2.png"],
+      ["Area 3 (Day)",{"bibarel":30,"quagsire":40,"tangrowth":25,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area3.png"],
+      ["Area 3 (Night)",{"bibarel":20,"quagsire":40,"noctowl":20,"tangrowth":15,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area3.png"],
+      ["Area 3 - Surfing",{"quagsire":100},"/pokearth/maps/sinnoh-pt/57-area3.png"],
+      ["Area 3 - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/57-area3.png"],
+      ["Area 3 - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/57-area3.png"],
+      ["Area 3 - Super Rod",{"sharpedo":45,"gyarados":40,"whiscash":15},"/pokearth/maps/sinnoh-pt/57-area3.png"],
+      ["Area 4 (Day)",{"bibarel":30,"quagsire":40,"tangrowth":25,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area4.png"],
+      ["Area 4 (Night)",{"bibarel":20,"quagsire":40,"noctowl":20,"tangrowth":15,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area4.png"],
+      ["Area 4 - Surfing",{"quagsire":100},"/pokearth/maps/sinnoh-pt/57-area4.png"],
+      ["Area 4 - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/57-area4.png"],
+      ["Area 4 - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/57-area4.png"],
+      ["Area 4 - Super Rod",{"sharpedo":45,"gyarados":40,"whiscash":15},"/pokearth/maps/sinnoh-pt/57-area4.png"],
+      ["Area 5 (Day)",{"bibarel":30,"quagsire":40,"yanmega":25,"tangrowth":5},"/pokearth/maps/sinnoh-pt/57-area5.png"],
+      ["Area 5 (Night)",{"bibarel":20,"quagsire":40,"noctowl":20,"yanmega":15,"tangrowth":5},"/pokearth/maps/sinnoh-pt/57-area5.png"],
+      ["Area 5 - Surfing",{"quagsire":100},"/pokearth/maps/sinnoh-pt/57-area5.png"],
+      ["Area 5 - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/57-area5.png"],
+      ["Area 5 - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/57-area5.png"],
+      ["Area 5 - Super Rod",{"sharpedo":45,"gyarados":40,"whiscash":15},"/pokearth/maps/sinnoh-pt/57-area5.png"],
+      ["Area 6 (Day)",{"bibarel":30,"quagsire":40,"yanmega":25,"tangrowth":5},"/pokearth/maps/sinnoh-pt/57-area6.png"],
+      ["Area 6 (Night)",{"bibarel":20,"quagsire":40,"noctowl":20,"yanmega":15,"tangrowth":5},"/pokearth/maps/sinnoh-pt/57-area6.png"],
+      ["Area 6 - Surfing",{"quagsire":100},"/pokearth/maps/sinnoh-pt/57-area6.png"],
+      ["Area 6 - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/57-area6.png"],
+      ["Area 6 - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/57-area6.png"],
+      ["Area 6 - Super Rod",{"sharpedo":45,"gyarados":40,"whiscash":15},"/pokearth/maps/sinnoh-pt/57-area6.png"]
+    ]
+  },
+  {
+    "id": "hall-of-origin",
+    "name": "Hall of Origin",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/79.png",
+    "methods": [
+      ["Stationary",{"arceus":100}]
+    ]
+  },
+  {
+    "id": "iron-island",
+    "name": "Iron Island",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/61.png",
+    "methods": [
+      ["Surfing",{"pelipper":69,"tentacruel":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":40,"lumineon":45,"qwilfish":15}],
+      ["1F",{"golem":70,"crobat":20,"steelix":10},"/pokearth/maps/sinnoh-pt/61-1f.png"],
+      ["B1F Left Room",{"golem":70,"crobat":20,"steelix":10},"/pokearth/maps/sinnoh-pt/61-b1fleftcave.png"],
+      ["B1F Right Room",{"golem":70,"crobat":20,"steelix":10},"/pokearth/maps/sinnoh-pt/61-b1frightcave.png"],
+      ["B2F Left Room",{"golem":50,"steelix":30,"crobat":20},"/pokearth/maps/sinnoh-pt/61-b2fleftcave.png"],
+      ["B2F Right Room",{"golem":50,"steelix":30,"crobat":20},"/pokearth/maps/sinnoh-pt/61-b2frightcave.png"],
+      ["B3F",{"golem":50,"steelix":30,"crobat":20},"/pokearth/maps/sinnoh-pt/61-b3f.png"]
+    ]
+  },
+  {
+    "id": "lake-acuity",
+    "name": "Lake Acuity",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/63.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":25,"abomasnow":45,"golduck":20,"weavile":10}],
+      ["Tall grass (Night)",{"bibarel":25,"abomasnow":25,"golduck":20,"weavile":10,"glalie":10,"froslass":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "lake-valor",
+    "name": "Lake Valor",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/55.png",
+    "methods": [
+      ["Tall grass",{"bibarel":35,"staraptor":35,"golduck":30}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "lake-verity",
+    "name": "Lake Verity",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/32.png",
+    "methods": [
+      ["Tall grass",{"bibarel":50,"staraptor":50}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}],
+      ["Low Water (Day)",{"bibarel":50,"staraptor":50}],
+      ["Low Water (Night)",{"bibarel":60,"staraptor":40}],
+      ["Low Water - Surfing",{"golduck":100}],
+      ["Low Water - Old Rod",{"gyarados":100}],
+      ["Low Water - Good Rod",{"seaking":45,"gyarados":55}],
+      ["Low Water - Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "lost-tower",
+    "name": "Lost Tower",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/48.png",
+    "methods": [
+      ["1F (Day)",{"gengar":65,"crobat":35},"/pokearth/maps/sinnoh-pt/48-1f.png"],
+      ["1F (Night)",{"gengar":45,"crobat":35,"dusknoir":20},"/pokearth/maps/sinnoh-pt/48-1f.png"],
+      ["2F (Day)",{"gengar":65,"crobat":35},"/pokearth/maps/sinnoh-pt/48-2f.png"],
+      ["2F (Night)",{"gengar":45,"crobat":35,"dusknoir":20},"/pokearth/maps/sinnoh-pt/48-2f.png"],
+      ["3F (Day)",{"gengar":64,"crobat":36},"/pokearth/maps/sinnoh-pt/48-3f.png"],
+      ["3F (Night)",{"gengar":44,"crobat":36,"dusknoir":20},"/pokearth/maps/sinnoh-pt/48-3f.png"],
+      ["4F (Day)",{"gengar":60,"crobat":40},"/pokearth/maps/sinnoh-pt/48-4f.png"],
+      ["4F (Night)",{"gengar":40,"crobat":40,"dusknoir":20},"/pokearth/maps/sinnoh-pt/48-4f.png"],
+      ["5F (Day)",{"gengar":55,"crobat":45},"/pokearth/maps/sinnoh-pt/48-5f.png"],
+      ["5F (Night)",{"gengar":35,"crobat":45,"dusknoir":20},"/pokearth/maps/sinnoh-pt/48-5f.png"]
+    ]
+  },
+  {
+    "id": "ruin-maniac-cave",
+    "name": "Ruin Maniac Cave",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/52.png",
+    "methods": [
+      ["Tall grass",{"golem":80,"hippowdon":20}],
+      ["Long",{"golem":90,"hippowdon":10}],
+      ["Short",{"golem":95,"hippowdon":5}]
+    ]
+  },
+  {
+    "id": "mt-coronet",
+    "name": "Mt. Coronet",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/46.png",
+    "methods": [
+      ["1F North Room 1 (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"probopass":5,"crobat":5}],
+      ["1F North Room 1 (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"probopass":5,"crobat":5}],
+      ["1F North Room 1 (Night)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":10,"crobat":15,"chimecho":10,"probopass":5}],
+      ["1F North Room 2 (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["1F North Room 2 (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["1F North Room 2 (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5}],
+      ["1F South (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"probopass":5,"crobat":5}],
+      ["1F South (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"probopass":5,"crobat":5}],
+      ["1F South (Night)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":10,"crobat":15,"chimecho":10,"probopass":5}],
+      ["1F South - Surfing",{"crobat":100}],
+      ["1F South - Old Rod",{"gyarados":100}],
+      ["1F South - Good Rod",{"whiscash":45,"gyarados":55}],
+      ["1F South - Super Rod",{"gyarados":55,"whiscash":45}],
+      ["1F Tunnel Room (Day)",{"golem":50,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["1F Tunnel Room (Morning)",{"golem":40,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["1F Tunnel Room (Night)",{"golem":40,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5}],
+      ["2F (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-2f.png"],
+      ["2F (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-2f.png"],
+      ["2F (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5},"/pokearth/maps/sinnoh-pt/46-2f.png"],
+      ["3F (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":21,"chimecho":10,"probopass":5,"crobat":4},"/pokearth/maps/sinnoh-pt/46-3f.png"],
+      ["3F (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":21,"chimecho":10,"probopass":5,"crobat":4},"/pokearth/maps/sinnoh-pt/46-3f.png"],
+      ["3F (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":14,"machamp":10,"medicham":11,"chimecho":10,"probopass":5},"/pokearth/maps/sinnoh-pt/46-3f.png"],
+      ["4F Room 3 (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["4F Room 3 (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["4F Room 3 (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5}],
+      ["4F Rooms 1 and 2 (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["4F Rooms 1 and 2 (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5}],
+      ["4F Rooms 1 and 2 (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5}],
+      ["4F Rooms 1 and 2 - Surfing",{"crobat":100}],
+      ["4F Rooms 1 and 2 - Old Rod",{"gyarados":100}],
+      ["4F Rooms 1 and 2 - Good Rod",{"whiscash":45,"gyarados":55}],
+      ["4F Rooms 1 and 2 - Super Rod",{"dragonite":45,"gyarados":40,"whiscash":15}],
+      ["5F (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-5f.png"],
+      ["5F (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-5f.png"],
+      ["5F (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5},"/pokearth/maps/sinnoh-pt/46-5f.png"],
+      ["6F (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-6f.png"],
+      ["6F (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-6f.png"],
+      ["6F (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5},"/pokearth/maps/sinnoh-pt/46-6f.png"],
+      ["B1F (Day)",{"bronzong":20,"golem":30,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["B1F (Morning)",{"bronzong":20,"golem":20,"clefable":10,"machamp":10,"medicham":20,"chimecho":10,"crobat":5,"probopass":5},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["B1F (Night)",{"bronzong":20,"golem":20,"clefable":10,"crobat":15,"machamp":10,"medicham":10,"chimecho":10,"probopass":5},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["B1F - Surfing",{"crobat":100},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["B1F - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["B1F - Super Rod",{"gyarados":55,"whiscash":45},"/pokearth/maps/sinnoh-pt/46-b1f.png"],
+      ["Outside North (Day)",{"abomasnow":50,"machamp":10,"medicham":20,"chimecho":10,"probopass":5,"absol":5}],
+      ["Outside North (Night)",{"abomasnow":40,"crobat":10,"machamp":10,"medicham":10,"noctowl":10,"chimecho":10,"probopass":5,"absol":5}],
+      ["Outside South (Day)",{"abomasnow":50,"machamp":10,"medicham":20,"chimecho":10,"probopass":5,"absol":5}],
+      ["Outside South (Night)",{"abomasnow":40,"crobat":10,"machamp":10,"medicham":10,"noctowl":10,"chimecho":10,"probopass":5,"absol":5}]
+    ]
+  },
+  {
+    "id": "old-chateau",
+    "name": "Old Chateau",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/43.png",
+    "methods": [
+      ["Tall grass",{"gengar":100}],
+      ["Back East Room",{"gengar":100}],
+      ["Back Middle East Room",{"gengar":100}],
+      ["Back Middle Room",{"gengar":100}],
+      ["Back Middle West Room",{"gengar":100}],
+      ["Back West Room",{"gengar":100}],
+      ["Corridor",{"gengar":100}],
+      ["Dining Area",{"gengar":100}],
+      ["Side Rooms",{"gengar":100}],
+      ["2F left room - Stationary",{"rotom":100}]
+    ]
+  },
+  {
+    "id": "oreburgh-gate",
+    "name": "Oreburgh Gate",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/35.png",
+    "methods": [
+      ["1F",{"crobat":50,"golduck":35,"golem":15},"/pokearth/maps/sinnoh-pt/35-1f.png"],
+      ["B1F",{"golduck":35,"crobat":50,"golem":15},"/pokearth/maps/sinnoh-pt/35-b1f.png"],
+      ["B1F - Surfing",{"golduck":65,"crobat":35},"/pokearth/maps/sinnoh-pt/35-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/35-b1f.png"],
+      ["B1F - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/35-b1f.png"],
+      ["B1F - Super Rod",{"gyarados":55,"whiscash":45},"/pokearth/maps/sinnoh-pt/35-b1f.png"]
+    ]
+  },
+  {
+    "id": "oreburgh-mine",
+    "name": "Oreburgh Mine",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/37.png",
+    "methods": [
+      ["B1F",{"golem":65,"crobat":25,"steelix":10},"/pokearth/maps/sinnoh-pt/37-b1f.png"],
+      ["B2F",{"golem":65,"crobat":25,"steelix":10}]
+    ]
+  },
+  {
+    "id": "pastoria-city",
+    "name": "Pastoria City",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/56.png",
+    "methods": [
+      ["Surfing",{"tentacruel":65,"gastrodon":31,"pelipper":4}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":55,"octillery":45}]
+    ]
+  },
+  {
+    "id": "pokemon-league",
+    "name": "Pokémon League",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/68.png",
+    "methods": [
+      ["Surfing",{"pelipper":95,"tentacruel":5}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":40,"octillery":45,"luvdisc":15}]
+    ]
+  },
+  {
+    "id": "ravaged-path",
+    "name": "Ravaged Path",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/38.png",
+    "methods": [
+      ["Tall grass",{"golduck":35,"crobat":65}],
+      ["Surfing",{"golduck":65,"crobat":35}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"whiscash":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"whiscash":45}]
+    ]
+  },
+  {
+    "id": "resort-area",
+    "name": "Resort Area",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/73.png",
+    "methods": [
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":100}],
+      ["Super Rod",{"gyarados":100}]
+    ]
+  },
+  {
+    "id": "route-201",
+    "name": "Route 201",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/1.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":50,"staraptor":50}],
+      ["Tall grass (Morning)",{"bibarel":40,"staraptor":50,"kricketune":10}],
+      ["Tall grass (Night)",{"bibarel":50,"staraptor":40,"kricketune":10}]
+    ]
+  },
+  {
+    "id": "route-202",
+    "name": "Route 202",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/2.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":50,"luxray":30,"staraptor":20}],
+      ["Tall grass (Morning)",{"bibarel":40,"luxray":30,"staraptor":20,"kricketune":10}],
+      ["Tall grass (Night)",{"bibarel":50,"luxray":30,"kricketune":10,"staraptor":10}]
+    ]
+  },
+  {
+    "id": "route-203",
+    "name": "Route 203",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/3.png",
+    "methods": [
+      ["Tall grass (Day)",{"luxray":25,"staraptor":35,"alakazam":15,"bibarel":25}],
+      ["Tall grass (Morning)",{"luxray":25,"staraptor":35,"alakazam":15,"bibarel":15,"kricketune":10}],
+      ["Tall grass (Night)",{"luxray":25,"staraptor":25,"alakazam":15,"bibarel":15,"kricketune":10,"crobat":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "route-204",
+    "name": "Route 204",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/4.png",
+    "methods": [
+      ["North - Tall grass (Day)",{"bibarel":25,"staraptor":25,"roserade":25,"luxray":15,"beautifly":5,"dustox":5},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["North - Tall grass (Morning)",{"bibarel":25,"staraptor":25,"roserade":15,"kricketune":10,"luxray":15,"beautifly":5,"dustox":5},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["North - Tall grass (Night)",{"bibarel":25,"staraptor":25,"roserade":15,"kricketune":10,"luxray":15,"crobat":10},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["North - Surfing",{"golduck":100},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["North - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["North - Good Rod",{"seaking":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["North - Super Rod",{"gyarados":55,"seaking":45},"/pokearth/maps/sinnoh-pt/4-north.png"],
+      ["South - Tall grass (Day)",{"bibarel":25,"staraptor":25,"roserade":25,"luxray":15,"beautifly":5,"dustox":5},"/pokearth/maps/sinnoh-pt/4-south.png"],
+      ["South - Tall grass (Morning)",{"bibarel":25,"staraptor":25,"roserade":15,"kricketune":10,"luxray":15,"beautifly":5,"dustox":5},"/pokearth/maps/sinnoh-pt/4-south.png"],
+      ["South - Tall grass (Night)",{"bibarel":25,"staraptor":25,"roserade":15,"kricketune":10,"luxray":15,"crobat":10},"/pokearth/maps/sinnoh-pt/4-south.png"],
+      ["South - Surfing",{"golduck":100},"/pokearth/maps/sinnoh-pt/4-south.png"],
+      ["South - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/4-south.png"],
+      ["South - Good Rod",{"seaking":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/4-south.png"],
+      ["South - Super Rod",{"gyarados":55,"seaking":45},"/pokearth/maps/sinnoh-pt/4-south.png"]
+    ]
+  },
+  {
+    "id": "route-205",
+    "name": "Route 205",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/5.png",
+    "methods": [
+      ["North - Tall grass (Day)",{"roserade":38,"bibarel":30,"dustox":16,"beautifly":16},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["North - Tall grass (Morning)",{"bibarel":30,"roserade":28,"dustox":16,"kricketune":10,"beautifly":16},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["North - Tall grass (Night)",{"bibarel":30,"roserade":28,"dustox":11,"noctowl":10,"kricketune":10,"beautifly":11},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["North - Surfing",{"golduck":100},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["North - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["North - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["North - Super Rod",{"gyarados":55,"whiscash":45},"/pokearth/maps/sinnoh-pt/5-north.png"],
+      ["South - Tall grass",{"gastrodon":65,"bibarel":10,"floatzel":15,"pachirisu":10},"/pokearth/maps/sinnoh-pt/5-south.png"],
+      ["South - Surfing",{"gastrodon":69,"tentacruel":31},"/pokearth/maps/sinnoh-pt/5-south.png"],
+      ["South - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/5-south.png"],
+      ["South - Good Rod",{"lumineon":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/5-south.png"],
+      ["South - Super Rod",{"gyarados":40,"lumineon":45,"cloyster":15},"/pokearth/maps/sinnoh-pt/5-south.png"]
+    ]
+  },
+  {
+    "id": "route-206",
+    "name": "Route 206",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/6.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":30,"rapidash":30,"gliscor":20,"machamp":20}],
+      ["Tall grass (Morning)",{"golem":30,"rapidash":20,"gliscor":20,"kricketune":10,"machamp":20}],
+      ["Tall grass (Night)",{"golem":30,"rapidash":20,"gliscor":10,"kricketune":10,"machamp":20,"crobat":10}]
+    ]
+  },
+  {
+    "id": "route-207",
+    "name": "Route 207",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/7.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":30,"machamp":45,"rapidash":25}],
+      ["Tall grass (Morning)",{"golem":30,"machamp":35,"kricketune":10,"rapidash":25}],
+      ["Tall grass (Night)",{"golem":30,"machamp":35,"kricketune":10,"rapidash":15,"crobat":10}]
+    ]
+  },
+  {
+    "id": "route-208",
+    "name": "Route 208",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/8.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":40,"roserade":45,"gardevoir":7.5,"gallade":7.5}],
+      ["Tall grass (Night)",{"bibarel":40,"roserade":35,"gardevoir":7.5,"gallade":7.5,"crobat":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "route-209",
+    "name": "Route 209",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/9.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":30,"roserade":25,"gardevoir":10,"gallade":10,"staraptor":20,"blissey":5}],
+      ["Tall grass (Night)",{"bibarel":30,"roserade":25,"dusknoir":10,"staraptor":10,"crobat":10,"gardevoir":5,"gallade":5,"blissey":5}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}],
+      ["Stationary",{"spiritomb":100}]
+    ]
+  },
+  {
+    "id": "route-210",
+    "name": "Route 210",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/10.png",
+    "methods": [
+      ["North - Tall grass (Day)",{"altaria":30,"bibarel":20,"machamp":25,"medicham":20,"scizor":5},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["North - Tall grass (Morning)",{"bibarel":20,"altaria":20,"machamp":25,"medicham":20,"scizor":15},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["North - Tall grass (Night)",{"bibarel":20,"altaria":20,"noctowl":20,"machamp":25,"medicham":10,"scizor":5},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["North - Surfing",{"golduck":100},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["North - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["North - Good Rod",{"whiscash":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["North - Super Rod",{"gyarados":55,"whiscash":45},"/pokearth/maps/sinnoh-pt/10-north.png"],
+      ["South - Tall grass (Day)",{"golem":20,"staraptor":20,"rapidash":35,"roserade":15,"scizor":5,"blissey":5},"/pokearth/maps/sinnoh-pt/10-south.png"],
+      ["South - Tall grass (Morning)",{"golem":20,"staraptor":20,"rapidash":25,"roserade":15,"scizor":15,"blissey":5},"/pokearth/maps/sinnoh-pt/10-south.png"],
+      ["South - Tall grass (Night)",{"golem":20,"staraptor":20,"noctowl":20,"rapidash":15,"roserade":15,"scizor":5,"blissey":5},"/pokearth/maps/sinnoh-pt/10-south.png"]
+    ]
+  },
+  {
+    "id": "route-211",
+    "name": "Route 211",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/11.png",
+    "methods": [
+      ["East - Tall grass (Day)",{"golem":20,"medicham":40,"bronzong":10,"chimecho":15,"machamp":15},"/pokearth/maps/sinnoh-pt/11-east.png"],
+      ["East - Tall grass (Night)",{"golem":20,"medicham":20,"bronzong":10,"chimecho":15,"machamp":15,"noctowl":10,"crobat":10},"/pokearth/maps/sinnoh-pt/11-east.png"],
+      ["West - Tall grass (Day)",{"bibarel":20,"medicham":40,"chimecho":15,"machamp":15,"bronzong":10},"/pokearth/maps/sinnoh-pt/11-west.png"],
+      ["West - Tall grass (Night)",{"bibarel":20,"medicham":20,"chimecho":15,"noctowl":10,"machamp":15,"crobat":10,"bronzong":10},"/pokearth/maps/sinnoh-pt/11-west.png"]
+    ]
+  },
+  {
+    "id": "route-212",
+    "name": "Route 212",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/12.png",
+    "methods": [
+      ["North - Tall grass (Day)",{"azumarill":25,"roserade":35,"gardevoir":10,"gallade":10,"staraptor":20},"/pokearth/maps/sinnoh-pt/12-north.png"],
+      ["North - Tall grass (Night)",{"azumarill":45,"roserade":35,"gardevoir":5,"gallade":5,"staraptor":10},"/pokearth/maps/sinnoh-pt/12-north.png"],
+      ["North - Surfing",{"golduck":100},"/pokearth/maps/sinnoh-pt/12-north.png"],
+      ["North - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/12-north.png"],
+      ["North - Good Rod",{"seaking":45,"gyarados":55},"/pokearth/maps/sinnoh-pt/12-north.png"],
+      ["North - Super Rod",{"gyarados":55,"seaking":45},"/pokearth/maps/sinnoh-pt/12-north.png"],
+      ["South - Tall grass",{"quagsire":30,"gastrodon":45,"floatzel":15,"toxicroak":10},"/pokearth/maps/sinnoh-pt/12-south.png"],
+      ["South - Surfing",{"gastrodon":69,"tentacruel":31},"/pokearth/maps/sinnoh-pt/12-south.png"],
+      ["South - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/12-south.png"],
+      ["South - Good Rod",{"gyarados":55,"octillery":45},"/pokearth/maps/sinnoh-pt/12-south.png"],
+      ["South - Super Rod",{"gyarados":55,"octillery":45},"/pokearth/maps/sinnoh-pt/12-south.png"]
+    ]
+  },
+  {
+    "id": "route-213",
+    "name": "Route 213",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/13.png",
+    "methods": [
+      ["Tall grass (Day)",{"floatzel":25,"gastrodon":35,"chatot":20,"pelipper":20}],
+      ["Tall grass (Night)",{"floatzel":35,"gastrodon":45,"pelipper":20}],
+      ["Surfing",{"tentacruel":65,"pelipper":30,"gastrodon":5}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":55,"octillery":45}]
+    ]
+  },
+  {
+    "id": "route-214",
+    "name": "Route 214",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/14.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":55,"houndoom":15,"rhyperior":30}],
+      ["Tall grass (Night)",{"golem":45,"houndoom":25,"rhyperior":20,"crobat":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "route-215",
+    "name": "Route 215",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/15.png",
+    "methods": [
+      ["Tall grass (Day)",{"azumarill":25,"staraptor":40,"alakazam":20,"lickilicky":10,"scizor":5}],
+      ["Tall grass (Morning)",{"azumarill":25,"staraptor":30,"alakazam":20,"lickilicky":10,"scizor":15}],
+      ["Tall grass (Night)",{"azumarill":45,"staraptor":20,"alakazam":20,"lickilicky":10,"scizor":5}]
+    ]
+  },
+  {
+    "id": "route-216",
+    "name": "Route 216",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/16.png",
+    "methods": [
+      ["Tall grass (Day)",{"weavile":35,"abomasnow":40,"medicham":20,"golem":5}],
+      ["Tall grass (Night)",{"weavile":35,"abomasnow":30,"medicham":10,"glalie":5,"froslass":5,"crobat":10,"golem":5}]
+    ]
+  },
+  {
+    "id": "route-217",
+    "name": "Route 217",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/17.png",
+    "methods": [
+      ["Tall grass (Day)",{"abomasnow":40,"mamoswine":35,"weavile":25}],
+      ["Tall grass (Night)",{"glalie":10,"froslass":10,"abomasnow":30,"mamoswine":35,"weavile":15}]
+    ]
+  },
+  {
+    "id": "route-218",
+    "name": "Route 218",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/18.png",
+    "methods": [
+      ["Tall grass (Day)",{"floatzel":30,"gastrodon":25,"chatot":20,"mrmime":25}],
+      ["Tall grass (Night)",{"gastrodon":35,"floatzel":40,"mrmime":25}],
+      ["Surfing",{"tentacruel":69,"gastrodon":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"lumineon":45}]
+    ]
+  },
+  {
+    "id": "route-219",
+    "name": "Route 219",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/19.png",
+    "methods": [
+      ["Surfing",{"tentacruel":69,"pelipper":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"lumineon":45}]
+    ]
+  },
+  {
+    "id": "route-220",
+    "name": "Route 220",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/20.png",
+    "methods": [
+      ["Surfing",{"tentacruel":69,"pelipper":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":40,"lumineon":45,"lanturn":15}]
+    ]
+  },
+  {
+    "id": "route-221",
+    "name": "Route 221",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/21.png",
+    "methods": [
+      ["Tall grass (Day)",{"floatzel":25,"girafarig":25,"roserade":25,"sudowoodo":25}],
+      ["Tall grass (Night)",{"floatzel":35,"girafarig":25,"roserade":15,"sudowoodo":25}],
+      ["Surfing",{"tentacruel":69,"pelipper":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"lumineon":45}]
+    ]
+  },
+  {
+    "id": "route-222",
+    "name": "Route 222",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/22.png",
+    "methods": [
+      ["Tall grass (Day)",{"electivire":30,"floatzel":20,"chatot":10,"magnezone":15,"pelipper":15,"luxray":10}],
+      ["Tall grass (Night)",{"electivire":20,"floatzel":40,"magnezone":15,"pelipper":15,"luxray":10}],
+      ["Surfing",{"tentacruel":69,"pelipper":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":55,"octillery":45}]
+    ]
+  },
+  {
+    "id": "route-223",
+    "name": "Route 223",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/23.png",
+    "methods": [
+      ["Surfing",{"tentacruel":60,"pelipper":30,"mantine":10}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":40,"wailord":45,"octillery":15}]
+    ]
+  },
+  {
+    "id": "route-224",
+    "name": "Route 224",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/24.png",
+    "methods": [
+      ["Tall grass (Day)",{"victreebel":25,"floatzel":20,"roserade":20,"gastrodon":10,"pelipper":10,"beautifly":5,"dustox":5,"vileplume":2.5,"bellossom":2.5}],
+      ["Tall grass (Night)",{"floatzel":20,"vileplume":12.5,"bellossom":12.5,"roserade":20,"gastrodon":10,"pelipper":10,"beautifly":5,"dustox":5,"victreebel":5}],
+      ["Surfing",{"pelipper":60,"tentacruel":30,"gastrodon":10}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":40,"octillery":45,"luvdisc":15}]
+    ]
+  },
+  {
+    "id": "route-225",
+    "name": "Route 225",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/25.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":20,"machamp":25,"fearow":35,"raticate":20}],
+      ["Tall grass (Night)",{"golem":20,"machamp":25,"banette":20,"fearow":15,"raticate":20}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"whiscash":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"whiscash":45}]
+    ]
+  },
+  {
+    "id": "route-226",
+    "name": "Route 226",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/26.png",
+    "methods": [
+      ["Tall grass (Day)",{"golem":20,"machamp":25,"fearow":20,"raticate":20,"pelipper":15}],
+      ["Tall grass (Night)",{"golem":20,"machamp":25,"banette":20,"raticate":20,"pelipper":15}],
+      ["Surfing",{"pelipper":90,"tentacruel":10}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"kingdra":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":40,"kingdra":45,"relicanth":15}]
+    ]
+  },
+  {
+    "id": "route-227",
+    "name": "Route 227",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/27.png",
+    "methods": [
+      ["Tall grass (Day)",{"camerupt":25,"rhyperior":25,"fearow":20,"golem":15,"weezing":10,"skarmory":5}],
+      ["Tall grass (Night)",{"camerupt":25,"rhyperior":25,"fearow":10,"crobat":10,"golem":15,"weezing":10,"skarmory":5}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"whiscash":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"whiscash":45}]
+    ]
+  },
+  {
+    "id": "route-228",
+    "name": "Route 228",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/28.png",
+    "methods": [
+      ["Tall grass (Day)",{"cacturne":25,"dugtrio":35,"hippowdon":20,"rhyperior":20}],
+      ["Tall grass (Night)",{"cacturne":45,"dugtrio":35,"hippowdon":10,"rhyperior":10}],
+      ["Surfing",{"poliwrath":50,"politoed":50}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"whiscash":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"whiscash":45}]
+    ]
+  },
+  {
+    "id": "route-229",
+    "name": "Route 229",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/29.png",
+    "methods": [
+      ["Tall grass (Day)",{"pidgeot":25,"roserade":45,"illumise":10,"volbeat":10,"beautifly":5,"dustox":5}],
+      ["Tall grass (Morning)",{"ledian":20,"roserade":45,"illumise":10,"volbeat":10,"beautifly":5,"dustox":5,"pidgeot":5}],
+      ["Tall grass (Night)",{"ariados":20,"roserade":45,"illumise":10,"volbeat":10,"beautifly":5,"dustox":5,"pidgeot":5}],
+      ["Surfing",{"masquerain":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "route-230",
+    "name": "Route 230",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/30.png",
+    "methods": [
+      ["Tall grass (Day)",{"victreebel":25,"floatzel":25,"pelipper":35,"roserade":10,"vileplume":2.5,"bellossom":2.5}],
+      ["Tall grass (Night)",{"floatzel":25,"vileplume":12.5,"bellossom":12.5,"pelipper":35,"roserade":10,"victreebel":5}],
+      ["Surfing",{"walrein":60,"pelipper":30,"tentacruel":10}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":40,"wailord":45,"octillery":15}]
+    ]
+  },
+  {
+    "id": "sendoff-spring",
+    "name": "Sendoff Spring",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/75.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":30,"golem":35,"staraptor":20,"chimecho":10,"dusknoir":5}],
+      ["Tall grass (Night)",{"bibarel":30,"golem":25,"dusknoir":15,"crobat":10,"staraptor":10,"chimecho":10}],
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "snowpoint-temple",
+    "name": "Snowpoint Temple",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/65.png",
+    "methods": [
+      ["1F",{"crobat":80,"weavile":10,"jynx":10},"/pokearth/maps/sinnoh-pt/65-1f.png"],
+      ["B1F",{"crobat":80,"weavile":10,"jynx":10},"/pokearth/maps/sinnoh-pt/65-b1f.png"],
+      ["B2F",{"crobat":80,"weavile":10,"jynx":10},"/pokearth/maps/sinnoh-pt/65-b2f.png"],
+      ["B3F",{"crobat":80,"weavile":10,"jynx":10},"/pokearth/maps/sinnoh-pt/65-b3f.png"],
+      ["B4F",{"crobat":80,"weavile":10,"jynx":10},"/pokearth/maps/sinnoh-pt/65-b4f.png"],
+      ["B5F",{"crobat":80,"weavile":10,"jynx":10},"/pokearth/maps/sinnoh-pt/65-b5f.png"]
+    ]
+  },
+  {
+    "id": "solaceon-ruins",
+    "name": "Solaceon Ruins",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/50.png",
+    "methods": [
+      ["Maniac Tunnel Room",{"unown":100}],
+      ["Room 1 Northwest Dead End",{"unown":100}],
+      ["Room 1 Southeast Dead End",{"unown":100}],
+      ["Room 2 Northeast Dead End",{"unown":100}],
+      ["Room 2 Southeast Dead End",{"unown":100}],
+      ["Room 2",{"unown":100}],
+      ["Room 3 Northwest Dead End",{"unown":100}],
+      ["Room 3 Southwest Dead End",{"unown":100}],
+      ["Room 3",{"unown":100}],
+      ["Room 4 Southeast Dead End",{"unown":100}],
+      ["Room 4",{"unown":100}],
+      ["Room 5 Southeast Dead End",{"unown":100}],
+      ["Room 5 Southwest Dead End",{"unown":100}],
+      ["Room 5",{"unown":100}],
+      ["Room 6 Northwest Dead End",{"unown":100}],
+      ["Room 6 Southeast Dead End",{"unown":100}],
+      ["Room 6",{"unown":100}],
+      ["Room 7",{"unown":100}]
+    ]
+  },
+  {
+    "id": "stark-mountain",
+    "name": "Stark Mountain",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/72.png",
+    "methods": [
+      ["Outside (Day)",{"camerupt":25,"rhyperior":25,"fearow":20,"golem":15,"weezing":10,"skarmory":5}],
+      ["Outside (Night)",{"camerupt":25,"rhyperior":25,"fearow":10,"crobat":10,"golem":15,"weezing":10,"skarmory":5}],
+      ["Room 1",{"crobat":20,"magcargo":25,"rhyperior":25,"golem":15,"weezing":15}],
+      ["Room 2",{"magcargo":45,"crobat":10,"golem":15,"rhyperior":10,"weezing":20}]
+    ]
+  },
+  {
+    "id": "sunyshore-city",
+    "name": "Sunyshore City",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/66.png",
+    "methods": [
+      ["Surfing",{"tentacruel":69,"pelipper":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"gyarados":55,"octillery":45}],
+      ["Super Rod",{"gyarados":40,"octillery":45,"starmie":15}]
+    ]
+  },
+  {
+    "id": "trophy-garden",
+    "name": "Trophy Garden",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/58.png",
+    "methods": [
+      ["Tall grass (Day)",{"raichu":40,"roserade":30,"staraptor":30}],
+      ["Tall grass (Morning)",{"raichu":40,"roserade":30,"kricketune":10,"staraptor":20}],
+      ["Tall grass (Night)",{"raichu":40,"roserade":30,"kricketune":20,"staraptor":10}]
+    ]
+  },
+  {
+    "id": "turnback-cave",
+    "name": "Turnback Cave",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/76.png",
+    "methods": [
+      ["Pillar 1 Room 1 (Day)",{"bronzong":20,"gengar":40,"crobat":25,"chimecho":10,"dusknoir":5}],
+      ["Pillar 1 Room 1 (Night)",{"bronzong":20,"gengar":30,"crobat":25,"dusknoir":15,"chimecho":10}],
+      ["Pillar 1 Room 2 (Day)",{"bronzong":20,"gengar":40,"crobat":25,"chimecho":10,"dusknoir":5}],
+      ["Pillar 1 Room 2 (Night)",{"bronzong":20,"gengar":30,"crobat":25,"dusknoir":15,"chimecho":10}],
+      ["Pillar 1 Room 3 (Day)",{"bronzong":20,"gengar":40,"crobat":25,"chimecho":10,"dusknoir":5}],
+      ["Pillar 1 Room 3 (Night)",{"bronzong":20,"gengar":30,"crobat":25,"dusknoir":15,"chimecho":10}],
+      ["Pillar 1 Room 4 (Day)",{"bronzong":20,"gengar":40,"crobat":25,"chimecho":10,"dusknoir":5}],
+      ["Pillar 1 Room 4 (Night)",{"bronzong":20,"gengar":30,"crobat":25,"dusknoir":15,"chimecho":10}],
+      ["Pillar 1 Room 5 (Day)",{"bronzong":20,"gengar":40,"crobat":25,"chimecho":10,"dusknoir":5}],
+      ["Pillar 1 Room 5 (Night)",{"bronzong":20,"gengar":30,"crobat":25,"dusknoir":15,"chimecho":10}],
+      ["Pillar 1 Room 6 (Day)",{"bronzong":20,"gengar":40,"crobat":25,"chimecho":10,"dusknoir":5}],
+      ["Pillar 1 Room 6 (Night)",{"bronzong":20,"gengar":30,"crobat":25,"dusknoir":15,"chimecho":10}],
+      ["Pillar 2 Room 1 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 2 Room 1 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 2 Room 2 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 2 Room 2 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 2 Room 3 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 2 Room 3 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 2 Room 4 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 2 Room 4 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 2 Room 5 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 2 Room 5 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 2 Room 6 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 2 Room 6 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 3 Room 1 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 3 Room 1 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 3 Room 2 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 3 Room 2 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 3 Room 3 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 3 Room 3 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 3 Room 4 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 3 Room 4 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}],
+      ["Pillar 3 Room 5 (Day)",{"bronzong":20,"crobat":25,"gengar":40,"chimecho":10,"dusknoir":5}],
+      ["Pillar 3 Room 5 (Night)",{"bronzong":20,"crobat":25,"gengar":30,"dusknoir":15,"chimecho":10}]
+    ]
+  },
+  {
+    "id": "twinleaf-town",
+    "name": "Twinleaf Town",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/31.png",
+    "methods": [
+      ["Surfing",{"golduck":100}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"seaking":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":55,"seaking":45}]
+    ]
+  },
+  {
+    "id": "valley-windworks",
+    "name": "Valley Windworks",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/40.png",
+    "methods": [
+      ["Tall grass",{"gastrodon":45,"luxray":20,"floatzel":25,"pachirisu":10}],
+      ["Surfing",{"gastrodon":69,"tentacruel":31}],
+      ["Old Rod",{"gyarados":100}],
+      ["Good Rod",{"lumineon":45,"gyarados":55}],
+      ["Super Rod",{"gyarados":40,"lumineon":45,"cloyster":15}],
+      ["Stationary",{"drifblim":100}]
+    ]
+  },
+  {
+    "id": "valor-lakefront",
+    "name": "Valor Lakefront",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/54.png",
+    "methods": [
+      ["Tall grass (Day)",{"bibarel":30,"girafarig":25,"staraptor":35,"houndoom":10}],
+      ["Tall grass (Morning)",{"bibarel":30,"girafarig":25,"houndoom":10,"kricketune":10,"staraptor":25}],
+      ["Tall grass (Night)",{"bibarel":30,"girafarig":25,"houndoom":20,"kricketune":10,"staraptor":15}]
+    ]
+  },
+  {
+    "id": "victory-road",
+    "name": "Victory Road",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/67.png",
+    "methods": [
+      ["1F Room 1 (Day)",{"floatzel":35,"golem":30,"steelix":25,"garchomp":5,"crobat":5}],
+      ["1F Room 1 (Night)",{"floatzel":35,"golem":20,"crobat":15,"steelix":25,"garchomp":5}],
+      ["1F Room 2 (Day)",{"azumarill":30,"floatzel":30,"dewgong":15,"golem":15,"garchomp":5,"crobat":5}],
+      ["1F Room 2 (Night)",{"azumarill":30,"floatzel":30,"dewgong":15,"crobat":15,"garchomp":5,"golem":5}],
+      ["1F Room 2 - Surfing",{"floatzel":60,"dewgong":30,"lapras":10}],
+      ["1F Room 2 - Old Rod",{"gyarados":100}],
+      ["1F Room 2 - Good Rod",{"gyarados":100}],
+      ["1F Room 2 - Super Rod",{"gyarados":100}],
+      ["1F Room 3 (Day)",{"floatzel":35,"golem":30,"steelix":25,"garchomp":5,"crobat":5}],
+      ["1F Room 3 (Night)",{"floatzel":35,"golem":20,"crobat":15,"steelix":25,"garchomp":5}],
+      ["1F (Day)",{"golem":30,"rhyperior":35,"steelix":25,"garchomp":5,"crobat":5},"/pokearth/maps/sinnoh-pt/67-1f.png"],
+      ["1F (Night)",{"golem":20,"rhyperior":35,"crobat":15,"steelix":25,"garchomp":5},"/pokearth/maps/sinnoh-pt/67-1f.png"],
+      ["2F (Day)",{"steelix":45,"magnezone":30,"golem":15,"garchomp":5,"crobat":5},"/pokearth/maps/sinnoh-pt/67-2f.png"],
+      ["2F (Night)",{"steelix":45,"magnezone":30,"crobat":15,"garchomp":5,"golem":5},"/pokearth/maps/sinnoh-pt/67-2f.png"],
+      ["B1F (Day)",{"azumarill":30,"floatzel":30,"golem":15,"steelix":15,"garchomp":5,"crobat":5},"/pokearth/maps/sinnoh-pt/67-b1f.png"],
+      ["B1F (Night)",{"azumarill":30,"floatzel":30,"crobat":15,"steelix":15,"garchomp":5,"golem":5},"/pokearth/maps/sinnoh-pt/67-b1f.png"],
+      ["B1F - Surfing",{"floatzel":90,"crobat":10},"/pokearth/maps/sinnoh-pt/67-b1f.png"],
+      ["B1F - Old Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/67-b1f.png"],
+      ["B1F - Good Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/67-b1f.png"],
+      ["B1F - Super Rod",{"gyarados":100},"/pokearth/maps/sinnoh-pt/67-b1f.png"]
+    ]
+  },
+  {
+    "id": "wayward-cave",
+    "name": "Wayward Cave",
+    "region": "Sinnoh",
+    "game": "Platinum",
+    "image": "/pokearth/maps/sinnoh-pt/45.png",
+    "methods": [
+      ["1F",{"bronzong":30,"golem":40,"steelix":15,"crobat":15},"/pokearth/maps/sinnoh-pt/45-1f.png"],
+      ["B1F",{"bronzong":30,"golem":25,"garchomp":20,"steelix":15,"crobat":10},"/pokearth/maps/sinnoh-pt/45-b1f.png"]
+    ]
+  },
+  {
+    "id": "safari-zone",
+    "name": "Safari Zone",
+    "region": "Johto",
+    "game": "HeartGold",
+    "image": "/pokearth/maps/johto-hgss/60.png",
+    "methods": [
+      ["Plains - Tall grass (Morning)",{"pidgeot":33.33333333,"alakazam":33.33333333,"girafarig":33.33333333}],
+      ["Plains - Tall grass (Night)",{"raticate":30,"alakazam":30,"girafarig":20,"stantler":20}],
+      ["Desert - Tall grass (Morning)",{"sandslash":70,"marowak":30}],
+      ["Desert - Tall grass (Night)",{"sandslash":70,"fearow":30}],
+      ["Forest - Tall grass (Morning)",{"victreebel":40,"pidgeot":30,"mrmime":20,"mismagius":10}],
+      ["Forest - Tall grass (Night)",{"victreebel":30,"gengar":40,"mismagius":30}],
+      ["Marshland - Tall grass (Morning)",{"arbok":30,"weezing":60,"muk":10}],
+      ["Marshland - Tall grass (Night)",{"quagsire":30,"weezing":30,"vileplume":20,"bellossom":20}],
+      ["Marshland - Surfing",{"poliwrath":20,"politoed":20,"quagsire":30,"muk":30}],
+      ["Marshland - Old Rod",{"gyarados":60,"poliwrath":20,"politoed":20}],
+      ["Marshland - Good Rod",{"gyarados":40,"poliwrath":30,"politoed":30}],
+      ["Marshland - Super Rod",{"poliwrath":40,"politoed":40,"gyarados":20}],
+      ["Meadow - Tall grass (Day)",{"wigglytuff":30,"sunflora":30,"jumpluff":40}],
+      ["Meadow - Tall grass (Morning)",{"wigglytuff":50,"jumpluff":50}],
+      ["Meadow - Tall grass (Night)",{"wigglytuff":30,"azumarill":30,"quagsire":30,"clefable":10}],
+      ["Meadow - Surfing",{"gyarados":50,"quagsire":30,"azumarill":20}],
+      ["Meadow - Old Rod",{"gyarados":60,"poliwrath":20,"politoed":20}],
+      ["Meadow - Good Rod",{"gyarados":40,"poliwrath":30,"politoed":30}],
+      ["Meadow - Super Rod",{"poliwrath":50,"politoed":50}],
+      ["Mountain - Tall grass (Morning)",{"raticate":30,"lickilicky":30,"pidgeot":20,"magnezone":10,"tyranitar":10}],
+      ["Mountain - Tall grass (Night)",{"crobat":60,"pidgeot":20,"kingler":10,"walrein":10}],
+      ["Peak - Tall grass (Morning)",{"golem":60,"magnezone":30,"magmortar":10}],
+      ["Peak - Tall grass (Night)",{"golem":40,"magnezone":40,"wobbuffet":20}],
+      ["Rocky Beach - Tall grass (Morning)",{"dodrio":30,"slowbro":25,"slowking":15,"kingler":30}],
+      ["Rocky Beach - Tall grass (Night)",{"crobat":30,"slowbro":25,"slowking":15,"kingler":30}],
+      ["Rocky Beach - Surfing",{"gyarados":30,"poliwrath":25,"politoed":25,"lapras":20}],
+      ["Rocky Beach - Old Rod",{"gyarados":40,"seaking":30,"kingler":30}],
+      ["Rocky Beach - Good Rod",{"gyarados":30,"seaking":30,"kingler":40}],
+      ["Rocky Beach - Super Rod",{"seaking":80,"kingler":20}],
+      ["Savannah - Tall grass (Morning)",{"nidoqueen":60,"tauros":30,"rhyperior":10}],
+      ["Savannah - Tall grass (Night)",{"nidoqueen":30,"nidoking":30,"crobat":40}],
+      ["Swamp - Tall grass (Morning)",{"furret":30,"wigglytuff":30,"parasect":30,"honchkrow":10}],
+      ["Swamp - Tall grass (Night)",{"furret":30,"hypno":40,"honchkrow":30}],
+      ["Swamp - Surfing",{"gyarados":60,"seaking":40}],
+      ["Swamp - Old Rod",{"gyarados":100}],
+      ["Swamp - Good Rod",{"gyarados":40,"seaking":60}],
+      ["Swamp - Super Rod",{"seaking":80,"dragonite":20}],
+      ["Wasteland - Tall grass (Morning)",{"kangaskhan":20,"steelix":20,"magnezone":30,"machamp":30}],
+      ["Wasteland - Tall grass (Night)",{"fearow":30,"steelix":30,"magnezone":30,"machamp":10}],
+      ["Wetland - Tall grass (Morning)",{"fearow":30,"furret":30,"farfetchd":30,"ditto":10}],
+      ["Wetland - Tall grass (Night)",{"quagsire":60,"golduck":40}],
+      ["Wetland - Surfing",{"poliwrath":15,"politoed":15,"quagsire":50,"golduck":20}],
+      ["Wetland - Old Rod",{"gyarados":60,"poliwrath":20,"politoed":20}],
+      ["Wetland - Good Rod",{"poliwrath":50,"politoed":50}],
+      ["Wetland - Super Rod",{"poliwrath":50,"politoed":50}]
+    ]
+  }
+]

@@ -6,6 +6,7 @@ import { gunzip, gzip } from "node:zlib";
 import { promisify } from "node:util";
 import {
   abilityCatalog,
+  classicRetiredFinals,
   encounterPokemon,
   itemById,
   itemCatalog,
@@ -17,7 +18,7 @@ import {
 import { generateEncounterMoves } from "./movesets.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
 import { isClassicSpecies } from "./classic-rules.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicRosterLimit, classicShinyDenominator, classicStarterGroups, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
 import { nuzzleHeldItems, nuzzleLearnset } from "./nuzzle-board.js";
 
 const require = createRequire(import.meta.url);
@@ -194,9 +195,11 @@ function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
     || (previousStarter?.kind === "classic-starter" && !previousStarter.claimed);
   const optional = !opening && startingRosterSize >= classicRosterLimit;
   const alreadyClaimed = oldEncounters.filter(({ claimed }) => claimed).length;
-  const wildSpeciesRemaining = remainingClassicSpecies(classicSeen(run));
-  const locationsRemaining = classicLocationChoices({ shuffle: false }).filter((id) => !run.classicVisitedLocations.includes(id)
-    && availableLocationMethods(classicLocation(id), classicSeen(run)).length).length;
+  const seen = classicSeen(run);
+  const wildSpeciesRemaining = remainingClassicSpecies(seen);
+  const visited = new Set(run.classicVisitedLocations);
+  const locationsRemaining = classicLocationChoices({ shuffle: false }).filter((id) => !visited.has(id)
+    && hasAvailableLocation(classicLocation(id), seen)).length;
   const starterPending = opening && !oldEncounters[0]?.claimed;
   const newCount = Math.min(
     Math.max(0, (opening ? 12 : 3) - alreadyClaimed),
@@ -207,9 +210,7 @@ function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
   const encounters = Array.from({ length: alreadyClaimed + newCount }, (_, slot) => {
     if (oldEncounters[slot]?.claimed) return oldEncounters[slot];
     if (opening && slot === 0) return { kind: "classic-starter", revealed: false, claimed: false, pokemon: [] };
-    const shuffled = classicLocationChoices();
-    const locationIds = slot === 1 && opening ? ["mt-moon", ...shuffled.filter((id) => id !== "mt-moon")] : shuffled;
-    return { kind: "classic-location", locationIds, revealed: false, claimed: false, pokemon: [], ...(optional ? { optional } : {}) };
+    return { kind: "classic-location", locationIds: classicLocationChoices(), revealed: false, claimed: false, pokemon: [], ...(optional ? { optional } : {}) };
   });
   run.daily = { date, locationVersion: 2, encounters };
 }
@@ -242,12 +243,13 @@ function availableClassicLocations(encounter, seen) {
 function reserveClassicLocation(run, encounter) {
   const seen = classicSeen(run);
   const visited = new Set(run.classicVisitedLocations);
-  const order = new Set([...encounter.locationIds, ...classicLocationChoices({ shuffle: false })]);
+  const catalog = classicLocationChoices({ shuffle: false });
+  const order = encounter.locationIds.length === catalog.length ? encounter.locationIds : classicLocationChoices();
   for (const id of order) {
     if (visited.has(id)) continue;
     const location = classicLocation(id);
     if (!location) continue;
-    if (!availableLocationMethods(location, seen).length) continue;
+    if (!hasAvailableLocation(location, seen)) continue;
     encounter.locationId = id;
     run.classicVisitedLocations.push(id);
     return true;
@@ -260,7 +262,7 @@ function catchClassicPokemon(run, encounter, speciesId) {
     shinyDenominator: classicShinyDenominator,
     build: classicEncounterBuild(speciesId),
   });
-  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null });
+  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null, metLocation: classicMetLocation(encounter) });
   Object.assign(encounter, { pokemon: [pokemon], selectedIndex: 0, claimed: true });
   run.roster.push(pokemon);
   run.classicCaughtSpecies.push(speciesId);
@@ -271,6 +273,10 @@ function catchClassicPokemon(run, encounter, speciesId) {
       pending.skipped = true;
     }
   }
+}
+
+function classicMetLocation(encounter) {
+  return encounter.kind === "classic-starter" ? "Starter" : classicLocation(encounter.locationId)?.name;
 }
 
 function ensureSharedDailyEncounters(data, date) {
@@ -535,6 +541,21 @@ export class GameStore {
     for (const run of Object.values(this.data.runs || {})) {
       changed = migrateDirectTraining(run) || changed;
       changed = migrateSimplifiedPlayerStats(run) || changed;
+      if (this.classic) {
+        const roster = new Map(run.roster.map((pokemon) => [pokemon.id, pokemon]));
+        for (const encounter of run.daily?.encounters || []) {
+          if (!encounter.claimed) continue;
+          const caught = encounter.pokemon[encounter.selectedIndex ?? 0];
+          const owned = roster.get(caught?.id);
+          const met = classicMetLocation(encounter);
+          if (!met) continue;
+          for (const pokemon of new Set([owned, caught])) {
+            if (!pokemon || pokemon.metLocation) continue;
+            pokemon.metLocation = met;
+            changed = true;
+          }
+        }
+      }
     }
     if (changed) await this.save();
     await this.supportStore?.snapshot(gameDate(this.now(), this.timeZone), { game: this.data });
@@ -709,7 +730,7 @@ export class GameStore {
     return {
       runId: run.id,
       date: run.daily.date,
-      ...(this.classic ? { wiped: Boolean(run.classicWipedOn) } : {}),
+      ...(this.classic ? { wiped: Boolean(run.classicWipedOn), maxEncounterRows: classicMaxEncounterRows } : {}),
       ...(!this.classic ? { money: run.money, inventory: { ...run.inventory }, purchasedUnique: [...run.purchasedUnique] } : {}),
       roster: run.roster.map((pokemon) => ({
         ...pokemonView(pokemon),
@@ -1191,7 +1212,7 @@ export class GameStore {
 
 export function publicContent({ classic = false } = {}) {
   if (classic) return {
-    pokemon: pokemonCatalog.filter(({ id }) => isClassicSpecies(id)),
+    pokemon: [...pokemonCatalog.filter(({ id }) => isClassicSpecies(id)), ...classicRetiredFinals],
     abilities: abilityCatalog,
     items: nuzzleHeldItems(),
     moves: Dex.moves.all().filter(({ exists, isMax, isZ }) => exists && !isMax && !isZ)

@@ -1,6 +1,11 @@
 import { randomInt } from "node:crypto";
 import { createRequire } from "node:module";
 import { pokemonById } from "./content.js";
+// The expansion combines a pinned set of main-series wild encounter tables
+// with PokéAPI's Johto Safari Zone and Pokéarth's map images.
+// https://github.com/Scotts-Thoughts/pokemon-data/tree/96107bb60fc031b699602483ce67fe201443af1d/encounters/by_location
+// https://github.com/PokeAPI/pokeapi/tree/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv
+import expandedLocations from "../other/data/classic-locations.json" with { type: "json" };
 import { isClassicSpecies } from "./classic-rules.js";
 import { generateBoardDefaultMoves } from "./movesets.js";
 import { nuzzleLearnset } from "./nuzzle-board.js";
@@ -21,7 +26,7 @@ export const classicStarterGroups = [
 // Each table uses one game's standard walking encounters. Odds are carried to
 // the Gen 1–4 final forms, combined when multiple spawns evolve into the same
 // Pokémon, and split evenly when a spawn can reach multiple final forms.
-const locations = [
+const originalLocations = [
   ["mt-moon", "Mt. Moon", "Kanto", "FireRed - 1F", "kanto/3rd/mt.moon", "kanto-frlg/42-1f",
     { crobat: 69, golem: 25, parasect: 5, clefable: 1 }],
   ["route-102", "Route 102", "Hoenn", "Emerald - Grass", "hoenn/3rd/route102", "hoenn-em/2",
@@ -84,7 +89,7 @@ const locations = [
   return { id, name, region, game, source: `${pokeEarth}/${page}.shtml`,
     image: mapImage(map), methods: [encounterMethod(label, odds, map)] };
 });
-const locationById = new Map(locations.map((location) => [location.id, location]));
+const locationById = new Map(originalLocations.map((location) => [location.id, location]));
 
 function mapImage(map) {
   return `${pokeEarth}/maps/${map}.png`;
@@ -95,7 +100,7 @@ function encounterMethod(label, odds, map) {
     if (!pokemonById.has(speciesId) || !isClassicSpecies(speciesId)) throw new Error(`Invalid encounter species: ${speciesId}`);
     return { speciesId, chance };
   });
-  if (spawns.reduce((sum, spawn) => sum + spawn.chance, 0) !== 100) throw new Error(`Invalid encounter odds: ${label}`);
+  if (Math.abs(spawns.reduce((sum, spawn) => sum + spawn.chance, 0) - 100) > 1e-6) throw new Error(`Invalid encounter odds: ${label}`);
   return {
     id: label.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
     label: label === "Grass" ? "Tall grass" : label,
@@ -172,7 +177,24 @@ for (const [id, methods] of Object.entries(extraMethods)) {
 const graniteCave = locationById.get("granite-cave");
 graniteCave.methods.sort((a, b) => ["1F", "1F-2", "B1F", "B2F", "B2F - Rock Smash"].indexOf(a.label)
   - ["1F", "1F-2", "B1F", "B2F", "B2F - Rock Smash"].indexOf(b.label));
+
+for (const { id: slug, name, region, game, image, methods } of expandedLocations) {
+  const original = locationById.get(slug);
+  const additions = methods.map(([label, odds, floorImage]) => ({
+    ...encounterMethod(label, odds),
+    ...(floorImage ? { image: `https://www.serebii.net${floorImage}` } : {}),
+  }));
+  if (original?.region === region) {
+    const existingIds = new Set(original.methods.map(({ id }) => id));
+    original.methods.push(...additions.filter(({ id }) => !existingIds.has(id)));
+  } else {
+    const id = original ? `${region.toLowerCase()}-${slug}` : slug;
+    locationById.set(id, { id, name, region, game, image: image ? `https://www.serebii.net${image}` : "assets/pixel-grass.png", methods: additions });
+  }
+}
+const locations = [...locationById.values()];
 const locationSpecies = new Set(locations.flatMap(({ methods }) => methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))));
+export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ methods }) => methods.map(({ spawns }) => spawns.length)));
 const encounterBuilds = new Map();
 
 export function remainingClassicSpecies(seen) {
@@ -195,8 +217,17 @@ export function classicLocation(id) {
 
 export function classicLocationChoices({ shuffle = true } = {}) {
   const remaining = locations.map(({ id }) => id);
-  if (!shuffle) return remaining;
-  return Array.from({ length: remaining.length }, () => remaining.splice(randomInt(remaining.length), 1)[0]);
+  if (shuffle) {
+    for (let index = remaining.length - 1; index > 0; index--) {
+      const other = randomInt(index + 1);
+      [remaining[index], remaining[other]] = [remaining[other], remaining[index]];
+    }
+  }
+  return remaining;
+}
+
+export function hasAvailableLocation(location, seen) {
+  return location.methods.some(({ spawns }) => spawns.some(({ speciesId }) => !seen.has(speciesId)));
 }
 
 export function availableLocationMethods(location, seen) {

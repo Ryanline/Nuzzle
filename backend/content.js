@@ -188,6 +188,29 @@ for (const id of ["arceus", "giratina", "rayquaza", "pikachu"]) {
 export const encounterPokemon = pokemonCatalog.filter((pokemon) => !pokemon.starterEligible && pokemon.id !== "shedinja");
 export const starterPokemon = pokemonCatalog.filter((pokemon) => pokemon.starterEligible);
 
+// These species had no further evolution in Gen 4. The shared catalog reflects
+// modern evolutions, so keep classic additions out of legacy encounter batches.
+export const classicRetiredFinals = ["primeape", "dunsparce", "girafarig", "stantler", "ursaring"].map((id) => {
+  const species = Dex.species.get(id);
+  const entry = Object.freeze({
+    id,
+    name: species.name,
+    showdownName: species.name,
+    spriteId: species.spriteid,
+    types: [...species.types],
+    ordinaryAbilities: [...new Set([species.abilities["0"], species.abilities["1"]].filter(Boolean))],
+    hiddenAbility: species.abilities.H || null,
+    gender: species.gender,
+    genderRatio: species.genderRatio,
+    baseStats: { ...species.baseStats },
+    encounterFamilyId: id,
+    encounterWeight: 0,
+    starterEligible: false,
+  });
+  pokemonById.set(id, entry);
+  return entry;
+});
+
 const approvedAbilityNames = new Set([...pokemonById.values()].flatMap((pokemon) => [
   ...pokemon.ordinaryAbilities,
   pokemon.hiddenAbility,

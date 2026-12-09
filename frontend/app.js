@@ -1599,7 +1599,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const heldItem = todayState.classic && shopItems.find((item) => item.id === mon.heldItemId);
     if (todayState.classic) return `<div class="sheet-backdrop classic-sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet classic-pokemon-sheet" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title">
       <button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button>
-      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div><h2 id="pokemon-sheet-title">${escapeHtml(mon.name)}</h2><div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div></div></div>
+      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div><h2 id="pokemon-sheet-title">${escapeHtml(mon.name)}</h2><div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div><p class="pokemon-met-location">Met: ${escapeHtml(mon.metLocation || "Unknown")}</p></div></div></div>
       ${swapChooser ? `${swapChooser}<div class="classic-sheet-actions home-actions"><button class="gloss-button slate" type="button" data-cancel-pc-swap>Back</button></div>`
         : `<section class="classic-summary" aria-labelledby="classic-summary-title">
           <h3 id="classic-summary-title">Summary</h3>
@@ -1721,7 +1721,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         <div class="home-actions"><button class="gloss-button red" type="button" data-confirm-farewell ${pcOrder.includes(encounterPreview.farewellPokemonId) ? "" : "disabled"}>Say farewell</button><button class="gloss-button slate" type="button" data-back-farewell>Back</button></div>
       </section></dialog>`;
     }
-    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" aria-labelledby="encounter-preview-title">
+    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" style="--encounter-rows: ${gameState.maxEncounterRows || 8}" aria-labelledby="encounter-preview-title">
       <section class="nuzzle-board-picker-panel">
         <header><h2 id="encounter-preview-title">${escapeHtml(title)}</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
         ${location ? `<p class="encounter-preview-meta">Pokémon ${escapeHtml(location.game)} - ${location.methods.length > 1
@@ -3022,6 +3022,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       purchaseMessage = "";
       render();
     }));
+    document.querySelectorAll(".encounter-location-image").forEach((image) => {
+      const showFallback = () => { image.src = "assets/pixel-grass.png"; };
+      if (image.complete && !image.naturalWidth) showFallback();
+      else image.addEventListener("error", showFallback, { once: true });
+    });
     const picker = document.querySelector("#classic-encounter-preview");
     if (!picker) return;
     const { slot, id } = encounterPreview;

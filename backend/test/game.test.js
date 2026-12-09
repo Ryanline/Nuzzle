@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { abilityCatalog, contentSummary, encounterPokemon, itemCatalog, pokemonById, pokemonCatalog } from "../content.js";
 import { GameStore, publicContent } from "../game-store.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, rollClassicLocation } from "../classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
 
 const require = createRequire(import.meta.url);
@@ -30,6 +30,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen5" }), /starter generation/);
   state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1" });
   assert.ok(groups[0].pokemon.some(({ speciesId }) => speciesId === state.roster[0].speciesId));
+  assert.equal(state.roster[0].metLocation, "Starter");
   await store.revealEncounter("player", 1, date);
   const twoRevealed = await store.revealEncounter("player", 2, date);
   assert.ok(twoRevealed.encounters.slice(1, 3).every(({ locations }) => locations.length === 1));
@@ -46,6 +47,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
     const mon = caught.encounters[slot].pokemon[0];
     assert.ok(method.spawns.some(({ speciesId }) => speciesId === mon.speciesId));
     assert.equal(mon.heldItemId, null);
+    assert.equal(mon.metLocation, location.name);
     assert.deepEqual(mon.moves, classicEncounterBuild(mon.speciesId).moves);
     return caught;
   };
@@ -177,6 +179,35 @@ test("Mt. Moon rolls reproduce the FireRed 1F encounter weights", () => {
   assert.deepEqual(methods.map(({ label }) => label), ["1F", "B2F"]);
   assert.deepEqual(methods[0].spawns.map(({ speciesId, chance }) => [speciesId, Math.round(chance * 100) / 100]),
     [["golem", 96.15], ["clefable", 3.85]]);
+});
+
+test("classic encounters cover the four regions and keep reused location names distinct", () => {
+  const locations = classicLocationChoices({ shuffle: false }).map(classicLocation);
+  assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(locations, ({ region }) => region))
+    .map(([region, entries]) => [region, entries.length])), { Kanto: 82, Johto: 52, Hoenn: 63, Sinnoh: 64 });
+  assert.equal(classicLocation("route-1").game, "FireRed");
+  assert.equal(classicLocation("route-48").game, "HeartGold");
+  assert.equal(classicLocation("route-101").game, "Emerald");
+  assert.equal(classicLocation("route-230").game, "Platinum");
+  assert.ok(classicLocation("johto-safari-zone").methods.some(({ label }) => label.startsWith("Plains")));
+  assert.ok(classicLocation("hoenn-safari-zone").methods.some(({ label }) => label.startsWith("North")));
+  assert.ok(locations.every(({ methods }) => new Set(methods.map(({ id }) => id)).size === methods.length));
+});
+
+test("the first wild encounter is randomized on a fresh run and an older save", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-location-rolls-"));
+  const store = new GameStore(path.join(directory, "game.json"), { classic: true });
+  const firstWildLocations = new Set();
+  for (let index = 0; index < 5; index++) {
+    const player = `player-${index}`;
+    const { date } = await store.get(player);
+    await store.revealEncounter(player, 0, date);
+    await store.claimClassicEncounter(player, 0, { date, starterGroupId: "gen1" });
+    if (index) store.data.runs[player].daily.encounters[1].locationIds = ["mt-moon"];
+    const state = await store.revealEncounter(player, 1, date);
+    firstWildLocations.add(state.encounters[1].locations[0].id);
+  }
+  assert.ok(firstWildLocations.size > 1);
 });
 
 async function fixture(now = new Date("2026-11-22T16:00:00Z")) {
