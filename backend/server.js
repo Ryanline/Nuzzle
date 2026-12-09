@@ -536,6 +536,12 @@ async function api(request, response, pathname) {
     return true;
   }
   const trainerMatch = pathname.match(/^\/api\/admin\/trainers\/([0-9a-f-]+)$/i);
+  if (request.method === "PUT" && trainerMatch) {
+    requireAdmin(request);
+    await trainers.update(trainerMatch[1], await requestBody(request));
+    json(response, 200, await trainers.adminState());
+    return true;
+  }
   if (request.method === "DELETE" && trainerMatch) {
     requireAdmin(request);
     await trainers.remove(trainerMatch[1]);

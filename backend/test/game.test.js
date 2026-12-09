@@ -26,10 +26,10 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   await assert.rejects(store.revealEncounter("player", 1, date), /starter first/);
   state = await store.revealEncounter("player", 0, date);
   const groups = state.encounters[0].starterGroups;
-  assert.deepEqual(groups.map(({ id, pokemon }) => [id, pokemon.length]), [["gen1", 3], ["gen2", 3], ["gen3", 3], ["gen4", 3]]);
+  assert.deepEqual(groups.map(({ id, pokemon }) => [id, pokemon.length]), [["gen1", 3]]);
   await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen5" }), /starter generation/);
-  state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen2" });
-  assert.ok(groups[1].pokemon.some(({ speciesId }) => speciesId === state.roster[0].speciesId));
+  state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1" });
+  assert.ok(groups[0].pokemon.some(({ speciesId }) => speciesId === state.roster[0].speciesId));
   await store.revealEncounter("player", 1, date);
   const twoRevealed = await store.revealEncounter("player", 2, date);
   assert.ok(twoRevealed.encounters.slice(1, 3).every(({ locations }) => locations.length === 1));
@@ -95,7 +95,23 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   const retried = await store.claimClassicEncounter("player", 0, { date: state.date });
   assert.deepEqual(retried.roster, state.roster);
   now = new Date("2026-12-11T16:00:00Z");
-  assert.equal((await store.get("player")).encounters.length, 0);
+  state = await store.setTeam("player", state.roster.slice(0, 6).map(({ id }) => id));
+  assert.equal(state.encounters.length, 3);
+  assert.equal(state.encounters.every(({ optional }) => optional), true);
+  assert.equal(state.battleUnlocked, true);
+  const outgoing = state.roster[0];
+  const full = await store.revealEncounter("player", 0, state.date);
+  const [location] = full.encounters[0].locations;
+  const choice = { date: full.date, locationId: location.id, methodId: location.methods[0].id };
+  await assert.rejects(store.claimClassicEncounter("player", 0, choice), /say farewell/);
+  await assert.rejects(store.claimClassicEncounter("player", 0, { ...choice, methodId: "unknown", farewellPokemonId: outgoing.id }), /no longer available/);
+  assert.deepEqual((await store.get("player")).roster, full.roster);
+  state = await store.claimClassicEncounter("player", 0, { ...choice, farewellPokemonId: outgoing.id });
+  assert.equal(state.roster.length, 24);
+  assert.equal(state.roster.some(({ id }) => id === outgoing.id), false);
+  assert.equal(state.teamIds.length, 5);
+  assert.ok(store.data.runs.player.classicCaughtSpecies.includes(outgoing.speciesId));
+  assert.deepEqual(await store.claimClassicEncounter("player", 0, { ...choice, farewellPokemonId: outgoing.id }), state);
 });
 
 test("a classic loss wipes the run and resets location history the next day", async () => {
@@ -109,9 +125,8 @@ test("a classic loss wipes the run and resets location history the next day", as
   const preview = (action, starterGroupId = "gen1") => store.classicStarterPreview("player", 0, { date, action, starterGroupId });
   await preview("open");
   await preview("back");
-  await preview("open", "gen2");
-  await preview("back", "gen2");
-  for (let attempt = 1; attempt <= 7; attempt++) {
+  await assert.rejects(preview("open", "gen2"), /unavailable/);
+  for (let attempt = 2; attempt <= 7; attempt++) {
     await preview("open");
     const result = await preview("back");
     assert.equal(result.roster.length, Number(attempt === 7));
@@ -139,6 +154,15 @@ test("a classic loss wipes the run and resets location history the next day", as
   assert.equal(fresh.encounters[0].kind, "classic-starter");
   assert.deepEqual(store.data.runs.player.classicVisitedLocations, []);
   assert.deepEqual(await store.settleBattle("player", "lost", { battleDate: dayTwo.date, won: false }), fresh);
+  for (let generation = 2; generation <= 5; generation++) {
+    const starterGroupId = `gen${generation === 5 ? 1 : generation}`;
+    const run = await store.get("player");
+    const revealed = await store.revealEncounter("player", 0, run.date);
+    assert.deepEqual(revealed.encounters[0].starterGroups.map(({ id }) => id), [starterGroupId]);
+    await store.claimClassicEncounter("player", 0, { date: run.date, starterGroupId });
+    await store.settleBattle("player", `lost-${generation}`, { battleDate: run.date });
+    now = new Date(now.getTime() + 86_400_000);
+  }
 });
 
 test("Mt. Moon rolls reproduce the FireRed 1F encounter weights", () => {

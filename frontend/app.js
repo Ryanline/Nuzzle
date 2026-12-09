@@ -113,6 +113,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   let team = new Set(partyIds);
   let pcOrder = [...pcIds];
   let encounters = [];
+  let pcBoxScrollTop = 0;
   let encountersRevealedThisVisit = new Set();
   let encounterPreview = null;
   let encounterListScrollTop = 0;
@@ -190,7 +191,9 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   let leaderboardResultError = "";
   let leaderboardResultRequest = 0;
   let trainerFormOpen = false;
-  const emptyTrainerDraft = () => ({ name: "", spriteId: "", teamText: "" });
+  let trainerQueueScrollTop = 0;
+  let trainerEditingId = null;
+  const emptyTrainerDraft = () => ({ name: "", spriteId: defaultAccountAvatarId, teamText: "" });
   let trainerDraft = emptyTrainerDraft();
 
   function trainerDraftStorageKey() {
@@ -206,13 +209,14 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (!saved || typeof saved !== "object") return;
       trainerDraft = {
         name: String(saved.name || "").slice(0, 40),
-        spriteId: String(saved.spriteId || ""),
+        spriteId: String(saved.spriteId || defaultAccountAvatarId),
         teamText: String(saved.teamText || ""),
       };
     } catch {}
   }
 
   function saveTrainerDraft() {
+    if (trainerEditingId) return;
     const key = trainerDraftStorageKey();
     if (key) localStorage.setItem(key, JSON.stringify(trainerDraft));
   }
@@ -788,7 +792,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const currentPage = (name) => current === name ? ' aria-current="page"' : "";
     const dailyBattleUsed = Boolean(currentUser && gameState?.dailyBattleAttempted && gameState?.dailyBattleId);
     if (todayState.classic) {
-      const remaining = encounters.filter(({ claimed }) => !claimed).length;
+      const remaining = encounters.some(({ claimed, optional }) => !claimed && !optional);
       const canBattle = dailyBattleUsed || gameState?.battleUnlocked;
       const battleHint = remaining ? "Finish today's encounters first" : "Build a team of six in Pokémon";
       return `<nav class="${className} classic-home-actions" aria-label="Game sections">
@@ -1276,7 +1280,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       <div class="lead-grid">${chosen.map(monButton).join("")}</div><div class="lead-details-slot" data-lead-details aria-live="polite">${leadDetails(selectedLeadId)}</div>
       ${todayState.board ? boardLineStatus() : ""}</div>
       ${battleError ? `<p class="battle-error" role="alert">${escapeHtml(battleError)}</p>` : ""}
-      <div class="lead-actions"><button class="gloss-button red" type="button" data-start-battle ${selectedLeadId && !battleLoading && (!todayState.classic || gameState?.battleUnlocked) ? "" : "disabled"}>${battleLoading ? "Starting…" : "Start battle"}</button><button class="gloss-button purple" type="button" data-route="${todayState.board ? "builder" : todayState.classic ? "pc" : "home"}">Back</button></div>
+      <div class="lead-actions${todayState.classic ? " classic-battle-actions" : ""}"><button class="gloss-button red" type="button" data-start-battle ${selectedLeadId && !battleLoading && (!todayState.classic || gameState?.battleUnlocked) ? "" : "disabled"}>${battleLoading ? "Starting…" : "Start battle"}</button>${todayState.classic ? "" : `<button class="gloss-button purple" type="button" data-route="${todayState.board ? "builder" : "home"}">Back</button>`}</div>
+      ${todayState.classic ? backButton() : ""}
     </section>`;
   }
 
@@ -1334,7 +1339,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function battle() {
-    if (!battleState) return `<section class="screen battle-screen">${header()}<div class="battle-unavailable"><h2>Battle unavailable</h2><p>${escapeHtml(battleError || "Start a battle from the lead-selection screen.")}</p><button class="gloss-button purple" data-route="lead">Back</button></div></section>`;
+    if (!battleState) return `<section class="screen battle-screen">${header()}<div class="battle-unavailable"><h2>Battle unavailable</h2><p>${escapeHtml(battleError || "Start a battle from the lead-selection screen.")}</p>${todayState.classic ? "" : '<button class="gloss-button purple" data-route="lead">Back</button>'}</div>${todayState.classic ? backButton() : ""}</section>`;
     const visualState = battleAnimating ? pendingBattleAnimation?.visualState : null;
     const player = visualState ? visualState.player : battleState.player.active;
     const enemy = visualState ? visualState.opponent : battleState.opponent.active;
@@ -1371,7 +1376,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     </div><div class="battle-panel${battleLogExpanded ? " log-expanded" : ""}"><section class="battle-log-card${battleLogExpanded ? " expanded" : ""}" aria-labelledby="battle-log-title"><header><h2 id="battle-log-title">Battle log</h2><div>${battleLogHasNew ? '<button type="button" data-battle-log-new>New events</button>' : ""}<button type="button" data-toggle-battle-log aria-expanded="${battleLogExpanded}">${battleLogExpanded ? "Collapse" : "Expand"}</button></div></header><div class="battle-log-body" data-battle-log role="log" aria-label="Battle events" tabindex="0"><div class="battle-log-stack">${logHtml || '<p class="battle-log-empty">The battle is starting…</p>'}</div></div></section><span class="visually-hidden" role="status" aria-live="polite">${escapeHtml(latestAnnouncement)}</span>
       <div class="battle-command-area" ${battleLogExpanded ? 'inert aria-hidden="true"' : ""}><p class="prompt">${prompt} <small>Turn ${battleState.turn}</small></p>${battleState.forcedSwitch || battleState.ended ? "" : `<h2 class="section-label attack">Attack</h2><div class="move-grid">${movesHtml}</div>`}
       <h2 class="section-label">Switch</h2><div class="switch-grid">${switchesHtml}</div>${battleError ? `<p class="battle-error" role="alert">${escapeHtml(battleError)}</p>` : ""}</div>
-      ${battleState.ended ? '<div class="battle-result-actions"><button class="gloss-button green" type="button" data-open-result>Result</button><button class="gloss-button purple" data-route="home">Return home</button></div>' : '<button class="gloss-button red give-up" data-forfeit-battle>Give up</button>'}</div>
+      ${battleState.ended ? `<div class="battle-result-actions"><button class="gloss-button green" type="button" data-open-result>Result</button>${todayState.classic ? "" : '<button class="gloss-button purple" data-route="home">Return home</button>'}</div>` : '<button class="gloss-button red give-up" data-forfeit-battle>Give up</button>'}</div>
+      ${todayState.classic ? backButton() : ""}
       ${battleState.ended && resultOverlayOpen ? battleResultOverlay() : ""}
     </section>`;
   }
@@ -1491,7 +1497,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const heldItem = mon.heldItemId ? shopItems.find((item) => item.id === mon.heldItemId) : null;
       return `<div class="pc-mon-card"><button class="pc-mon" type="button" draggable="false" data-pc-mon="${id}" aria-label="View ${escapeHtml(mon.name)}${heldItem ? `, holding ${escapeHtml(heldItem.name)}` : ""}${bstLabel(mon)}"><img class="sprite" src="${sprite(id)}" alt=""/><span class="pc-mon-name">${escapeHtml(mon.name)}</span>${bstBadge(mon)}</button>${pcHeldItemBadge(heldItem)}<button class="pc-quick-action add" type="button" data-quick-team-add="${id}" aria-label="Add ${mon.name} to team">+</button></div>`;
     }).join("");
-    return `<section class="screen">${header()}<div class="pc-stage">
+    return `<section class="screen">${header()}<div class="pc-stage${classic ? " classic-pc-stage" : ""}">
       <section class="pc-section trainer-reference-section" aria-labelledby="trainer-team-heading"><div class="pc-section-head"><h2 id="trainer-team-heading">${escapeHtml(trainer.name)}</h2><span>${trainer.pokemon.length} Pokémon</span></div><div class="party-strip">${trainerSlots}</div></section>
       <section class="pc-section party-section" aria-labelledby="party-heading"><div class="pc-section-head"><h2 id="party-heading">${classic ? "My team" : "team"}</h2><span>${party.length}/6</span></div><div class="party-strip">${partySlots}</div></section>
       <section class="pc-section box-section" aria-labelledby="box-heading"><div class="pc-section-head"><h2 id="box-heading">${classic ? "My Pokémon" : "box"}</h2><span>${classic ? `${pcOrder.length}/24 owned` : `${boxIds.length} Pokémon`}</span></div><div class="pc-box">${boxMons || (classic && !pcOrder.length ? '<p class="classic-box-empty">Pokémon you catch go here.</p>' : "")}</div></section>
@@ -1682,7 +1688,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function classicEncounterChoices({ slot, locations, starterGroups }) {
     const starters = Boolean(starterGroups);
-    return `<div class="encounter-choice classic-encounter-choices${starters ? " starter-choices" : ""}" role="group" aria-label="${starters ? "Choose a starter generation" : "Revealed location"}">
+    return `<div class="encounter-choice classic-encounter-choices" role="group" aria-label="${starters ? "Starter encounter" : "Revealed location"}">
       ${(starterGroups || locations).map((option) => `<button class="encounter-card revealed classic-location-card" type="button" data-encounter-preview="${slot}:${option.id}" aria-haspopup="dialog">
         <img class="encounter-location-image${starters ? " encounter-starter-image" : ""}" src="${starters ? `assets/${option.id}-starter.png` : escapeHtml(option.image)}" alt="" referrerpolicy="no-referrer">
         <span class="encounter-location-caption"><strong>${escapeHtml(starters ? option.label : encounterLocationTitle(option))}</strong><small>${escapeHtml(option.region)}</small></span>
@@ -1705,6 +1711,16 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const { location, starters, method, spawns } = encounterPreviewOptions();
     if (!location && !starters) return "";
     const title = location ? encounterLocationTitle(location, method) : `${starters.label} starters`;
+    if (encounterPreview.farewell && pcOrder.length >= 24) {
+      const choices = pcOrder.map((id) => `<button class="party-slot" type="button" data-farewell-pokemon="${id}" aria-pressed="${encounterPreview.farewellPokemonId === id}"><img class="sprite" src="${sprite(id)}" alt=""><span>${escapeHtml(mons[id].name)}</span></button>`).join("");
+      return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" aria-labelledby="encounter-preview-title"><section class="nuzzle-board-picker-panel">
+        <header><h2 id="encounter-preview-title">Say farewell</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
+        <p class="encounter-preview-meta">Choose a Pokémon to release permanently to make room for this encounter.</p>
+        <div class="encounter-farewell-roster">${choices}</div>
+        ${purchaseMessage ? `<p role="alert">${escapeHtml(purchaseMessage)}</p>` : ""}
+        <div class="home-actions"><button class="gloss-button red" type="button" data-confirm-farewell ${pcOrder.includes(encounterPreview.farewellPokemonId) ? "" : "disabled"}>Say farewell</button><button class="gloss-button slate" type="button" data-back-farewell>Back</button></div>
+      </section></dialog>`;
+    }
     return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" aria-labelledby="encounter-preview-title">
       <section class="nuzzle-board-picker-panel">
         <header><h2 id="encounter-preview-title">${escapeHtml(title)}</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
@@ -1724,8 +1740,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       </section><div id="encounter-pokemon-tooltip" class="info-tooltip" role="tooltip" hidden></div></dialog>`;
   }
 
-  function backButton() {
-    return `<button class="gloss-button purple page-back${todayState.classic ? " classic-page-back" : ""}" data-route="home">Back</button>`;
+  function backButton(destination = "home") {
+    return `<button class="gloss-button purple page-back${todayState.classic ? " classic-page-back" : ""}" type="button" data-route="${destination}">Back</button>`;
   }
 
   let shopItems = [];
@@ -1903,7 +1919,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const adminActions = currentUser?.isAdmin
       ? `<section class="more-developer" aria-labelledby="developer-actions-title"><h3 id="developer-actions-title">Developer</h3><div class="more-actions"><button class="gloss-button gold" type="button" data-route="config">Scheduler</button><button class="gloss-button slate" type="button" data-reset-daily-battle ${battleResetBusy || wipeMeBusy || !gameState?.dailyBattleAttempted ? "disabled" : ""}>${battleResetBusy ? "Resetting…" : "Battle reset"}</button>${todayState.board ? "" : `<button class="gloss-button crystal" type="button" data-wipe-me ${wipeMeBusy || battleResetBusy ? "disabled" : ""}>${wipeMeBusy ? "Resetting…" : "Reset day"}</button>`}</div><small class="more-status" role="status" aria-live="polite">${escapeHtml(wipeMeMessage || battleResetMessage)}</small></section>`
       : "";
-    return `<section class="screen">${header()}<div class="simple-stage more-stage${currentUser?.isAdmin ? " has-developer-actions" : ""}"><h2>More</h2><div class="more-actions"><button class="gloss-button red" type="button" data-open-more-card="how-to-play">How to play</button>${todayState.board ? "" : '<button class="gloss-button yellow" type="button" data-open-more-card="nuzlocke">What a Nuzlocke is</button>'}<button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button><button class="gloss-button blue" type="button" data-open-more-card="affiliation">Affiliation</button><button class="gloss-button discord" type="button" data-open-more-card="discord">Discord</button></div>${adminActions}${backButton()}</div>${moreCard()}</section>`;
+    return `<section class="screen">${header()}<div class="simple-stage more-stage${currentUser?.isAdmin ? " has-developer-actions" : ""}"><div class="more-content"><h2>More</h2><div class="more-actions"><button class="gloss-button red" type="button" data-open-more-card="how-to-play">How to play</button>${todayState.board ? "" : '<button class="gloss-button yellow" type="button" data-open-more-card="nuzlocke">What a Nuzlocke is</button>'}<button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button><button class="gloss-button blue" type="button" data-open-more-card="affiliation">Affiliation</button><button class="gloss-button discord" type="button" data-open-more-card="discord">Discord</button></div>${adminActions}</div>${backButton()}</div>${moreCard()}</section>`;
   }
 
   function moreCard() {
@@ -1938,8 +1954,9 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       cards.schedule.content = "<p>A new board and trainer arrive every day at midnight Eastern time.</p>";
     }
     if (todayState.classic) {
-      cards["how-to-play"].content = `<ol class="more-card-steps"><li>Choose a generation to roll one of its three starters. For later encounters, reveal a location and preview its odds. Each location and species can only be caught once per run.</li><li>Pick six Pokémon in the PC and choose your lead.</li><li>Beat the trainer to extend your streak. Fainted Pokémon are permanently lost.</li><li>A loss wipes your roster. A fresh run starts the next day. Missing a day ends your streak.</li></ol>`;
-      cards.schedule.content = "<p>Start with 12 encounters. At midnight Eastern, a new trainer arrives and you get up to three encounters, depending on how much room you have in your 24-Pokémon roster. Unclaimed encounters expire then.</p>";
+      cards["how-to-play"].content = `<ol class="more-card-steps"><li>Find your encounters</li><li>Build a team</li><li>Battle the daily trainer</li><li>A win continues your streak and a loss wipes your run. But you can always try again tomorrow!</li></ol>`;
+      cards.nuzlocke.content = `<p>A <a href="https://bulbapedia.bulbagarden.net/wiki/Nuzlocke_Challenge" target="_blank" rel="noopener noreferrer"><strong>Nuzlocke</strong></a> is a fan-created way to make Pokémon more challenging through limited encounters and perma-death on a faint.</p><p>In Nuzzle, everyone gets daily encounters and one attempt against a daily trainer battle. Beware because Pokémon that faint will be lost forever! Winning continues your run streak. Losses cause a wipe - but you can always try again tomorrow!</p><p>The leaderboard ranks by win/loss and streak length.</p>`;
+      cards.schedule.content = `<dl class="battle-schedule"><div><dt>Monday</dt><dd>Regular trainers and team grunts</dd></div><div><dt>Tuesday</dt><dd>Gym leaders</dd></div><div><dt>Wednesday</dt><dd>Ace trainers, team grunts, and team bosses</dd></div><div><dt>Thursday</dt><dd>Rival battles</dd></div><div><dt>Friday</dt><dd>Elite 4 members</dd></div><div><dt>Saturday</dt><dd>Champions</dd></div><div><dt>Sunday</dt><dd>Theme teams</dd></div></dl>`;
     }
     const card = cards[moreCardOpen];
     if (!card) return "";
@@ -2011,56 +2028,64 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       : '<p class="trainer-sprite-empty">No matching trainer sprites.</p>';
   }
 
+  function trainerForm(sprites) {
+    if (!trainerFormOpen) return "";
+    const title = trainerEditingId ? "Edit trainer" : "Add trainer";
+    const selected = sprites.find(({ id }) => id === trainerDraft.spriteId);
+    return `<dialog class="scheduler-dialog" data-trainer-dialog aria-labelledby="trainer-form-title"><form class="trainer-form" data-trainer-form>
+      <div class="trainer-form-head"><h2 id="trainer-form-title">${title}</h2><button type="button" data-close-trainer-dialog aria-label="Close">&times;</button></div>
+      <button type="button" class="trainer-sprite-trigger" data-open-trainer-picker aria-label="Choose trainer sprite, current sprite ${escapeHtml(selected?.name || "Unknown Trainer")}"><img class="sprite" src="${trainerSprite(trainerDraft.spriteId)}" alt=""></button>
+      <label>Trainer name<input name="name" maxlength="40" required value="${escapeHtml(trainerDraft.name)}"></label>
+      <button class="gloss-button slate" type="button" data-open-team-import>Import team</button>
+      ${trainerDraft.teamText.trim() ? '<p class="config-help">Team imported</p>' : ""}
+      ${configError ? `<p class="battle-error" role="alert">${escapeHtml(configError)}</p>` : ""}
+      <button class="gloss-button blue" type="submit" ${configBusy || !selected || !trainerDraft.teamText.trim() ? "disabled" : ""}>${trainerEditingId ? "Save trainer" : "Add to queue"}</button>
+    </form></dialog>
+    <dialog class="scheduler-dialog" data-trainer-picker aria-labelledby="trainer-picker-title"><div class="trainer-form">
+      <div class="trainer-form-head"><h2 id="trainer-picker-title">Choose trainer sprite</h2><button type="button" data-close-trainer-dialog aria-label="Close">&times;</button></div>
+      <label class="avatar-search trainer-sprite-search"><span>Find a trainer</span><input type="search" autocomplete="off" data-trainer-sprite-search></label>
+      <div class="avatar-grid trainer-sprite-grid" data-trainer-sprite-grid>${trainerSpriteChoices(sprites)}</div>
+    </div></dialog>
+    <dialog class="scheduler-dialog" data-team-import aria-labelledby="team-import-title"><form class="trainer-form" data-team-import-form>
+      <div class="trainer-form-head"><h2 id="team-import-title">Import team</h2><button type="button" data-close-trainer-dialog aria-label="Close">&times;</button></div>
+      <label>Showdown team<textarea name="teamText" rows="10" required>${escapeHtml(trainerDraft.teamText)}</textarea></label>
+      <button class="gloss-button blue" type="submit">Use team</button>
+    </form></dialog>`;
+  }
+
   function configScreen() {
     if (!currentUser?.isAdmin) return settingsScreen();
     const current = adminConfig?.current;
     const queue = adminConfig?.queue || [];
     const sprites = adminConfig?.sprites || [];
-    const validSprite = sprites.some((trainer) => trainer.id === trainerDraft.spriteId);
+    const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
+    const scheduledDate = (date) => `${weekday.format(new Date(`${date}T00:00:00Z`))}, ${formatGameDate(date)}`;
     const currentCard = current ? `<section class="config-current"><span>live now - Nuzzle #${current.number}</span><strong>${escapeHtml(current.trainer.name)}</strong><small>${formatGameDate(current.date)}</small><div>${current.trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</div></section>` : "";
     const rows = queue.map((trainer, index) => `<article class="trainer-queue-row" data-trainer-row="${trainer.id}">
-      <div class="trainer-order-controls"><button type="button" aria-label="Move ${escapeHtml(trainer.name)} up" data-move-trainer="${trainer.id}" data-direction="up" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" aria-label="Move ${escapeHtml(trainer.name)} down" data-move-trainer="${trainer.id}" data-direction="down" ${index === queue.length - 1 ? "disabled" : ""}>↓</button></div>
-      <div class="trainer-queue-copy"><span>${formatGameDate(trainer.scheduledDate)} - Nuzzle #${current ? current.number + index + 1 : index + 1}</span><strong>${escapeHtml(trainer.name)}</strong><div>${trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</div></div>
-      <img class="sprite trainer-queue-avatar" src="${trainerSprite(trainer.spriteId)}" alt="">
-      <button class="trainer-remove" type="button" aria-label="Remove ${escapeHtml(trainer.name)}" data-remove-trainer="${trainer.id}">×</button>
+      <div class="trainer-order-controls"><button type="button" aria-label="Move ${escapeHtml(trainer.name)} up" data-move-trainer="${trainer.id}" data-direction="up" ${index === 0 ? "disabled" : ""}>&uarr;</button><button type="button" aria-label="Move ${escapeHtml(trainer.name)} down" data-move-trainer="${trainer.id}" data-direction="down" ${index === queue.length - 1 ? "disabled" : ""}>&darr;</button></div>
+      <button class="trainer-queue-edit" type="button" data-edit-trainer="${trainer.id}" aria-label="Edit ${escapeHtml(trainer.name)}"><span class="trainer-queue-copy"><span>${scheduledDate(trainer.scheduledDate)} - NUZZLE #${current ? current.number + index + 1 : index + 1}</span><strong>${escapeHtml(trainer.name)}</strong><span class="trainer-queue-team">${trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</span></span><img class="sprite trainer-queue-avatar" src="${trainerSprite(trainer.spriteId)}" alt=""></button>
+      <button class="trainer-remove" type="button" aria-label="Remove ${escapeHtml(trainer.name)}" data-remove-trainer="${trainer.id}">&times;</button>
     </article>`).join("");
-    const form = trainerFormOpen ? `<form class="trainer-form" data-trainer-form>
-      <div class="trainer-form-head"><h2>Add trainer</h2><button type="button" data-close-trainer-form aria-label="Close">×</button></div>
-      <label>Trainer name<input name="name" maxlength="40" required placeholder="Misty" value="${escapeHtml(trainerDraft.name)}"></label>
-      <div class="trainer-sprite-field"><label for="trainer-sprite-search">Trainer sprite</label>
-        <label class="avatar-search trainer-sprite-search" for="trainer-sprite-search"><span>Find a trainer</span><input id="trainer-sprite-search" type="search" autocomplete="off" placeholder="Type to narrow the list" data-trainer-sprite-search></label>
-        <input name="spriteId" type="hidden" required value="${escapeHtml(trainerDraft.spriteId)}" data-trainer-sprite>
-        <div class="avatar-grid trainer-sprite-grid" data-trainer-sprite-grid>${trainerSpriteChoices(sprites)}</div>
-        <p class="trainer-sprite-selection" data-trainer-sprite-selection>${validSprite ? `Selected: ${escapeHtml(sprites.find((trainer) => trainer.id === trainerDraft.spriteId)?.name || trainerDraft.spriteId)}` : "Choose a trainer sprite."}</p>
-      </div>
-      <label>Showdown team<textarea name="teamText" rows="14" required placeholder="Starmie @ Leftovers&#10;Ability: Natural Cure&#10;Level: 100&#10;- Surf&#10;- Psychic&#10;- Ice Beam&#10;- Recover">${escapeHtml(trainerDraft.teamText)}</textarea></label>
-      <p class="config-help">Paste between one and six complete Showdown sets. Battle order is randomized.</p>
-      ${configError ? `<p class="battle-error" role="alert">${escapeHtml(configError)}</p>` : ""}
-      <button class="gloss-button blue" type="submit" data-submit-trainer ${configBusy || !validSprite ? "disabled" : ""}>${configBusy ? "Adding…" : "Add to queue"}</button>
-    </form>` : "";
-    return `<section class="screen config-screen">${header()}<div class="config-stage"><div class="config-heading"><div><p>Admin</p><h2>Scheduler</h2></div><button class="config-add" type="button" data-open-trainer-form aria-label="Add trainer">+</button></div>
+    return `<section class="screen config-screen">${header()}<div class="config-stage"><div class="config-heading"><h2>Scheduler</h2></div>
       ${currentCard}${configError && !trainerFormOpen ? `<p class="battle-error" role="alert">${escapeHtml(configError)}</p>` : ""}
-      <div class="trainer-queue" data-trainer-queue>${configBusy && !adminConfig ? '<p class="config-empty">Loading queue…</p>' : rows || '<p class="config-empty">No trainers queued. Brock will be used as the fallback.</p>'}</div>
-      ${form}<button class="gloss-button purple config-back" type="button" data-route="settings">Back to More</button></div></section>`;
+      <div class="trainer-queue" data-trainer-queue>${configBusy && !adminConfig ? '<p class="config-empty">Loading queue&hellip;</p>' : rows || '<p class="config-empty">No trainers queued. Brock will be used as the fallback.</p>'}</div>
+      <div class="config-actions"><button class="config-add" type="button" data-open-trainer-form aria-label="Add trainer">+</button><button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button>${backButton("settings")}</div>
+      ${trainerForm(sprites)}</div>${moreCard()}</section>`;
   }
 
-  async function addTrainer(form) {
+  async function submitTrainer() {
     if (configBusy) return;
-    const data = new FormData(form);
-    trainerDraft = { name: String(data.get("name") || ""), spriteId: String(data.get("spriteId") || ""), teamText: String(data.get("teamText") || "") };
-    saveTrainerDraft();
     configBusy = true;
     configError = "";
+    render();
     try {
-      adminConfig = await apiRequest("/api/admin/trainers", {
-        method: "POST",
-        body: JSON.stringify(trainerDraft),
-      });
+      const url = trainerEditingId ? `/api/admin/trainers/${trainerEditingId}` : "/api/admin/trainers";
+      adminConfig = await apiRequest(url, { method: trainerEditingId ? "PUT" : "POST", body: JSON.stringify(trainerDraft) });
+      if (!trainerEditingId) clearTrainerDraft();
       trainerFormOpen = false;
-      clearTrainerDraft();
+      trainerEditingId = null;
     } catch (error) {
       configError = error.message;
-      trainerFormOpen = true;
     } finally {
       configBusy = false;
       render();
@@ -2098,6 +2123,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function render(options) {
+    const pcBox = route === "pc" && app.querySelector(".classic-pc-stage .pc-box");
+    if (pcBox) pcBoxScrollTop = pcBox.scrollTop;
+    const trainerQueue = route === "config" && app.querySelector("[data-trainer-queue]");
+    if (trainerQueue) trainerQueueScrollTop = trainerQueue.scrollTop;
     if (route === "encounters") {
       const encounterList = document.querySelector(".encounter-list");
       if (Number.isFinite(options?.encounterScrollTop)) encounterListScrollTop = options.encounterScrollTop;
@@ -3008,8 +3037,32 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     picker.querySelectorAll("[data-close-encounter-preview]").forEach((button) => button.addEventListener("click", () => picker.close()));
     picker.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
     const { location, method, spawns } = encounterPreviewOptions();
+    const choice = location ? { locationId: id, methodId: method.id } : { starterGroupId: id };
+    const confirmFarewell = picker.querySelector("[data-confirm-farewell]");
+    if (confirmFarewell) {
+      picker.querySelectorAll("[data-farewell-pokemon]").forEach((button) => button.addEventListener("click", () => {
+        encounterPreview.farewellPokemonId = button.dataset.farewellPokemon;
+        picker.querySelector('[data-farewell-pokemon][aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-pressed", "true");
+        confirmFarewell.disabled = false;
+      }));
+      confirmFarewell.addEventListener("click", () => void updateEncounter(slot, { ...choice, farewellPokemonId: encounterPreview.farewellPokemonId }));
+      picker.querySelector("[data-back-farewell]").addEventListener("click", () => {
+        encounterPreview.farewell = false;
+        purchaseMessage = "";
+        render();
+        document.querySelector("[data-confirm-location]")?.focus({ preventScroll: true });
+      });
+      picker.showModal();
+      return;
+    }
     picker.querySelector("[data-confirm-location]").addEventListener("click", () => {
-      void updateEncounter(slot, location ? { locationId: id, methodId: method.id } : { starterGroupId: id });
+      if (pcOrder.length < 24) {
+        void updateEncounter(slot, choice);
+        return;
+      }
+      encounterPreview.farewell = true;
+      render();
     });
     picker.querySelector("[data-encounter-method]")?.addEventListener("change", (event) => {
       encounterPreview.methodId = event.target.value;
@@ -3212,7 +3265,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     let gesture = null;
     let touchGesture = null;
     let neighbor = null;
+    let suppressClickUntil = 0;
     const interactiveSelector = "button, input, select, textarea, a, [contenteditable], .summary-move-backdrop";
+    const allowsGesture = (target) => !target.closest(interactiveSelector)
+      || Boolean(todayState.classic && target.closest(".classic-summary button"));
     const clearGestureStyles = () => {
       sheet.style.removeProperty("transition");
       sheet.style.removeProperty("transform");
@@ -3253,7 +3309,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       return targetId;
     };
     const canDragClosedFrom = (target) => {
-      if (target.closest(interactiveSelector) || sheet.scrollTop > 1 || backdrop.scrollTop > 1) return false;
+      if (!allowsGesture(target) || sheet.scrollTop > 1 || backdrop.scrollTop > 1) return false;
       const scrollRegion = target.closest(".training-scroll, .pc-detail-panel");
       return !scrollRegion || scrollRegion.scrollTop <= 1;
     };
@@ -3278,9 +3334,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         settle("translate3d(0, 0, 0)", "none");
       }
     };
+    sheet.addEventListener("click", (event) => {
+      if (!event.detail || performance.now() > suppressClickUntil) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
     sheet.addEventListener("pointerdown", (event) => {
       if (event.pointerType === "mouse" || event.isPrimary === false) return;
-      if (event.target.closest(interactiveSelector)) return;
+      if (!allowsGesture(event.target)) return;
+      suppressClickUntil = 0;
       gesture = {
         pointerId: event.pointerId,
         x: event.clientX,
@@ -3315,6 +3377,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
           gesture.axis = gesture.pointerType === "touch" ? "touch-vertical" : "vertical";
         } else if (Math.abs(deltaX) > Math.abs(deltaY)) {
           gesture.axis = "horizontal";
+          if (gesture.pointerType !== "touch") sheet.setPointerCapture(event.pointerId);
           gesture.direction = deltaX < 0 ? 1 : -1;
           gesture.targetId = addNeighbor(gesture.direction);
         }
@@ -3336,6 +3399,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const deltaY = event.clientY - gesture.y;
       const finished = gesture;
       gesture = null;
+      if (finished.axis) suppressClickUntil = performance.now() + 350;
       if (finished.axis === "horizontal") {
         const width = sheet.getBoundingClientRect().width;
         const commits = finished.targetId && Math.sign(deltaX || -finished.direction) === -finished.direction
@@ -3400,6 +3464,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const finished = touchGesture;
       touchGesture = null;
       if (!finished.active || !touch) return;
+      suppressClickUntil = performance.now() + 350;
       finishVerticalDrag({ deltaY: Math.max(0, touch.clientY - finished.y), velocityY: finished.velocityY, sheetTop: finished.sheetTop });
     });
     sheet.addEventListener("touchcancel", () => {
@@ -3480,6 +3545,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function bind() {
     alignBattleSprites();
+    const pcBox = app.querySelector(".classic-pc-stage .pc-box");
+    if (pcBox) pcBox.scrollTop = pcBoxScrollTop;
     const encounterList = document.querySelector(".encounter-list");
     if (encounterList) {
       const restoredScrollTop = encounterListScrollTop;
@@ -3625,11 +3692,17 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         leaderboardResultRequest++;
       }
       if (nextRoute !== "pc") {
+        pcBoxScrollTop = 0;
         selectedPcId = null;
         pcSummaryMoveId = null;
         pcSummaryAbilityId = null;
       }
-      if (nextRoute !== "settings") moreCardOpen = null;
+      moreCardOpen = null;
+      if (nextRoute !== "config") {
+        trainerFormOpen = false;
+        trainerEditingId = null;
+        trainerQueueScrollTop = 0;
+      }
       route = nextRoute;
       const opensFinishedResult = route === "battle" && battleState?.ended;
       if (opensFinishedResult) resultOverlayOpen = true;
@@ -3653,58 +3726,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       render();
       requestAnimationFrame(() => document.querySelector(`[data-open-more-card="${trigger}"]`)?.focus({ preventScroll: true }));
     }));
-    document.querySelector("[data-open-trainer-form]")?.addEventListener("click", () => {
-      trainerFormOpen = true;
-      configError = "";
-      render();
-    });
-    document.querySelector("[data-close-trainer-form]")?.addEventListener("click", () => {
-      trainerFormOpen = false;
-      configError = "";
-      render();
-    });
-    const trainerForm = document.querySelector("[data-trainer-form]");
-    trainerForm?.addEventListener("submit", (event) => {
-      event.preventDefault();
-      void addTrainer(event.currentTarget);
-    });
-    trainerForm?.querySelectorAll('[name="name"], [name="teamText"]').forEach((field) => field.addEventListener("input", () => {
-      trainerDraft[field.name] = field.value;
-      saveTrainerDraft();
-    }));
-    const spriteInput = trainerForm?.querySelector("[data-trainer-sprite]");
-    const spriteSearch = trainerForm?.querySelector("[data-trainer-sprite-search]");
-    const spriteGrid = trainerForm?.querySelector("[data-trainer-sprite-grid]");
-    const spriteSelection = trainerForm?.querySelector("[data-trainer-sprite-selection]");
-    const trainerSubmit = trainerForm?.querySelector("[data-submit-trainer]");
-    const availableSprites = adminConfig?.sprites || [];
-    const availableSpriteIds = new Set(availableSprites.map((trainer) => trainer.id));
-    const updateSpriteSelection = (value) => {
-      const valid = availableSpriteIds.has(value);
-      spriteInput?.setCustomValidity(value && !valid ? "Choose a trainer sprite from the grid." : "");
-      if (spriteSelection) {
-        const choice = availableSprites.find((trainer) => trainer.id === value);
-        spriteSelection.textContent = choice ? `Selected: ${choice.name}` : "Choose a trainer sprite.";
-      }
-      if (trainerSubmit) trainerSubmit.disabled = configBusy || !valid;
-    };
-    spriteSearch?.addEventListener("input", () => {
-      if (spriteGrid) spriteGrid.innerHTML = trainerSpriteChoices(availableSprites, spriteSearch.value, trainerDraft.spriteId);
-    });
-    spriteGrid?.addEventListener("click", (event) => {
-      const option = event.target.closest("[data-trainer-sprite-option]");
-      if (!option || !spriteInput) return;
-      trainerDraft.spriteId = option.dataset.trainerSpriteOption;
-      spriteInput.value = trainerDraft.spriteId;
-      saveTrainerDraft();
-      updateSpriteSelection(trainerDraft.spriteId);
-      spriteGrid.querySelectorAll("[data-trainer-sprite-option]").forEach((choice) => {
-        const selected = choice.dataset.trainerSpriteOption === trainerDraft.spriteId;
-        choice.classList.toggle("selected", selected);
-        choice.setAttribute("aria-pressed", String(selected));
-      });
-    });
-    if (spriteInput) updateSpriteSelection(spriteInput.value);
+    if (route === "config") bindTrainerForm();
     document.querySelectorAll("[data-remove-trainer]").forEach((button) => button.addEventListener("click", () => void removeTrainer(button.dataset.removeTrainer)));
     document.querySelectorAll("[data-move-trainer]").forEach((button) => button.addEventListener("click", () => {
       const ids = (adminConfig?.queue || []).map((trainer) => trainer.id);
@@ -4076,7 +4098,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     document.querySelectorAll("[data-move-tip]").forEach((element) => addInfoInteractions(element, () => moveTip(element.dataset.moveTip)));
     document.querySelectorAll("[data-battle-move-tip]").forEach((element) => addInfoInteractions(element, () => battleMoveTip(element.dataset.battleMoveTip)));
     document.onkeydown = (event) => {
-      if (document.querySelector(".nuzzle-board-picker[open]")) return;
+      if (document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") hideTooltip();
       if (event.key === "Escape" && leaderboardResultId) {
         closeLeaderboardResult();
@@ -4105,6 +4127,77 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       }
     };
     bindPcDrag();
+  }
+
+  function bindTrainerForm() {
+    const queue = app.querySelector("[data-trainer-queue]");
+    if (!queue) return;
+    queue.scrollTop = trainerQueueScrollTop;
+    const openForm = (trainer = null) => {
+      if (configBusy) return;
+      trainerEditingId = trainer?.id ?? null;
+      if (trainer) trainerDraft = { name: trainer.name, spriteId: trainer.spriteId, teamText: trainer.teamText };
+      else loadTrainerDraft();
+      trainerFormOpen = true;
+      configError = "";
+      render();
+    };
+    app.querySelector("[data-open-trainer-form]")?.addEventListener("click", () => openForm());
+    app.querySelectorAll("[data-edit-trainer]").forEach((button) => button.addEventListener("click", () => {
+      openForm(adminConfig.queue.find(({ id }) => id === button.dataset.editTrainer));
+    }));
+    const editor = app.querySelector("[data-trainer-dialog]");
+    if (!editor) return;
+    const spritePicker = app.querySelector("[data-trainer-picker]");
+    const teamImport = app.querySelector("[data-team-import]");
+    for (const dialog of [editor, spritePicker, teamImport]) {
+      dialog.querySelector("[data-close-trainer-dialog]").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", (event) => { if (event.target === dialog && !configBusy) dialog.close(); });
+      dialog.addEventListener("cancel", (event) => { if (configBusy) event.preventDefault(); });
+    }
+    editor.querySelector("[data-close-trainer-dialog]").disabled = configBusy;
+    editor.addEventListener("close", () => {
+      if (!editor.isConnected) return;
+      const trigger = trainerEditingId ? `[data-edit-trainer="${trainerEditingId}"]` : "[data-open-trainer-form]";
+      trainerFormOpen = false;
+      trainerEditingId = null;
+      configError = "";
+      render();
+      app.querySelector(trigger)?.focus({ preventScroll: true });
+    });
+    editor.querySelector("[data-trainer-form]").addEventListener("submit", (event) => {
+      event.preventDefault();
+      void submitTrainer();
+    });
+    editor.querySelector('[name="name"]').addEventListener("input", (event) => {
+      trainerDraft.name = event.target.value;
+      saveTrainerDraft();
+    });
+    editor.querySelector("[data-open-trainer-picker]").addEventListener("click", () => spritePicker.showModal());
+    editor.querySelector("[data-open-team-import]").addEventListener("click", () => teamImport.showModal());
+    const spriteGrid = spritePicker.querySelector("[data-trainer-sprite-grid]");
+    spritePicker.querySelector("[data-trainer-sprite-search]").addEventListener("input", (event) => {
+      spriteGrid.innerHTML = trainerSpriteChoices(adminConfig.sprites, event.target.value);
+      spriteGrid.scrollTop = 0;
+    });
+    spriteGrid.addEventListener("click", (event) => {
+      const option = event.target.closest("[data-trainer-sprite-option]");
+      if (!option) return;
+      trainerDraft.spriteId = option.dataset.trainerSpriteOption;
+      saveTrainerDraft();
+      render();
+      app.querySelector("[data-open-trainer-picker]")?.focus();
+    });
+    const teamText = teamImport.querySelector('[name="teamText"]');
+    teamImport.addEventListener("close", () => { teamText.value = trainerDraft.teamText; });
+    teamImport.querySelector("[data-team-import-form]").addEventListener("submit", (event) => {
+      event.preventDefault();
+      trainerDraft.teamText = teamText.value.trim();
+      saveTrainerDraft();
+      render();
+      app.querySelector("[data-open-team-import]")?.focus();
+    });
+    editor.showModal();
   }
 
   function bindPcDrag() {

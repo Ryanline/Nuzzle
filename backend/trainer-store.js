@@ -52,6 +52,14 @@ function validateTeam(teamText) {
   return { text, team };
 }
 
+function trainerDetails({ name, spriteId, teamText }) {
+  const trainerName = String(name || "").trim();
+  if (trainerName.length < 1 || trainerName.length > 40) trainerError("Trainer name must be between 1 and 40 characters.");
+  if (!spriteIds.has(spriteId)) trainerError("Choose a valid trainer sprite.");
+  const { text, team } = validateTeam(teamText);
+  return { name: trainerName, spriteId, teamText: text, team };
+}
+
 function defaultTrainer() {
   return {
     id: "brock-default",
@@ -189,27 +197,39 @@ export class TrainerStore {
     });
   }
 
-  async add({ name, spriteId, teamText }) {
+  async add(details) {
     return this.mutate(() => {
-      const trainerName = String(name || "").trim();
-      if (trainerName.length < 1 || trainerName.length > 40) trainerError("Trainer name must be between 1 and 40 characters.");
-      if (!spriteIds.has(spriteId)) trainerError("Choose a valid trainer sprite.");
-      const parsed = validateTeam(teamText);
+      const trainer = trainerDetails(details);
       const date = gameDate(this.now(), this.timeZone);
       this.ensureThrough(date);
-      let scheduledDate = nextGameDate(date);
-      for (const _ of this.data.queue) scheduledDate = nextGameDate(scheduledDate);
-      if (this.classicOn(scheduledDate) && !parsed.team.every((set) => isClassicSpecies(set.species))) {
-        trainerError("Choose only Pokémon from generations 1–4.");
-      }
+      this.validateScheduledTeam(trainer, date, this.data.queue.length);
       this.data.queue.push({
         id: crypto.randomUUID(),
-        name: trainerName,
-        spriteId,
-        teamText: parsed.text,
-        team: parsed.team,
+        ...trainer,
         createdAt: new Date().toISOString(),
       });
+      return true;
+    });
+  }
+
+  validateScheduledTeam(trainer, date, index) {
+    let scheduledDate = date;
+    for (let offset = 0; offset <= index; offset++) scheduledDate = nextGameDate(scheduledDate);
+    if (this.classicOn(scheduledDate) && !trainer.team.every(({ species }) => isClassicSpecies(species))) {
+      trainerError("Choose only Pokémon from generations 1–4.");
+    }
+  }
+
+  async update(id, details) {
+    return this.mutate(() => {
+      const date = gameDate(this.now(), this.timeZone);
+      this.ensureThrough(date);
+      const index = this.data.queue.findIndex((trainer) => trainer.id === id);
+      if (index < 0) trainerError("Queued trainer not found.", 404);
+      const current = this.data.queue[index];
+      const trainer = trainerDetails(details);
+      if (current.teamText !== trainer.teamText) this.validateScheduledTeam(trainer, date, index);
+      this.data.queue[index] = { ...current, ...trainer };
       return true;
     });
   }
