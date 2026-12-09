@@ -1599,7 +1599,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const heldItem = todayState.classic && shopItems.find((item) => item.id === mon.heldItemId);
     if (todayState.classic) return `<div class="sheet-backdrop classic-sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet classic-pokemon-sheet" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title">
       <button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button>
-      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div><h2 id="pokemon-sheet-title">${escapeHtml(mon.name)}</h2><div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div><p class="pokemon-met-location">Met: ${escapeHtml(mon.metLocation || "Unknown")}</p></div></div></div>
+      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div><h2 id="pokemon-sheet-title">${escapeHtml(mon.name)}</h2><div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div><p class="pokemon-met-location">Met: ${escapeHtml(mon.metLocation || "Unknown")}</p></div></div>
       ${swapChooser ? `${swapChooser}<div class="classic-sheet-actions home-actions"><button class="gloss-button slate" type="button" data-cancel-pc-swap>Back</button></div>`
         : `<section class="classic-summary" aria-labelledby="classic-summary-title">
           <h3 id="classic-summary-title">Summary</h3>
