@@ -276,6 +276,14 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   async function loadToday() {
     const next = await apiRequest("/api/today");
+    if (next.classic && todayState.board) {
+      route = "home";
+      selectedLeadId = null;
+      battleState = null;
+      resultOverlayOpen = false;
+      leaderboardData = null;
+      contentLoaded = false;
+    }
     const boardRulesChanged = next.board?.version !== todayState.board?.version;
     if (next.board && (!boardCatalog.size || boardRulesChanged)) {
       const { pokemon, moves, items } = await apiRequest("/api/nuzzle/catalog");
