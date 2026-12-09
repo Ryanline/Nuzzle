@@ -7,6 +7,7 @@ import { buildBrockTeam } from "./teams.js";
 import { pokemonSetView } from "./pokemon-set-view.js";
 import { datesAfter, gameDate, gameNumber, nextGameDate, nextRolloverAt } from "./game-clock.js";
 import { avatarSpriteIds, trainerSpriteIds } from "./trainer-sprite-ids.js";
+import { isClassicSpecies } from "./classic-rules.js";
 
 const require = createRequire(import.meta.url);
 const { Dex, Teams, toID } = require("pokemon-showdown");
@@ -82,10 +83,11 @@ function publicTrainer(trainer, includeTeamText = false) {
 }
 
 export class TrainerStore {
-  constructor(filename, { timeZone = process.env.NUZZLE_TIME_ZONE || "America/New_York", now = () => new Date() } = {}) {
+  constructor(filename, { timeZone = process.env.NUZZLE_TIME_ZONE || "America/New_York", now = () => new Date(), classic = false } = {}) {
     this.filename = filename;
     this.timeZone = timeZone;
     this.now = now;
+    this.classic = classic;
     this.data = { version: 1, queue: [], daily: {} };
     this.pending = Promise.resolve();
     this.writeSequence = 0;
@@ -141,18 +143,28 @@ export class TrainerStore {
     this.data.daily[date].number = gameNumber(date);
   }
 
+  classicOn(date) {
+    return typeof this.classic === "function" ? this.classic(date) : this.classic;
+  }
+
+  eligibleTrainer(trainer, date) {
+    return this.classicOn(date) && !trainer.team.every((set) => isClassicSpecies(set.species))
+      ? defaultTrainer() : trainer;
+  }
+
   async current() {
     return this.mutate(() => {
       const now = this.now();
       const date = gameDate(now, this.timeZone);
       this.ensureThrough(date);
       const challenge = this.data.daily[date];
+      const trainer = this.eligibleTrainer(challenge.trainer, date);
       return {
         date,
         number: challenge.number,
         nextRolloverAt: nextRolloverAt(now, this.timeZone),
-        trainer: publicTrainer(challenge.trainer),
-        opponentTeam: structuredClone(challenge.trainer.team),
+        trainer: publicTrainer(trainer),
+        opponentTeam: structuredClone(trainer.team),
       };
     });
   }
@@ -166,7 +178,7 @@ export class TrainerStore {
         current: {
           date,
           number: this.data.daily[date].number,
-          trainer: publicTrainer(this.data.daily[date].trainer),
+          trainer: publicTrainer(this.eligibleTrainer(this.data.daily[date].trainer, date)),
         },
         queue: this.data.queue.map((trainer, index) => ({
           ...publicTrainer(trainer, true),
@@ -183,6 +195,13 @@ export class TrainerStore {
       if (trainerName.length < 1 || trainerName.length > 40) trainerError("Trainer name must be between 1 and 40 characters.");
       if (!spriteIds.has(spriteId)) trainerError("Choose a valid trainer sprite.");
       const parsed = validateTeam(teamText);
+      const date = gameDate(this.now(), this.timeZone);
+      this.ensureThrough(date);
+      let scheduledDate = nextGameDate(date);
+      for (const _ of this.data.queue) scheduledDate = nextGameDate(scheduledDate);
+      if (this.classicOn(scheduledDate) && !parsed.team.every((set) => isClassicSpecies(set.species))) {
+        trainerError("Choose only Pokémon from generations 1–4.");
+      }
       this.data.queue.push({
         id: crypto.randomUUID(),
         name: trainerName,

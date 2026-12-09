@@ -18,6 +18,7 @@ const excludedPlayerMoves = new Set([
   "stockpile", "swordsdance", "nastyplot", "dragondance", "quiverdance", "shellsmash",
   "filletaway", "bulkup", "calmmind", "irondefense", "acidarmor", "barrier", "amnesia", "cosmicpower",
 ]);
+const heldItems = itemCatalog.filter(({ group, id }) => group === "Held Items" && !Dex.items.get(id).forcedForme);
 const types = Dex.types.names().filter((type) => type !== "Stellar");
 const shapes = [null, "Head only", "Serpentine", "Head and legs", "Head and arms", "Blob", "Bipedal with tail", "Head and base", "Quadruped", "Single pair of wings", "Tentacles", "Multiple bodies", "Bipedal without tail", "Multiple wings", "Insectoid"];
 const growthRates = [null, "Slow", "Medium Fast", "Fast", "Medium Slow", "Erratic", "Fluctuating"];
@@ -131,7 +132,7 @@ function boardContent() {
   const clues = new Map();
   const catalog = [];
   const moveCatalog = new Map();
-  const items = itemCatalog.filter(({ group, id }) => group === "Held Items" && !Dex.items.get(id).forcedForme);
+  const items = heldItems;
   for (const species of speciesList.sort((a, b) => a.num - b.num || Number(Boolean(a.forme)) - Number(Boolean(b.forme)) || a.name.localeCompare(b.name))) {
     const moves = nuzzleLearnset(species.id);
     if (!moves.length) continue;
@@ -182,7 +183,7 @@ export function nuzzleMoveCatalog() {
 }
 
 export function nuzzleHeldItems() {
-  return boardContent().items;
+  return heldItems;
 }
 
 export function refreshPikaCloneTile(board) {

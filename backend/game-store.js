@@ -16,6 +16,9 @@ import {
 } from "./content.js";
 import { generateEncounterMoves } from "./movesets.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
+import { isClassicSpecies } from "./classic-rules.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicRosterLimit, classicShinyDenominator, classicStarterGroups, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
+import { nuzzleHeldItems, nuzzleLearnset } from "./nuzzle-board.js";
 
 const require = createRequire(import.meta.url);
 const { Dex, toID } = require("pokemon-showdown");
@@ -48,6 +51,13 @@ const starterTrios = Object.freeze([
   Object.freeze(["decidueyehisui", "typhlosionhisui", "samurotthisui"]),
   Object.freeze(["meowscarada", "skeledirge", "quaquaval"]),
 ]);
+const classicHeldItemIds = new Set(nuzzleHeldItems().map(({ id }) => id));
+const classicLearnsets = new Map();
+
+function classicMoveIds(speciesId) {
+  if (!classicLearnsets.has(speciesId)) classicLearnsets.set(speciesId, nuzzleLearnset(speciesId).map(({ id }) => id));
+  return classicLearnsets.get(speciesId);
+}
 
 function shiftGameDate(date, days) {
   let shifted = date;
@@ -85,8 +95,8 @@ function defaultMoves(speciesId) {
   return generateEncounterMoves(speciesId);
 }
 
-function createPokemon(speciesData) {
-  const ability = randomChoice(speciesData.ordinaryAbilities);
+function createPokemon(speciesData, { shinyDenominator = 4096, build } = {}) {
+  const ability = build ? build.ability : randomChoice(speciesData.ordinaryAbilities);
   return {
     id: speciesData.id,
     encounterFamilyId: speciesData.encounterFamilyId,
@@ -97,9 +107,9 @@ function createPokemon(speciesData) {
     level: 100,
     ability,
     gender: randomGender(speciesData),
-    shiny: crypto.randomInt(4096) === 0,
+    shiny: crypto.randomInt(shinyDenominator) === 0,
     heldItemId: speciesData.id === "snorlax" ? "leftovers" : null,
-    moves: defaultMoves(speciesData.id),
+    moves: build ? [...build.moves] : defaultMoves(speciesData.id),
   };
 }
 
@@ -172,6 +182,79 @@ function ensureLegacyDaily(run, date) {
   }
   run.daily = { date, encounters };
   if (opening) run.starterGuarantee = false;
+}
+
+function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
+  const sameDate = run.daily?.date === date;
+  if (sameDate && run.daily.locationVersion === 1) return;
+  const oldEncounters = sameDate ? run.daily.encounters : [];
+  const opening = !run.daily || oldEncounters[0]?.kind === "opening";
+  const alreadyClaimed = oldEncounters.filter(({ claimed }) => claimed).length;
+  const wildSpeciesRemaining = remainingClassicSpecies(classicSeen(run));
+  const locationsRemaining = classicLocationChoices({ shuffle: false }).filter((id) => !run.classicVisitedLocations.includes(id)
+    && availableLocationMethods(classicLocation(id), classicSeen(run)).length).length;
+  const starterPending = opening && !oldEncounters[0]?.claimed;
+  const newCount = Math.min(
+    Math.max(0, (opening ? 12 : 3) - alreadyClaimed),
+    Math.max(0, classicRosterLimit - startingRosterSize),
+    wildSpeciesRemaining + Number(starterPending),
+    locationsRemaining + Number(starterPending),
+  );
+  const encounters = Array.from({ length: alreadyClaimed + newCount }, (_, slot) => {
+    if (oldEncounters[slot]?.claimed) return oldEncounters[slot];
+    if (opening && slot === 0) return { kind: "classic-starter", revealed: false, claimed: false, pokemon: [] };
+    const shuffled = classicLocationChoices();
+    const locationIds = slot === 1 && opening ? ["mt-moon", ...shuffled.filter((id) => id !== "mt-moon")] : shuffled;
+    return { kind: "classic-location", locationIds, revealed: false, claimed: false, pokemon: [] };
+  });
+  run.daily = { date, locationVersion: 1, encounters };
+}
+
+function classicSeen(run) {
+  return new Set([...(run.classicCaughtSpecies || []), ...run.roster.map(({ speciesId }) => speciesId)]);
+}
+
+function availableClassicLocations(encounter, seen) {
+  // Keep the rolled location unless all its catches are already recorded.
+  // Older saves can store a shorter list, so try the remaining locations too.
+  if (!encounter.locationId) return [];
+  const location = classicLocation(encounter.locationId);
+  const methods = availableLocationMethods(location, seen);
+  return methods.length ? [{ id: location.id, name: location.name, region: location.region, game: location.game, image: methods[0].image || location.image, methods }] : [];
+}
+
+function reserveClassicLocation(run, encounter) {
+  const seen = classicSeen(run);
+  const visited = new Set(run.classicVisitedLocations);
+  const order = new Set([...encounter.locationIds, ...classicLocationChoices({ shuffle: false })]);
+  for (const id of order) {
+    if (visited.has(id)) continue;
+    const location = classicLocation(id);
+    if (!location) continue;
+    if (!availableLocationMethods(location, seen).length) continue;
+    encounter.locationId = id;
+    run.classicVisitedLocations.push(id);
+    return true;
+  }
+  return false;
+}
+
+function catchClassicPokemon(run, encounter, speciesId) {
+  const pokemon = createPokemon(pokemonById.get(speciesId), {
+    shinyDenominator: classicShinyDenominator,
+    build: classicEncounterBuild(speciesId),
+  });
+  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null });
+  Object.assign(encounter, { pokemon: [pokemon], selectedIndex: 0, claimed: true });
+  run.roster.push(pokemon);
+  run.classicCaughtSpecies.push(speciesId);
+  const seen = classicSeen(run);
+  for (const pending of run.daily.encounters) {
+    if (!pending.claimed && pending.locationId && !availableClassicLocations(pending, seen).length) {
+      pending.claimed = true;
+      pending.skipped = true;
+    }
+  }
 }
 
 function ensureSharedDailyEncounters(data, date) {
@@ -403,6 +486,7 @@ export class GameStore {
     supportStore = null,
     usernameForUserId = () => null,
     dailyOutcome = null,
+    classic = false,
     missedDayWipeStartDate = process.env.NUZZLE_MISSED_DAY_WIPE_START_DATE || "2026-11-09",
   } = {}) {
     this.filename = filename;
@@ -412,6 +496,7 @@ export class GameStore {
     this.supportStore = supportStore;
     this.usernameForUserId = usernameForUserId;
     this.dailyOutcome = dailyOutcome;
+    this.classic = classic;
     this.missedDayWipeStartDate = missedDayWipeStartDate;
     this.data = { version: 3, runs: {}, sharedDailyEncounters: {} };
     this.guestIds = new Set();
@@ -441,6 +526,20 @@ export class GameStore {
 
   setDailyOutcomeLookup(dailyOutcome) {
     this.dailyOutcome = dailyOutcome;
+  }
+
+  async restoreClassicCatchHistory(speciesLostInBattle) {
+    let changed = false;
+    for (const run of Object.values(this.data.runs)) {
+      const caught = classicSeen(run);
+      for (const battleId of run.settledBattleIds || []) {
+        for (const speciesId of speciesLostInBattle(battleId)) caught.add(speciesId);
+      }
+      if (caught.size === run.classicCaughtSpecies?.length) continue;
+      run.classicCaughtSpecies = [...caught];
+      changed = true;
+    }
+    if (changed) await this.save();
   }
 
   async save() {
@@ -502,13 +601,31 @@ export class GameStore {
     };
   }
 
-  async mutate(userId, operation) {
+  async mutate(userId, operation, { priorDayFaints = [] } = {}) {
     let result;
     this.pending = this.pending.catch(() => {}).then(async () => {
       const date = gameDate(this.now(), this.timeZone);
       await this.supportStore?.snapshot(date, { game: this.data });
       const guest = this.guestIds.has(userId);
       let run = this.data.runs[userId];
+      if (this.classic) {
+        run ||= this.data.runs[userId] = newRun(userId, date);
+        if (run.classicWipedOn && run.classicWipedOn < date) run = this.data.runs[userId] = newRun(userId, date);
+        run.classicCaughtSpecies = [...classicSeen(run)];
+        run.classicVisitedLocations ||= [...new Set(run.daily?.encounters.flatMap(({ locationId }) => locationId ? [locationId] : []))];
+        const fainted = new Set(priorDayFaints);
+        const startingRosterSize = run.roster.filter(({ id }) => !fainted.has(id)).length;
+        if (!run.classicWipedOn) {
+          ensureClassicDaily(run, date, startingRosterSize);
+          for (const encounter of run.daily.encounters) {
+            if (encounter.kind !== "classic-location" || !encounter.revealed || encounter.claimed || encounter.locationId) continue;
+            if (!reserveClassicLocation(run, encounter)) Object.assign(encounter, { claimed: true, skipped: true });
+          }
+        }
+        result = await operation(run, date);
+        await this.save();
+        return;
+      }
       const sharedDailyBoxesActive = date >= sharedDailyBoxStartDate;
       if (sharedDailyBoxesActive) {
         if (!run || run.startDate !== date || run.sharedDailyBoxVersion !== sharedDailyBoxVersion) {
@@ -543,31 +660,48 @@ export class GameStore {
   }
 
   publicState(run) {
+    const seen = this.classic ? classicSeen(run) : null;
     const encounters = run.daily.encounters.map((encounter, slot) => {
       const selected = encounter.pokemon[encounter.selectedIndex ?? 0];
       const visiblePokemon = encounter.claimed
         ? selected ? [pokemonView(selected)] : []
         : encounter.revealed ? encounter.pokemon.map(pokemonView) : null;
+      const starterRegion = encounter.kind === "classic-starter" && selected
+        ? selected.speciesId === "pikachu" ? "Kanto"
+          : classicStarterGroups.find(({ species }) => species.includes(selected.speciesId))?.region
+        : null;
       return {
         slot,
         kind: encounter.kind,
         count: encounter.claimed ? visiblePokemon.length : encounter.pokemon.length,
         revealed: Boolean(encounter.revealed),
         claimed: encounter.claimed,
+        ...(encounter.skipped ? { skipped: true } : {}),
         pokemon: visiblePokemon,
+        ...(encounter.revealed && !encounter.claimed && encounter.kind === "classic-starter"
+          ? { starterGroups: classicStarterGroups.map(({ id, label, region, species }) => ({
+              id, label, region, pokemon: species.map((speciesId) => ({ ...classicEncounterBuild(speciesId), chance: 100 / 3 })),
+            })) } : {}),
+        ...(encounter.revealed && !encounter.claimed && encounter.locationIds
+          ? { locations: availableClassicLocations(encounter, seen) } : {}),
+        ...(encounter.locationId ? { locationName: classicLocation(encounter.locationId)?.name } : {}),
+        ...(starterRegion ? { locationName: "Starter", methodLabel: starterRegion } : {}),
+        ...(encounter.methodLabel ? { methodLabel: encounter.methodLabel } : {}),
       };
     });
     return {
       runId: run.id,
       date: run.daily.date,
-      money: run.money,
-      roster: run.roster.map(pokemonView),
+      ...(this.classic ? { wiped: Boolean(run.classicWipedOn) } : {}),
+      ...(!this.classic ? { money: run.money, inventory: { ...run.inventory }, purchasedUnique: [...run.purchasedUnique] } : {}),
+      roster: run.roster.map((pokemon) => ({
+        ...pokemonView(pokemon),
+        ...(this.classic ? { moveIds: [...new Set([...classicMoveIds(pokemon.speciesId), ...pokemon.moves.map(toID)])] } : {}),
+      })),
       teamIds: [...run.teamIds],
-      inventory: { ...run.inventory },
-      purchasedUnique: [...run.purchasedUnique],
       encounters,
-      battleUnlocked: run.teamIds.length > 0,
-      sharedDailyBoxesActive: run.daily.date >= sharedDailyBoxStartDate,
+        battleUnlocked: this.classic ? run.teamIds.length === 6 && run.daily.encounters.every(({ claimed }) => claimed) : run.teamIds.length > 0,
+      sharedDailyBoxesActive: !this.classic && run.daily.date >= sharedDailyBoxStartDate,
       runLifecycle: null,
     };
   }
@@ -588,14 +722,42 @@ export class GameStore {
     });
   }
 
-  async revealEncounter(userId, slot) {
-    return this.mutate(userId, (run) => {
+  async revealEncounter(userId, slot, expectedDate) {
+    return this.mutate(userId, (run, date) => {
+      if (this.classic && expectedDate !== date) gameError("The encounter day changed. Reload to see today's encounters.", 409);
       const encounter = run.daily.encounters[slot];
       if (!encounter) gameError("Encounter not found.", 404);
       if (encounter.claimed || encounter.revealed) return this.publicState(run);
-      const pendingSlot = run.daily.encounters.findIndex((candidate) => candidate.revealed && !candidate.claimed);
+      if (encounter.kind === "classic-location" && run.daily.encounters.some(({ kind, claimed }) => kind === "classic-starter" && !claimed)) {
+        gameError("Choose your starter first.", 409);
+      }
+      const pendingSlot = this.classic ? -1 : run.daily.encounters.findIndex((candidate) => candidate.revealed && !candidate.claimed);
       if (pendingSlot !== -1 && pendingSlot !== slot) gameError("Choose a Pokémon from the revealed encounter first.", 409);
-      encounter.revealed = true;
+      if (encounter.kind === "classic-location" && !reserveClassicLocation(run, encounter)) {
+        encounter.claimed = true;
+        encounter.skipped = true;
+      } else encounter.revealed = true;
+      return this.publicState(run);
+    });
+  }
+
+  async classicStarterPreview(userId, slot, { date: expectedDate, action, starterGroupId }) {
+    return this.mutate(userId, (run, date) => {
+      const encounter = run.daily.encounters[slot];
+      if (expectedDate !== date || encounter?.kind !== "classic-starter" || !encounter.revealed || encounter.claimed) {
+        gameError("This starter encounter is no longer available.", 409);
+      }
+      if (action === "open" && classicStarterGroups.some(({ id }) => id === starterGroupId)) {
+        if (starterGroupId !== "gen1" || encounter.starterPreview) encounter.kantoBacks = 0;
+        encounter.starterPreview = starterGroupId;
+      } else if (action === "back" && starterGroupId === "gen1" && encounter.starterPreview === "gen1") {
+        encounter.starterPreview = null;
+        encounter.kantoBacks = (encounter.kantoBacks || 0) + 1;
+        if (encounter.kantoBacks === 7) catchClassicPokemon(run, encounter, "pikachu");
+      } else {
+        encounter.starterPreview = null;
+        encounter.kantoBacks = 0;
+      }
       return this.publicState(run);
     });
   }
@@ -605,6 +767,7 @@ export class GameStore {
       const encounter = run.daily.encounters[slot];
       if (!encounter) gameError("Encounter not found.", 404);
       if (encounter.claimed) return this.publicState(run);
+      if (this.classic) gameError("Choose a starter or location for this encounter.");
       const legacySelection = candidateIndex === null;
       if (legacySelection) encounter.revealed = true;
       if (!encounter.revealed) gameError("Reveal this encounter before choosing a Pokémon.", 409);
@@ -616,9 +779,35 @@ export class GameStore {
       encounter.selectedIndex = selectedIndex;
       run.roster.push(pokemon);
       if (pokemon.heldItemId === "leftovers") run.inventory.leftovers = (run.inventory.leftovers || 0) + 1;
-      if (encounter.kind === "opening") {
+      if (!this.classic && encounter.kind === "opening") {
         run.openingBatchClaimed = run.daily.encounters.every((candidate) => candidate.claimed);
       }
+      return this.publicState(run);
+    });
+  }
+
+  async claimClassicEncounter(userId, slot, { date: expectedDate, locationId, methodId, starterGroupId }) {
+    return this.mutate(userId, (run, date) => {
+      if (expectedDate !== date) gameError("The encounter day changed. Reload to see today's encounters.", 409);
+      const encounter = run.daily.encounters[slot];
+      if (!encounter) gameError("Encounter not found.", 404);
+      if (encounter.claimed) return this.publicState(run);
+      if (!encounter.revealed) gameError("Reveal this encounter first.", 409);
+      if (run.roster.length >= classicRosterLimit) gameError("Your Pokémon roster is full.", 409);
+      let selected;
+      if (encounter.kind === "classic-starter") {
+        const group = classicStarterGroups.find(({ id }) => id === starterGroupId);
+        if (!group) gameError("Choose a starter generation.");
+        selected = randomChoice(group.species);
+      } else {
+        const offered = availableClassicLocations(encounter, classicSeen(run));
+        const method = offered.find(({ id }) => id === locationId)?.methods.find(({ id }) => id === methodId);
+        if (!method) gameError("That encounter option is no longer available. Check the current odds.", 409);
+        selected = rollClassicLocation(method);
+        encounter.locationId = locationId;
+        encounter.methodLabel = method.label;
+      }
+      catchClassicPokemon(run, encounter, selected);
       return this.publicState(run);
     });
   }
@@ -628,6 +817,32 @@ export class GameStore {
       if (!Array.isArray(teamIds) || teamIds.length > 6 || new Set(teamIds).size !== teamIds.length) gameError("Choose up to six different Pokémon.");
       if (teamIds.some((id) => !run.roster.some((pokemon) => pokemon.id === id))) gameError("The team contains a Pokémon you do not own.");
       run.teamIds = [...teamIds];
+      return this.publicState(run);
+    });
+  }
+
+  async editClassicPokemon(userId, pokemonId, { kind, value, slot } = {}) {
+    return this.mutate(userId, (run) => {
+      const pokemon = run.roster.find(({ id }) => id === pokemonId);
+      if (!pokemon) gameError("Pokémon not found.", 404);
+      if (typeof value !== "string") gameError("Choose a valid option.");
+      const species = pokemonById.get(pokemon.speciesId);
+      if (kind === "ability") {
+        const ability = [...species.ordinaryAbilities, species.hiddenAbility].find((name) => name && toID(name) === value);
+        if (!ability) gameError(`That ability is unavailable to ${species.name}.`);
+        pokemon.ability = ability;
+      } else if (kind === "item") {
+        if (value && !classicHeldItemIds.has(value)) gameError("Choose an available held item.");
+        pokemon.heldItemId = value || null;
+      } else if (kind === "move") {
+        if (!Number.isInteger(slot) || slot < 0 || slot >= pokemon.moves.length) gameError("Choose a valid move slot.");
+        const moves = pokemon.moves.map(toID);
+        if (moves[slot] === value) return this.publicState(run);
+        if (!classicMoveIds(species.id).includes(value) || moves.includes(value)) gameError(`Choose a move ${species.name} can learn that it doesn't already know.`);
+        pokemon.moves[slot] = Dex.moves.get(value).name;
+      } else {
+        gameError("Choose an ability, held item, or move to change.");
+      }
       return this.publicState(run);
     });
   }
@@ -694,26 +909,42 @@ export class GameStore {
     });
   }
 
-  async settleBattle(userId, battleId, { acquisitions = [], faintedPokemonIds = [], won = false } = {}) {
-    return this.mutate(userId, (run, date) => {
+  async settleBattle(userId, battleId, { acquisitions = [], faintedPokemonIds = [], won = false, battleDate } = {}) {
+    return this.mutate(userId, async (run, date) => {
+      if (this.classic && battleDate && run.startDate > battleDate) return this.publicState(run);
       run.settledBattleIds ||= [];
       if (run.settledBattleIds.includes(battleId)) return this.publicState(run);
-      for (const acquisition of acquisitions) {
+      for (const acquisition of this.classic ? [] : acquisitions) {
         const pokemon = run.roster.find((candidate) => candidate.id === acquisition.pokemonId);
         const item = itemById.get(acquisition.itemId);
         if (!pokemon || pokemon.heldItemId || !item || item.group !== "Held Items") continue;
         run.inventory[item.id] = (run.inventory[item.id] || 0) + 1;
         pokemon.heldItemId = item.id;
       }
-      if (date < sharedDailyBoxStartDate) {
+      if (this.classic || date < sharedDailyBoxStartDate) {
         const fainted = new Set(faintedPokemonIds);
         run.roster = run.roster.filter((pokemon) => !fainted.has(pokemon.id));
         run.teamIds = run.teamIds.filter((id) => !fainted.has(id));
-        if (won) run.money += victoryReward;
+        if (won && !this.classic) run.money += victoryReward;
       }
       run.settledBattleIds.push(battleId);
+      if (this.classic && !won) {
+        const wipedOn = battleDate || date;
+        run.classicWipedOn = wipedOn;
+        await this.archiveRun(run, "loss", wipedOn, { battleId });
+        if (wipedOn < date) {
+          const fresh = newRun(userId, date);
+          fresh.classicVisitedLocations = [];
+          ensureClassicDaily(fresh, date);
+          this.data.runs[userId] = fresh;
+          return this.publicState(fresh);
+        }
+        run.roster = [];
+        run.teamIds = [];
+        run.daily = { date, locationVersion: 1, encounters: [] };
+      }
       return this.publicState(run);
-    });
+    }, { priorDayFaints: this.classic ? faintedPokemonIds : [] });
   }
 
   async resetAfterWipe(userId, battleId) {
@@ -771,6 +1002,13 @@ export class GameStore {
 
   async resetForTesting(userId) {
     return this.mutate(userId, async (run, date) => {
+      if (this.classic) {
+        const replacement = newRun(userId, date);
+        replacement.classicVisitedLocations = [];
+        ensureClassicDaily(replacement, date);
+        this.data.runs[userId] = replacement;
+        return this.publicState(replacement);
+      }
       if (date < sharedDailyBoxStartDate) await this.archiveRun(run, "developer", date);
       const replacement = newRun(userId, date);
       if (date >= sharedDailyBoxStartDate) replacement.daily = dailyEncounterState(this.data, date);
@@ -896,14 +1134,23 @@ export class GameStore {
 
   async battleTeam(userId, partyIds, leadId) {
     return this.mutate(userId, (run) => {
+      if (this.classic && (!Array.isArray(partyIds) || partyIds.length !== 6 || new Set(partyIds).size !== 6)) {
+        gameError("Choose exactly six different Pokémon.");
+      }
+      if (this.classic && !run.daily.encounters.every(({ claimed }) => claimed)) {
+        gameError("Finish today's encounters before battling.", 409);
+      }
       if (!Array.isArray(partyIds) || partyIds.length < 1 || partyIds.length > 6 || new Set(partyIds).size !== partyIds.length) gameError("Choose between one and six different Pokémon.");
       if (partyIds.some((id) => !run.teamIds.includes(id))) gameError("The battle party must use your current team.");
       if (!partyIds.includes(leadId)) gameError("The selected lead must be in the party.");
       const ordered = [leadId, ...partyIds.filter((id) => id !== leadId)];
+      const speciesCounts = new Map();
       return ordered.map((id) => {
         const pokemon = run.roster.find((candidate) => candidate.id === id);
+        const duplicateNumber = (speciesCounts.get(pokemon.speciesId) || 0) + 1;
+        speciesCounts.set(pokemon.speciesId, duplicateNumber);
         return {
-          name: pokemon.name,
+          name: this.classic && duplicateNumber > 1 ? `${pokemon.name} ${duplicateNumber}` : pokemon.name,
           species: pokemonById.get(pokemon.speciesId).showdownName,
           ability: pokemon.ability,
           item: pokemon.heldItemId ? itemById.get(pokemon.heldItemId)?.name || "" : "",
@@ -920,7 +1167,16 @@ export class GameStore {
   }
 }
 
-export function publicContent() {
+export function publicContent({ classic = false } = {}) {
+  if (classic) return {
+    pokemon: pokemonCatalog.filter(({ id }) => isClassicSpecies(id)),
+    abilities: abilityCatalog,
+    items: nuzzleHeldItems(),
+    moves: Dex.moves.all().filter(({ exists, isMax, isZ }) => exists && !isMax && !isZ)
+      .map(({ id, name, type, category, basePower, accuracy, shortDesc, desc }) => ({
+        id, name, type, category, power: basePower, accuracy, description: shortDesc || desc,
+      })),
+  };
   return {
     pokemon: pokemonCatalog,
     abilities: abilityCatalog,

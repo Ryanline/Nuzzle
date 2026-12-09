@@ -75,7 +75,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     flamethrower: { name: "Flamethrower", type: "Fire", pp: "24/24", power: 90, accuracy: "100%", description: "Has a 10% chance to burn the target.", effectiveness: "Super effective vs. Steelix (2×)" },
     bite: { name: "Bite", type: "Dark", pp: "40/40", power: 60, accuracy: "100%", description: "Has a 30% chance to make the target flinch.", effectiveness: "Neutral damage vs. Steelix (1×)" },
     quickattack: { name: "Quick Attack", type: "Normal", pp: "48/48", power: 40, accuracy: "100%", description: "Usually moves first.", effectiveness: "Not very effective vs. Steelix (½×)" },
-    willowisp: { name: "Will-O-Wisp", type: "Fire", pp: "24/24", power: "—", accuracy: "85%", description: "Burns the target.", effectiveness: "Status move" },
+    willowisp: { name: "Will-O-Wisp", type: "Fire", pp: "24/24", power: "-", accuracy: "85%", description: "Burns the target.", effectiveness: "Status move" },
   };
 
   let route = "home";
@@ -90,7 +90,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   let activeBoardSlot = 0;
   let boardFilter = null;
   let boardQuery = "";
-  let boardMoveCategory = "";
   let boardPickingReplacement = false;
   let authOpen = false;
   let authMode = "login";
@@ -115,6 +114,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   let pcOrder = [...pcIds];
   let encounters = [];
   let encountersRevealedThisVisit = new Set();
+  let encounterPreview = null;
   let encounterListScrollTop = 0;
   let battleState = null;
   let battleLoading = false;
@@ -225,6 +225,12 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function applyGameState(nextState) {
     if (nextState.canExpireRunForTesting == null && gameState?.canExpireRunForTesting) nextState.canExpireRunForTesting = true;
+    if (todayState.classic && gameState?.date === nextState.date) {
+      nextState = { ...gameState, ...nextState };
+    } else if (todayState.classic) {
+      encounterPreview = null;
+      encountersRevealedThisVisit.clear();
+    }
     gameState = nextState;
     balance = nextState.money;
     inventory = { ...nextState.inventory };
@@ -238,6 +244,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (contentLoaded) return;
     const result = await apiRequest("/api/content");
     shopItems = result.items;
+    if (todayState.classic) boardMoveCatalog = new Map(result.moves.map((move) => [move.id, move]));
     pokemonContent = new Map(result.pokemon.map((pokemon) => [pokemon.id, pokemon]));
     abilityContent = new Map(result.abilities.map((ability) => [ability.id, ability]));
     contentLoaded = true;
@@ -256,6 +263,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     }
     await loadContent();
     applyGameState(await apiRequest("/api/game"));
+    if (todayState.classic && battleState && battleState.challengeDate !== gameState.date) {
+      battleState = null;
+      resultOverlayOpen = false;
+      if (route === "battle" || route === "lead") route = "home";
+    }
   }
 
   function battleSpriteSource(pokemon, side) {
@@ -306,7 +318,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       activeBoardSlot = Math.max(0, boardSlots.indexOf(null));
       boardFilter = null;
       boardQuery = "";
-      boardMoveCategory = "";
       boardPickingReplacement = false;
       selectedLeadId = null;
       if (route === "lead" || route === "leaderboard") route = "home";
@@ -398,7 +409,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   async function refreshVictoryStanding() {
-    if (todayState.board) return;
+    if (todayState.board || todayState.classic) return;
     const request = ++victoryStandingRequest;
     victoryStanding = null;
     victoryStandingError = "";
@@ -675,7 +686,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   async function startBattle() {
-    if (!selectedLeadId || battleLoading) return;
+    if (!selectedLeadId || battleLoading || (todayState.classic && !gameState?.battleUnlocked)) return;
     battleLoading = true;
     battleError = "";
     render();
@@ -768,6 +779,18 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const currentClass = (name) => current === name ? " is-current" : "";
     const currentPage = (name) => current === name ? ' aria-current="page"' : "";
     const dailyBattleUsed = Boolean(currentUser && gameState?.dailyBattleAttempted && gameState?.dailyBattleId);
+    if (todayState.classic) {
+      const remaining = encounters.filter(({ claimed }) => !claimed).length;
+      const canBattle = dailyBattleUsed || gameState?.battleUnlocked;
+      const battleHint = remaining ? "Finish today's encounters first" : "Build a team of six in Pokémon";
+      return `<nav class="${className} classic-home-actions" aria-label="Game sections">
+        <button class="gloss-button red" data-route="${dailyBattleUsed ? "battle" : "lead"}" ${canBattle ? "" : `disabled title="${battleHint}"`}>Battle</button>
+        <button class="gloss-button yellow" data-route="pc">Pokémon</button>
+        <button class="gloss-button green" data-route="encounters">Encounters</button>
+        <button class="gloss-button blue" data-route="leaderboard">Leaderboard</button>
+        <button class="gloss-button slate" data-route="settings">More</button>
+      </nav>`;
+    }
     if (todayState.board) return `<nav class="${className}" aria-label="Game sections">
       <button class="gloss-button orange" data-route="builder">Build team</button>
       <button class="gloss-button red" data-route="${dailyBattleUsed ? "battle" : boardTeamReady() ? "lead" : "builder"}">${dailyBattleUsed ? gameState.dailyBattleEnded ? "View result" : "Resume battle" : "Battle"}</button>
@@ -798,6 +821,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function welcomeCard() {
     if (!welcomeOpen || !currentUser) return "";
+    if (todayState.classic) return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Pick Pokémon from encounters, build a team of six in your PC, and beat the daily trainer to grow your win streak.</p><p>Your Pokémon carry over to tomorrow. Anyone who faints in battle is permanently lost.</p><button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>Let’s go</button>${welcomeError ? `<p role="alert">${escapeHtml(welcomeError)}</p>` : ""}</section></div>`;
     if (todayState.board) return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Build a team of six Pokémon and beat the daily trainer. Each Pokémon can fill one tile of a row, column, or diagonal. A winning team earns credit for every line it fills.</p><button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>Let's go</button>${welcomeError ? `<p role="alert">${escapeHtml(welcomeError)}</p>` : ""}</section></div>`;
     return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Nuzzle is a daily puzzle game built around simulated Nuzlocke battles. Everyone receives the same twelve encounters, chooses one Pokémon from each trio, and prepares a team for the daily Trainer.</p><p>Your box and ₽50,000 preparation budget reset at midnight Eastern. Complete your battle to unlock the leaderboard and compare solutions.</p>${welcomeError ? `<p class="auth-error" role="alert">${escapeHtml(welcomeError)}</p>` : ""}<button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>${welcomeLoading ? "Please wait…" : "Let’s go"}</button></section></div>`;
   }
@@ -852,15 +876,18 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     </div>`;
   }
 
-  function boardHome() {
-    const { trainer } = todayState;
-    return `<section class="screen nuzzle-screen nuzzle-home">${header()}
-      <div class="nuzzle-opponent">
+  function opponentPreview(trainer) {
+    return `<div class="nuzzle-opponent">
         <img class="nuzzle-opponent-trainer" src="${trainerSprite(trainer.spriteId)}" alt="${escapeHtml(trainer.name)}">
         <div class="nuzzle-opponent-team" role="group" aria-label="${escapeHtml(trainer.name)}'s team">
           ${trainer.pokemon.map((pokemon, index) => `<button type="button" data-trainer-pokemon="${index}" aria-label="${escapeHtml(pokemon.name)}${pokemon.shiny ? ", shiny" : ""}"><img src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""></button>`).join("")}
         </div>
-      </div>
+      </div>`;
+  }
+
+  function boardHome() {
+    return `<section class="screen nuzzle-screen nuzzle-home">${header()}
+      ${opponentPreview(todayState.trainer)}
       ${boardGrid("home")}
       ${navigation("", "nuzzle-actions nuzzle-home-actions")}
     </section>`;
@@ -872,7 +899,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (!lines.length) return '<p class="nuzzle-status" role="status">No line matches this team.</p>';
     return `<div class="nuzzle-status qualified"><strong>On a win</strong>
       ${lines.map(({ name, assignment }) => `<details><summary>${escapeHtml(boardLineLabel(name))}</summary><ul>${Object.entries(assignment).map(([cell, id]) =>
-        `<li>${boardTileText(todayState.board.cells[cell].label)} <span>· ${escapeHtml(boardCatalog.get(id).name)}</span></li>`).join("")}</ul></details>`).join("")}
+        `<li>${boardTileText(todayState.board.cells[cell].label)} <span>- ${escapeHtml(boardCatalog.get(id).name)}</span></li>`).join("")}</ul></details>`).join("")}
     </div>`;
   }
 
@@ -917,12 +944,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     return boardItemCatalog.get(boardOptions[mon.id]?.item);
   }
 
-  function boardMoveRows(mon, slot) {
-    const query = toId(boardQuery);
-    const selected = boardMoves[mon.id] || [];
+  function boardMoveRows(mon, slot, selected, search, category) {
+    const query = toId(search);
     const elsewhere = new Set(selected.filter((_, index) => index !== slot));
     const moves = mon.moveIds.map((id) => boardMoveCatalog.get(id))
-      .filter((move) => !elsewhere.has(move.id) && (!boardMoveCategory || move.category === boardMoveCategory)
+      .filter((move) => move && (!elsewhere.has(move.id) || selected[slot] === move.id) && (!category || move.category === category)
         && orderedSearchMatch(move.id, query))
       .sort((a, b) => Number(b.id.includes(query)) - Number(a.id.includes(query)) || a.name.localeCompare(b.name));
     return moves.map((move) => `<button class="showdown-move-row" type="button" data-board-add-move="${move.id}" aria-pressed="${selected[slot] === move.id}">${showdownMoveRow(move)}</button>`).join("")
@@ -944,15 +970,20 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         const move = boardMoveCatalog.get(selected[index]);
         return move ? `<div class="nuzzle-filled-move"><button class="showdown-move-row" type="button" data-board-edit-move="${index}" aria-label="Change ${escapeHtml(move.name)}" aria-haspopup="dialog">${showdownMoveRow(move)}</button><button type="button" class="nuzzle-remove-move" data-board-remove-move="${index}" aria-label="Remove ${escapeHtml(move.name)}">×</button></div>`
           : `<button type="button" class="nuzzle-empty-move" data-board-edit-move="${index}" aria-label="Choose move ${index + 1}" aria-haspopup="dialog">Move</button>`;
-      }).join("")}</div>
-      <dialog id="nuzzle-move-picker" class="nuzzle-board-picker nuzzle-move-picker" aria-labelledby="nuzzle-move-picker-title">
+      }).join("")}</div>${buildPickers()}`;
+  }
+
+  function buildPickers() {
+    const actionsClass = todayState.classic ? "home-actions classic-sheet-actions" : "nuzzle-actions";
+    const backColor = todayState.classic ? "slate" : "purple";
+    return `<dialog id="nuzzle-move-picker" class="nuzzle-board-picker nuzzle-move-picker" aria-labelledby="nuzzle-move-picker-title">
         <section class="nuzzle-board-picker-panel">
           <header><h2 id="nuzzle-move-picker-title">Choose a move</h2><button type="button" class="nuzzle-picker-close" data-board-move-back aria-label="Close move picker" autofocus>×</button></header>
           <label class="nuzzle-search-label"><span>Search moves</span><input type="search" data-board-move-query placeholder="Search" autocomplete="off"></label>
           <div class="nuzzle-search-tools" role="group" aria-label="Move category">${["", "Physical", "Special", "Status"].map((category) =>
             `<button type="button" class="plain-button" data-board-move-category="${category}">${category || "All"}</button>`).join("")}</div>
           <div class="nuzzle-search-results nuzzle-move-results" data-board-move-results></div>
-          <div class="nuzzle-actions"><button type="button" class="gloss-button purple" data-board-move-back>Back</button></div>
+          <div class="${actionsClass}"><button type="button" class="gloss-button ${backColor}" data-board-move-back>Back</button></div>
         </section>
       </dialog>
       <dialog id="nuzzle-option-picker" class="nuzzle-board-picker nuzzle-option-picker" aria-labelledby="nuzzle-option-picker-title">
@@ -960,7 +991,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
           <header><h2 id="nuzzle-option-picker-title"></h2><button type="button" class="nuzzle-picker-close" data-board-option-back aria-label="Close picker" autofocus>×</button></header>
           <label class="nuzzle-search-label"><span data-board-option-label></span><input type="search" data-board-option-search placeholder="Search" autocomplete="off"></label>
           <div class="nuzzle-option-results" data-board-option-results></div>
-          <div class="nuzzle-actions"><button type="button" class="gloss-button purple" data-board-option-back>Back</button></div>
+          <div class="${actionsClass}"><button type="button" class="gloss-button ${backColor}" data-board-option-back>Back</button></div>
         </section>
       </dialog>`;
   }
@@ -1007,21 +1038,24 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function boardLeaderboard() {
+    const classic = todayState.classic;
     const trophies = ["", "gold", "silver", "bronze"];
     const rows = (leaderboardData?.entries || []).map((entry) => {
-      const current = entry.battleId === gameState?.dailyBattleId;
-      return `<li><button type="button" class="leaderboard-row nuzzle-rank${entry.won ? "" : " leaderboard-loss"}${current ? " leaderboard-current" : ""}" data-leaderboard-result="${escapeHtml(entry.battleId)}" aria-haspopup="dialog"${current ? ' aria-current="true"' : ""}>
+      const current = classic ? entry.isCurrentPlayer : entry.battleId === gameState?.dailyBattleId;
+      const tag = entry.battleId ? "button" : "div";
+      const winLabel = entry.won == null ? "" : `<small class="leaderboard-outcome">${entry.won ? "WIN" : "LOSE"}</small>`;
+      return `<li><${tag} class="leaderboard-row nuzzle-rank${entry.won === false ? " leaderboard-loss" : ""}${current ? " leaderboard-current" : ""}"${entry.battleId ? ` type="button" data-leaderboard-result="${escapeHtml(entry.battleId)}" aria-haspopup="dialog"` : ""}${current ? ' aria-current="true"' : ""}>
         <span class="leaderboard-rank" aria-label="Rank ${entry.rank}">${trophies[entry.rank] ? `<img class="leaderboard-trophy" src="assets/leaderboard/trophy-${trophies[entry.rank]}.png" alt="">` : entry.rank}</span>
         <span class="leaderboard-entry">
-          <span class="leaderboard-player-line"><strong class="leaderboard-player-name"><span>${escapeHtml(entry.username)}</span><small class="leaderboard-outcome">${entry.won ? "WIN" : "LOSE"}</small></strong><strong class="streak-count">${entry.streak}-day streak</strong></span>
-          <span class="leaderboard-roster"><span class="leaderboard-avatar" aria-hidden="true">${avatarContent(entry)}</span><span class="leaderboard-team nuzzle-rank-team">${entry.team.map((mon) => `<span class="leaderboard-mon"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt="${escapeHtml(mon.name)}" title="${escapeHtml(mon.name)}"></span>`).join("")}</span></span>
-          ${entry.lines.length ? `<small class="nuzzle-rank-lines">${escapeHtml(entry.lines.map(boardLineLabel).join(" · "))}</small>` : ""}
+          <span class="leaderboard-player-line"><strong class="leaderboard-player-name"><span>${escapeHtml(entry.username)}</span>${winLabel}</strong><strong class="streak-count">${escapeHtml(entry.streakLabel || `${entry.streak}-day streak`)}</strong></span>
+          <span class="leaderboard-roster"><span class="leaderboard-avatar" aria-hidden="true">${avatarContent(entry)}</span>${entry.team?.length ? `<span class="leaderboard-team nuzzle-rank-team">${entry.team.map((mon) => `<span class="leaderboard-mon"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt="${escapeHtml(mon.name)}" title="${escapeHtml(mon.name)}"></span>`).join("")}</span>` : ""}</span>
+          ${!classic && entry.lines?.length ? `<small class="nuzzle-rank-lines">${escapeHtml(entry.lines.map(boardLineLabel).join(" - "))}</small>` : ""}
         </span>
-      </button></li>`;
+      </${tag}></li>`;
     }).join("");
-    return `<section class="screen nuzzle-screen nuzzle-leaderboard">${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
+    return `<section class="screen nuzzle-leaderboard ${classic ? "classic-leaderboard" : "nuzzle-screen"}">${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
       <div class="leaderboard-content nuzzle-leaderboard-results">${leaderboardLoading ? "<p>Loading leaderboard…</p>" : leaderboardError ? `<p role="alert">${escapeHtml(leaderboardError)}</p>` : rows ? `<ol class="nuzzle-ranks">${rows}</ol>` : "<p>No completed battles yet today.</p>"}</div>
-      <div class="nuzzle-actions">${backButton()}</div></section>${leaderboardResultOverlay()}`;
+      ${classic ? backButton() : `<div class="nuzzle-actions">${backButton()}</div>`}</section>${leaderboardResultOverlay()}`;
   }
 
   function saveBoardTeam() {
@@ -1042,7 +1076,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     boardPickedTiles[activeBoardSlot] = id ? boardFilter : null;
     boardPickingReplacement = false;
     boardQuery = "";
-    boardMoveCategory = "";
     saveBoardTeam();
     render();
   }
@@ -1065,7 +1098,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       activeBoardSlot = Number(slot.dataset.boardSlot);
       boardPickingReplacement = false;
       boardQuery = "";
-      boardMoveCategory = "";
       render();
       document.querySelector("[data-board-query]")?.focus({ preventScroll: true });
     }));
@@ -1091,10 +1123,36 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const button = event.target.closest("[data-board-pokemon]");
       if (button) setBoardSlot(button.dataset.boardPokemon);
     });
+    bindBuildPickers(boardEditedPokemon());
+  }
+
+  function bindBuildPickers(mon) {
     const movePicker = document.querySelector("#nuzzle-move-picker");
-    if (movePicker) bindBoardMovePicker(movePicker, boardEditedPokemon());
+    if (movePicker) bindBoardMovePicker(movePicker, mon);
     const optionPicker = document.querySelector("#nuzzle-option-picker");
-    if (optionPicker) bindBoardOptionPicker(optionPicker, boardEditedPokemon());
+    if (optionPicker) bindBoardOptionPicker(optionPicker, mon);
+  }
+
+  async function saveClassicBuild(mon, change, picker, focusSelector) {
+    if (gameBusy) return;
+    gameBusy = true;
+    trainingMessage = "";
+    const scrollTop = document.querySelector(".classic-sheet-backdrop").scrollTop;
+    try {
+      applyGameState(await apiRequest(`/api/game/pokemon/${mon.id}/build`, {
+        method: "PATCH",
+        body: JSON.stringify(change),
+      }));
+    } catch (error) {
+      trainingMessage = error.message;
+    } finally {
+      gameBusy = false;
+      if (!picker.isConnected || selectedPcId !== mon.id) return;
+      picker.close();
+      render();
+      document.querySelector(".classic-sheet-backdrop").scrollTop = scrollTop;
+      document.querySelector(focusSelector)?.focus({ preventScroll: true });
+    }
   }
 
   function bindBoardOptionPicker(picker, mon) {
@@ -1102,8 +1160,13 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const results = picker.querySelector("[data-board-option-results]");
     let kind;
     const updateResults = () => {
-      const selected = kind === "ability" ? boardAbilityId(mon) : boardOptions[mon.id]?.item ?? "";
-      const options = kind === "ability" ? mon.abilityOptions : [{ id: "", name: "None" }, ...boardItemCatalog.values()];
+      const classic = todayState.classic;
+      const selected = kind === "ability" ? classic ? toId(mon.ability) : boardAbilityId(mon)
+        : (classic ? mon.heldItemId : boardOptions[mon.id]?.item) ?? "";
+      const abilities = classic ? [...mon.ordinaryAbilities, mon.hiddenAbility].filter(Boolean)
+        .map((name) => abilityContent.get(toId(name)) ?? { id: toId(name), name }) : mon.abilityOptions;
+      const options = kind === "ability" ? abilities
+        : [{ id: "", name: "None" }, ...(classic ? shopItems : boardItemCatalog.values())];
       const query = toId(search.value);
       results.innerHTML = options.filter(({ name }) => orderedSearchMatch(toId(name), query)).map((option) =>
         `<button type="button" class="ability-picker-option${selected === option.id ? " selected" : ""}" data-board-option-id="${option.id}" aria-pressed="${selected === option.id}">${Number.isInteger(option.spriteNumber) ? heldItemSprite(option) : ""}<span><strong>${escapeHtml(option.name)}</strong>${option.description || option.detail ? `<small>${escapeHtml(option.description || option.detail)}</small>` : ""}</span></button>`).join("")
@@ -1123,6 +1186,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     results.addEventListener("click", (event) => {
       const option = event.target.closest("[data-board-option-id]");
       if (!option) return;
+      if (todayState.classic) {
+        void saveClassicBuild(mon, { kind, value: option.dataset.boardOptionId }, picker, `[data-board-option-open="${kind}"]`);
+        return;
+      }
       boardOptions[mon.id] = { ...boardOptions[mon.id], [kind]: option.dataset.boardOptionId };
       saveBoardTeam();
       const scrollTop = document.querySelector(".nuzzle-builder").scrollTop;
@@ -1142,13 +1209,19 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const results = picker.querySelector("[data-board-move-results]");
     const categoryButtons = picker.querySelectorAll("[data-board-move-category]");
     let activeMoveSlot = 0;
+    let category = "";
 
     const updateResults = () => {
-      results.innerHTML = boardMoveRows(mon, activeMoveSlot);
+      const selected = todayState.classic ? mon.moves.map(toId) : boardMoves[mon.id] || [];
+      results.innerHTML = boardMoveRows(mon, activeMoveSlot, selected, search.value, category);
       results.scrollTop = 0;
-      categoryButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.boardMoveCategory === boardMoveCategory)));
+      categoryButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.boardMoveCategory === category)));
     };
     const setMove = (index, id) => {
+      if (todayState.classic) {
+        void saveClassicBuild(mon, { kind: "move", slot: index, value: id }, picker, `[data-board-edit-move="${index}"]`);
+        return;
+      }
       const selected = boardMoves[mon.id] || [];
       boardMoves[mon.id] = Array.from({ length: 4 }, (_, slot) => slot === index ? id : selected[slot] || null);
       saveBoardTeam();
@@ -1162,8 +1235,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
     document.querySelectorAll("[data-board-edit-move]").forEach((button) => button.addEventListener("click", () => {
       activeMoveSlot = Number(button.dataset.boardEditMove);
-      boardQuery = "";
-      boardMoveCategory = "";
+      category = "";
       search.value = "";
       updateResults();
       picker.showModal();
@@ -1174,12 +1246,9 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     picker.addEventListener("click", (event) => {
       if (event.target === picker) picker.close();
     });
-    search.addEventListener("input", () => {
-      boardQuery = search.value;
-      updateResults();
-    });
+    search.addEventListener("input", updateResults);
     categoryButtons.forEach((button) => button.addEventListener("click", () => {
-      boardMoveCategory = button.dataset.boardMoveCategory;
+      category = button.dataset.boardMoveCategory;
       updateResults();
     }));
     document.querySelectorAll("[data-board-remove-move]").forEach((button) => button.addEventListener("click", () => {
@@ -1189,7 +1258,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const addMove = event.target.closest("[data-board-add-move]");
       if (addMove) setMove(activeMoveSlot, addMove.dataset.boardAddMove);
     });
-    picker.addEventListener("close", () => { boardQuery = ""; });
   }
 
   function lead() {
@@ -1200,7 +1268,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       <div class="lead-grid">${chosen.map(monButton).join("")}</div><div class="lead-details-slot" data-lead-details aria-live="polite">${leadDetails(selectedLeadId)}</div>
       ${todayState.board ? boardLineStatus() : ""}</div>
       ${battleError ? `<p class="battle-error" role="alert">${escapeHtml(battleError)}</p>` : ""}
-      <div class="lead-actions"><button class="gloss-button red" type="button" data-start-battle ${selectedLeadId && !battleLoading ? "" : "disabled"}>${battleLoading ? "Starting…" : "Start battle"}</button><button class="gloss-button purple" type="button" data-route="${todayState.board ? "builder" : "home"}">Back</button></div>
+      <div class="lead-actions"><button class="gloss-button red" type="button" data-start-battle ${selectedLeadId && !battleLoading && (!todayState.classic || gameState?.battleUnlocked) ? "" : "disabled"}>${battleLoading ? "Starting…" : "Start battle"}</button><button class="gloss-button purple" type="button" data-route="${todayState.board ? "builder" : todayState.classic ? "pc" : "home"}">Back</button></div>
     </section>`;
   }
 
@@ -1218,7 +1286,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const statValues = mon.calculatedStats || {};
     const statLine = statOrder.map((stat) => {
       const label = statLabels[stat];
-      return `<span class="lead-stat" aria-label="${label}, ${statValues[stat] ?? "—"}"><small>${label}</small> <strong>${statValues[stat] ?? "—"}</strong></span>`;
+      return `<span class="lead-stat" aria-label="${label}, ${statValues[stat] ?? "-"}"><small>${label}</small> <strong>${statValues[stat] ?? "-"}</strong></span>`;
     }).join("");
     const moveDetails = todayState.board
       ? (boardMoves[id] || []).filter(Boolean).map((move) => boardMoveCatalog.get(move))
@@ -1346,12 +1414,16 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const heading = victory ? "Victory!" : state.winner ? "Defeat" : "Battle complete";
     const challengeNumber = state.challengeDate === todayState.date ? todayState.number : state.challengeNumber || todayState.number;
     const subheading = leaderboard
-      ? `${username} vs. ${state.opponent.name} · Nuzzle #${challengeNumber}`
-      : state.forfeited ? `You forfeited against ${state.opponent.name}.` : `${state.opponent.name} · Nuzzle #${challengeNumber}`;
+      ? `${username} vs. ${state.opponent.name} - Nuzzle #${challengeNumber}`
+      : state.forfeited ? `You forfeited against ${state.opponent.name}.` : `${state.opponent.name} - Nuzzle #${challengeNumber}`;
     const standing = !leaderboard && victory ? victoryStandingCard() : "";
+    const fainted = todayState.classic ? state.player.team.filter((pokemon) => pokemon.fainted).map((pokemon) => pokemon.name) : [];
+    const rosterResult = todayState.classic
+      ? `<p class="classic-roster-result">${victory ? fainted.length ? `Permanently lost: ${escapeHtml(fainted.join(", "))}` : "No Pokémon permanently lost." : "Run wiped. A fresh run starts the next day."}</p>`
+      : "";
     const owner = leaderboard ? `${username}${username.toLowerCase().endsWith("s") ? "’" : "’s"}` : "your";
     const closeAttribute = leaderboard ? "data-close-leaderboard-result" : "data-close-result";
-    return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title"><button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button><header><span>${leaderboard ? "leaderboard battle result" : "daily battle result"}</span><h2 id="result-title">${heading}</h2><p>${escapeHtml(subheading)}</p></header>${standing}<div class="result-legend"><span class="green-key">▲ ${escapeHtml(owner)} Pokémon that KO'd it</span><span class="red-key">▼ ${escapeHtml(owner)} Pokémon it KO'd</span></div><div class="result-grid">${cards}</div></section></div>`;
+    return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title"><button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button><header><span>${leaderboard ? "leaderboard battle result" : "daily battle result"}</span><h2 id="result-title">${heading}</h2><p>${escapeHtml(subheading)}</p></header>${standing}${rosterResult}<div class="result-legend"><span class="green-key">▲ ${escapeHtml(owner)} Pokémon that KO'd it</span><span class="red-key">▼ ${escapeHtml(owner)} Pokémon it KO'd</span></div><div class="result-grid">${cards}</div></section></div>`;
   }
 
   function nuzzleResultBoard(state, line) {
@@ -1372,8 +1444,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const victory = state.winner === "Player";
     const lines = state.nuzzleLines || [];
     const heading = lines.length ? "NUZZLE!" : victory ? "Victory!" : state.winner ? "Defeat" : "Battle complete";
-    const subheading = username ? `${username} vs. ${state.opponent.name} · Nuzzle #${state.challengeNumber || todayState.number}`
-      : state.forfeited ? `You forfeited against ${state.opponent.name}.` : `${state.opponent.name} · Nuzzle #${state.challengeNumber || todayState.number}`;
+    const subheading = username ? `${username} vs. ${state.opponent.name} - Nuzzle #${state.challengeNumber || todayState.number}`
+      : state.forfeited ? `You forfeited against ${state.opponent.name}.` : `${state.opponent.name} - Nuzzle #${state.challengeNumber || todayState.number}`;
     const closeAttribute = username ? "data-close-leaderboard-result" : "data-close-result";
     return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal nuzzle-result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title">
       <button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button>
@@ -1391,9 +1463,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function pc() {
     const trainer = todayState.trainer;
+    const classic = todayState.classic;
+    const bstBadge = (mon) => classic ? "" : `<small class="pc-bst">${baseStatTotal(mon)}</small>`;
+    const bstLabel = (mon) => classic ? "" : `, BST ${baseStatTotal(mon)}`;
     const trainerSlots = trainer.pokemon.map((pokemon, index) => {
-      const bst = baseStatTotal(pokemon);
-      return `<button class="party-slot trainer-party-slot" type="button" data-trainer-pokemon="${index}" aria-label="View ${escapeHtml(pokemon.name)}${pokemon.shiny ? ", shiny" : ""}, BST ${bst}"><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""/><span>${escapeHtml(pokemon.name)}</span><small class="pc-bst">${bst}</small></button>`;
+      return `<button class="party-slot trainer-party-slot" type="button" data-trainer-pokemon="${index}" aria-label="View ${escapeHtml(pokemon.name)}${pokemon.shiny ? ", shiny" : ""}${bstLabel(pokemon)}"><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""/><span>${escapeHtml(pokemon.name)}</span>${bstBadge(pokemon)}</button>`;
     }).join("");
     const party = [...team].slice(0, 6);
     const partySlots = Array.from({ length: 6 }, (_, index) => {
@@ -1401,20 +1475,19 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (!id) return `<div class="party-slot empty" aria-label="Empty team slot"><span>empty</span></div>`;
       const mon = mons[id];
       const heldItem = mon.heldItemId ? shopItems.find((item) => item.id === mon.heldItemId) : null;
-      const bst = baseStatTotal(mon);
-      return `<div class="party-card"><button class="party-slot" type="button" data-pc-detail="${id}" aria-label="View ${escapeHtml(mon.name)}${heldItem ? `, holding ${escapeHtml(heldItem.name)}` : ""}, BST ${bst}"><img class="sprite" src="${sprite(id)}" alt=""/><span>${escapeHtml(mon.name)}</span><small class="pc-bst">${bst}</small></button>${pcHeldItemBadge(heldItem)}<button class="pc-quick-action remove" type="button" data-quick-team-remove="${id}" aria-label="Remove ${mon.name} from team">×</button></div>`;
+      return `<div class="party-card"><button class="party-slot" type="button" data-pc-detail="${id}" aria-label="View ${escapeHtml(mon.name)}${heldItem ? `, holding ${escapeHtml(heldItem.name)}` : ""}${bstLabel(mon)}"><img class="sprite" src="${sprite(id)}" alt=""/><span>${escapeHtml(mon.name)}</span>${bstBadge(mon)}</button>${pcHeldItemBadge(heldItem)}<button class="pc-quick-action remove" type="button" data-quick-team-remove="${id}" aria-label="Remove ${mon.name} from team">×</button></div>`;
     }).join("");
     const boxIds = pcOrder.filter((id) => !team.has(id));
     const boxMons = boxIds.map((id) => {
       const mon = mons[id];
       const heldItem = mon.heldItemId ? shopItems.find((item) => item.id === mon.heldItemId) : null;
-      const bst = baseStatTotal(mon);
-      return `<div class="pc-mon-card"><button class="pc-mon" type="button" draggable="false" data-pc-mon="${id}" aria-label="View ${escapeHtml(mon.name)}${heldItem ? `, holding ${escapeHtml(heldItem.name)}` : ""}, BST ${bst}"><img class="sprite" src="${sprite(id)}" alt=""/><span class="pc-mon-name">${escapeHtml(mon.name)}</span><small class="pc-bst">${bst}</small></button>${pcHeldItemBadge(heldItem)}<button class="pc-quick-action add" type="button" data-quick-team-add="${id}" aria-label="Add ${mon.name} to team">+</button></div>`;
+      return `<div class="pc-mon-card"><button class="pc-mon" type="button" draggable="false" data-pc-mon="${id}" aria-label="View ${escapeHtml(mon.name)}${heldItem ? `, holding ${escapeHtml(heldItem.name)}` : ""}${bstLabel(mon)}"><img class="sprite" src="${sprite(id)}" alt=""/><span class="pc-mon-name">${escapeHtml(mon.name)}</span>${bstBadge(mon)}</button>${pcHeldItemBadge(heldItem)}<button class="pc-quick-action add" type="button" data-quick-team-add="${id}" aria-label="Add ${mon.name} to team">+</button></div>`;
     }).join("");
     return `<section class="screen">${header()}<div class="pc-stage">
       <section class="pc-section trainer-reference-section" aria-labelledby="trainer-team-heading"><div class="pc-section-head"><h2 id="trainer-team-heading">${escapeHtml(trainer.name)}</h2><span>${trainer.pokemon.length} Pokémon</span></div><div class="party-strip">${trainerSlots}</div></section>
-      <section class="pc-section party-section" aria-labelledby="party-heading"><div class="pc-section-head"><h2 id="party-heading">team</h2><span>${party.length}/6</span></div><div class="party-strip">${partySlots}</div></section>
-      <section class="pc-section box-section" aria-labelledby="box-heading"><div class="pc-section-head"><h2 id="box-heading">box</h2><span>${boxIds.length} Pokémon</span></div><div class="pc-box">${boxMons}</div></section>
+      <section class="pc-section party-section" aria-labelledby="party-heading"><div class="pc-section-head"><h2 id="party-heading">${classic ? "My team" : "team"}</h2><span>${party.length}/6</span></div><div class="party-strip">${partySlots}</div></section>
+      <section class="pc-section box-section" aria-labelledby="box-heading"><div class="pc-section-head"><h2 id="box-heading">${classic ? "My Pokémon" : "box"}</h2><span>${classic ? `${pcOrder.length}/24 owned` : `${boxIds.length} Pokémon`}</span></div><div class="pc-box">${boxMons || (classic && !pcOrder.length ? '<p class="classic-box-empty">Pokémon you catch go here.</p>' : "")}</div></section>
+      ${classic && pcItemMessage ? `<p role="alert">${escapeHtml(pcItemMessage)}</p>` : ""}
       ${backButton()}</div>${selectedPcId ? pcPokemonSheet(selectedPcId) : ""}</section>`;
   }
 
@@ -1485,8 +1558,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function showdownMoveRow(item, price = null) {
-    const power = item.category === "Status" || !item.power ? "—" : item.power;
-    const accuracy = item.accuracy === true ? "—" : `${item.accuracy}%`;
+    const power = item.category === "Status" || !item.power ? "-" : item.power;
+    const accuracy = item.accuracy === true ? "-" : `${item.accuracy}%`;
     return `<span class="showdown-move-copy"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.description || "No additional effect.")}</small></span><span class="showdown-move-data">${showdownTypeIcon(item.type)}<span class="showdown-move-sprite"><img src="assets/showdown/categories/${encodeURIComponent(item.category)}.png" alt="${escapeHtml(item.category)} move"></span><span class="showdown-move-stat" data-move-stat><small>Power</small><b>${power}</b></span><span class="showdown-move-stat" data-move-stat><small>Accuracy</small><b>${accuracy}</b></span><span class="showdown-move-stat showdown-move-price${price === null ? " empty" : ""}" data-move-price><small>Price</small><b>${price === null ? "" : `₽${price.toLocaleString()}`}</b></span></span>`;
   }
 
@@ -1509,6 +1582,25 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const form = trainingForm(mon);
     const stats = trainingStats.map(([stat]) => `<span class="stat-card"><small>${trainingStatNames[stat]}</small><strong>${form.baseStats[stat]}</strong></span>`).join("");
     const swapChooser = pcSwapMode && !onTeam ? `<section class="swap-chooser" aria-labelledby="swap-heading"><h3 id="swap-heading">Who should ${mon.name} replace?</h3><p>The new Pokémon will take the same team position.</p><div class="swap-grid">${[...team].map((teamId) => `<button type="button" data-team-replace="${teamId}"><img class="sprite" src="${sprite(teamId)}" alt=""/><span>${mons[teamId].name}</span></button>`).join("")}</div></section>` : "";
+    const heldItem = todayState.classic && shopItems.find((item) => item.id === mon.heldItemId);
+    if (todayState.classic) return `<div class="sheet-backdrop classic-sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet classic-pokemon-sheet" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title">
+      <button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button>
+      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div><h2 id="pokemon-sheet-title">${escapeHtml(mon.name)}</h2><div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div></div></div>
+      ${swapChooser ? `${swapChooser}<div class="classic-sheet-actions home-actions"><button class="gloss-button slate" type="button" data-cancel-pc-swap>Back</button></div>`
+        : `<section class="classic-summary" aria-labelledby="classic-summary-title">
+          <h3 id="classic-summary-title">Summary</h3>
+          <h4 class="nuzzle-summary-label">Base stats</h4>
+          <div class="stat-grid">${stats}</div>
+          <div class="classic-summary-options">
+            ${classicOptionCard("ability", "Ability", mon.ability, abilityContent.get(toId(mon.ability))?.description || "No description available.")}
+            ${classicOptionCard("item", "Held item", mon.item, heldItem?.detail || "No item equipped.", heldItem)}
+          </div>
+          <h4 class="nuzzle-summary-label">Moves</h4>
+          <div class="summary-moves">${mon.moveDetails.map((move, slot) => `<button class="showdown-move-row" type="button" data-board-edit-move="${slot}" aria-label="Change ${escapeHtml(move.name)}" aria-haspopup="dialog">${showdownMoveRow(boardMoveCatalog.get(toId(move.name)) || move)}</button>`).join("")}</div>
+          ${trainingMessage ? `<p class="summary-training-message" role="alert">${escapeHtml(trainingMessage)}</p>` : ""}
+        </section>
+        <div class="classic-sheet-actions home-actions"><button class="gloss-button ${onTeam ? "red" : "green"}" type="button" data-team-toggle="${id}">${onTeam ? "Remove from team" : "Add to team"}</button><button class="gloss-button slate" type="button" data-close-pc-sheet>Back</button></div>${buildPickers()}`}
+      </section></div>`;
     const itemChooser = pcItemMode ? pcItemPanel(mon) : "";
     const summaryMoves = trainingDraft.moves.map((move, slot) => `<button class="showdown-move-row summary-move-choice" type="button" data-edit-training-move="${slot}" aria-label="Change ${escapeHtml(move)}">${showdownMoveRow(moveCatalogItem(move))}</button>`).join("");
     const quote = localTrainingQuote(mon);
@@ -1523,38 +1615,109 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     return `<div class="sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet${trainingMoveSlot !== null && !alternateMode ? " move-picker-sheet" : ""}" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title"><button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button><div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt="${mon.name}"/><div><p class="sheet-kicker">Pokémon details</p><h2 id="pokemon-sheet-title">${mon.name}</h2><div class="sheet-types">${mon.types.map((type) => `<span class="type-chip ${type.toLowerCase()}">${type}</span>`).join("")}</div></div></div><div class="sheet-mode-content">${sheetContent}</div>${alternateMode ? `<button class="gloss-button neutral sheet-secondary-action" type="button" ${swapChooser ? "data-cancel-pc-swap" : "data-cancel-pc-items"}>Cancel</button>` : ""}${abilityCard}</section></div>`;
   }
 
-  function encountersScreen() {
+  function classicOptionCard(kind, label, name, description, item) {
+    const icon = kind === "ability" ? "✨" : item ? heldItemSprite(item) : "";
+    return `<button type="button" class="classic-option-card" data-board-option-open="${kind}" aria-haspopup="dialog" aria-label="Change ${label.toLowerCase()}: ${escapeHtml(name)}" aria-describedby="classic-${kind}-description">
+      <span class="classic-option-icon" aria-hidden="true">${icon}</span>
+      <span class="classic-option-copy">
+        <strong class="classic-option-label">${label}: ${escapeHtml(name)}</strong>
+        <small id="classic-${kind}-description" class="classic-option-description" title="${escapeHtml(description)}">${escapeHtml(description)}</small>
+      </span>
+    </button>`;
+  }
+
+  function encountersScreen(entering) {
     const remaining = encounters.filter((encounter) => !encounter.claimed).length;
-    const pendingSlot = encounters.findIndex((encounter) => !encounter.claimed && encounter.pokemon?.length);
-    const visibleEncounters = encounters.map((encounter, slot) => ({ encounter, slot })).filter(({ encounter, slot }) => !encounter.claimed || encountersRevealedThisVisit.has(slot));
-    return `<section class="screen">${header()}<div class="encounter-stage">${remaining ? `<p class="encounter-count">${remaining} encounter${remaining === 1 ? "" : "s"} remaining</p>` : ""}
-      <div class="encounter-list">${visibleEncounters.length ? visibleEncounters.map(({ encounter, slot: index }) => {
+    const pendingSlot = todayState.classic ? -1 : encounters.findIndex((encounter) => !encounter.claimed && encounter.revealed);
+    const starterSlot = encounters.findIndex(({ kind, claimed }) => kind === "classic-starter" && !claimed);
+    const visibleEncounters = encounters.map((encounter, slot) => ({ encounter, slot })).filter(({ encounter, slot }) =>
+      !encounter.skipped && (!encounter.claimed || encountersRevealedThisVisit.has(slot)));
+    return `<section class="screen">${header()}<div class="encounter-stage${todayState.classic ? " classic-encounters" : ""}">${remaining ? `<p class="encounter-count">${remaining} encounter${remaining === 1 ? "" : "s"} remaining</p>` : ""}
+      <div class="encounter-list${todayState.classic && entering ? " encounter-list-entering" : ""}">${visibleEncounters.length ? visibleEncounters.map(({ encounter, slot: index }) => {
         if (!encounter.claimed) {
+          if (encounter.locations || encounter.starterGroups) return classicEncounterChoices(encounter);
           if (encounter.pokemon?.length) {
             const single = encounter.pokemon.length === 1;
             const choices = encounter.pokemon.map((mon, candidateIndex) => {
               const bst = baseStatTotal(mon);
-              return `<button class="encounter-card revealed" type="button" data-encounter-choice="${index}-${candidateIndex}" aria-label="${single ? "Claim" : "Choose"} ${escapeHtml(mon.name)}, BST ${bst}">
-                <span class="encounter-sprite"><img class="sprite" src="${sprite(mon.id)}" alt=""/></span>
+              return `<button class="encounter-card revealed" type="button" data-encounter-choice="${index}-${candidateIndex}" aria-label="${single ? "Claim" : "Choose"} ${escapeHtml(mon.name)}${todayState.classic ? "" : `, BST ${bst}`}">
+                <span class="encounter-sprite"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt=""/></span>
                 <span class="encounter-copy"><strong>${escapeHtml(mon.name)}</strong>
-                  <small class="encounter-bst">BST ${bst}</small>
+                  ${todayState.classic ? "" : `<small class="encounter-bst">BST ${bst}</small>`}
                   <span class="encounter-types">${mon.types.map((type) => `<span class="type-chip ${type.toLowerCase()}">${type}</span>`).join("")}</span>
                 </span>
               </button>`;
             }).join("");
             return `<div class="encounter-choice${single ? " single" : ""}"><p class="encounter-choice-prompt">${single ? "Claim encounter" : "Choose one"}</p><div class="encounter-choice-set">${choices}</div></div>`;
           }
-          return `<button class="encounter-card mystery" type="button" data-encounter="${index}" aria-label="Reveal encounter ${index + 1}" ${pendingSlot !== -1 ? "disabled" : ""}><span class="encounter-mark" aria-hidden="true"><img src="assets/pixel-grass.png" alt=""/></span><span class="encounter-copy"><strong>Unknown encounter</strong><small>Tap to reveal</small></span></button>`;
+          return `<button class="encounter-card mystery" type="button" data-encounter="${index}" aria-label="Reveal encounter ${index + 1}" ${pendingSlot !== -1 || (starterSlot !== -1 && starterSlot !== index) ? "disabled" : ""}><span class="encounter-mark" aria-hidden="true"><img src="assets/pixel-grass.png" alt=""/></span><span class="encounter-copy"><strong>${index === starterSlot ? "Starter encounter" : "Unknown encounter"}</strong><small>Tap to reveal</small></span></button>`;
         }
         const mon = encounter.pokemon[0];
-        return `<article class="encounter-card revealed" data-mon-tip="${mon.id}"><span class="encounter-sprite"><img class="sprite" src="${sprite(mon.id)}" alt="${escapeHtml(mon.name)}"/></span><span class="encounter-copy"><strong>${escapeHtml(mon.name)}</strong><span class="encounter-types">${mon.types.map((type) => `<span class="type-chip ${type.toLowerCase()}">${type}</span>`).join("")}</span></span><span class="encounter-status">Added to PC</span></article>`;
-      }).join("") : `<div class="encounter-empty"><p>All encounters claimed</p><p>New encounters in <b data-rollover-countdown>${countdownText()}</b></p></div>`}</div>
-      ${backButton()}
-    </div></section>`;
+        const place = [encounter.locationName, encounter.methodLabel].filter(Boolean).join(" - ");
+        return `<article class="encounter-card revealed${todayState.classic ? " classic-catch-card" : ""}" data-mon-tip="${mon.id}"><span class="encounter-sprite"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt=""/></span><span class="encounter-copy"><strong>${escapeHtml(mon.name)}${todayState.classic && mon.shiny ? " ✨" : ""}</strong>${place ? `<small>${escapeHtml(place)}</small>` : ""}<span class="encounter-types">${encounterTypeIcons(mon.types)}</span></span>${todayState.classic ? "" : '<span class="encounter-status">Added to PC</span>'}</article>`;
+      }).join("") : `<div class="encounter-empty">${todayState.classic && pcOrder.length >= 24 ? "<p>Your roster is full (24/24)</p>" : `<p>${todayState.classic && gameState?.wiped ? "Run wiped" : "All encounters claimed"}</p><p>${gameState?.wiped ? "Fresh run" : "New encounters"} in <b data-rollover-countdown>${countdownText()}</b></p>`}</div>`}</div>
+      ${todayState.classic && purchaseMessage ? `<p role="alert">${escapeHtml(purchaseMessage)}</p>` : ""}${backButton()}
+    </div>${classicEncounterPreview()}</section>`;
+  }
+
+  function encounterTypeIcons(types) {
+    return types.map((type) => todayState.classic ? showdownTypeIcon(type) : `<span class="type-chip ${type.toLowerCase()}">${type}</span>`).join("");
+  }
+
+  function encounterFloor(method) {
+    return method?.label.match(/^(?:B\d+F|\d+F)(?:-\d+)?/)?.[0];
+  }
+
+  function encounterLocationTitle(location, method = location.methods[0]) {
+    return [location.name, encounterFloor(method)].filter(Boolean).join(" ");
+  }
+
+  function classicEncounterChoices({ slot, locations, starterGroups }) {
+    const starters = Boolean(starterGroups);
+    return `<div class="encounter-choice classic-encounter-choices${starters ? " starter-choices" : ""}" role="group" aria-label="${starters ? "Choose a starter generation" : "Revealed location"}">
+      ${(starterGroups || locations).map((option) => `<button class="encounter-card revealed classic-location-card" type="button" data-encounter-preview="${slot}:${option.id}" aria-haspopup="dialog">
+        <img class="encounter-location-image${starters ? " encounter-starter-image" : ""}" src="${starters ? `assets/${option.id}-starter.png` : escapeHtml(option.image)}" alt="" referrerpolicy="no-referrer">
+        <span class="encounter-location-caption"><strong>${escapeHtml(starters ? option.label : encounterLocationTitle(option))}</strong><small>${escapeHtml(option.region)}</small></span>
+      </button>`).join("")}
+    </div>`;
+  }
+
+  function encounterPreviewOptions() {
+    const { slot, id, methodId } = encounterPreview;
+    const encounter = encounters[slot];
+    if (!encounter || encounter.claimed) return {};
+    const location = encounter.locations?.find((entry) => entry.id === id);
+    const starters = encounter.starterGroups?.find((group) => group.id === id);
+    const method = location?.methods.find((entry) => entry.id === methodId) ?? location?.methods[0];
+    return { location, starters, method, spawns: method?.spawns ?? starters?.pokemon ?? [] };
+  }
+
+  function classicEncounterPreview() {
+    if (!encounterPreview) return "";
+    const { location, starters, method, spawns } = encounterPreviewOptions();
+    if (!location && !starters) return "";
+    const title = location ? encounterLocationTitle(location, method) : `${starters.label} starters`;
+    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" aria-labelledby="encounter-preview-title">
+      <section class="nuzzle-board-picker-panel">
+        <header><h2 id="encounter-preview-title">${escapeHtml(title)}</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
+        ${location ? `<p class="encounter-preview-meta">Pokémon ${escapeHtml(location.game)} - ${location.methods.length > 1
+          ? `<select data-encounter-method aria-label="Encounter method or floor">${location.methods.map((option) => `<option value="${option.id}" ${option.id === method.id ? "selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
+          : escapeHtml(method.label)}</p>`
+          : `<p class="encounter-preview-meta">${escapeHtml(starters.region)} - one starter at random</p>`}
+        <ul class="encounter-odds" aria-label="Possible catches">${spawns.map((mon) => `<li><button type="button" data-inspect-encounter="${mon.speciesId}" aria-describedby="encounter-pokemon-tooltip">
+          <span class="encounter-odds-types">${encounterTypeIcons(mon.types)}</span>
+          <img class="sprite" src="${sprite(mon.speciesId, false, mon.spriteId)}" alt="">
+          <span>${escapeHtml(mon.name)}</span>
+          <strong>${starters ? "⅓" : `${Number(mon.chance.toFixed(2))}%`}</strong>
+        </button></li>`).join("")}</ul>
+        <div class="home-actions"><button class="gloss-button green" type="button" data-confirm-location>Confirm</button></div>
+        ${purchaseMessage ? `<p role="alert">${escapeHtml(purchaseMessage)}</p>` : ""}
+        <div class="home-actions encounter-preview-back"><button class="gloss-button slate" type="button" data-close-encounter-preview>Back</button></div>
+      </section><div id="encounter-pokemon-tooltip" class="info-tooltip" role="tooltip" hidden></div></dialog>`;
   }
 
   function backButton() {
-    return '<button class="gloss-button purple page-back" data-route="home">Back</button>';
+    return `<button class="gloss-button purple page-back${todayState.classic ? " classic-page-back" : ""}" data-route="home">Back</button>`;
   }
 
   let shopItems = [];
@@ -1713,14 +1876,14 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
             const trophy = trophyNames[entry.rank];
             const rank = trophy ? `<img class="leaderboard-trophy" src="assets/leaderboard/trophy-${trophy}.png" alt="">` : entry.rank;
             const teamCards = entry.team.map((pokemon, index) => {
-              const bst = pokemon.bst ?? "—";
+              const bst = pokemon.bst ?? "-";
               return `<button class="leaderboard-mon" type="button" data-leaderboard-mon="${index}" aria-label="Inspect ${escapeHtml(pokemon.name)}, BST ${bst}" ${pokemon.baseStats ? "" : "disabled"}>
                 <img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="">
                 <span class="leaderboard-bst">${bst}</span>
               </button>`;
             }).join("");
             const totalCard = `<button class="leaderboard-mon leaderboard-total" type="button" aria-label="View ${escapeHtml(entry.username)}’s battle result, total BST ${entry.teamBst ?? "unavailable"}">
-              <strong>TOTAL</strong><span class="leaderboard-bst">${entry.teamBst?.toLocaleString() ?? "—"}</span>
+              <strong>TOTAL</strong><span class="leaderboard-bst">${entry.teamBst?.toLocaleString() ?? "-"}</span>
             </button>`;
             return `<li><div class="leaderboard-row${entry.won ? "" : " leaderboard-loss"}${entry.isCurrentPlayer ? " leaderboard-current" : ""}" data-leaderboard-result="${escapeHtml(entry.battleId)}"${entry.isCurrentPlayer ? ' aria-current="true"' : ""}><span class="leaderboard-rank" aria-label="Rank ${entry.rank}">${rank}</span><span class="leaderboard-entry"><span class="leaderboard-player-line"><strong class="leaderboard-player-name"><span>${escapeHtml(entry.username)}</span><small class="leaderboard-outcome">${entry.won ? "WIN" : "LOSS"}</small></strong><strong class="streak-count">${escapeHtml(entry.streakLabel || `${entry.streak}-day streak`)}</strong></span><span class="leaderboard-roster"><span class="leaderboard-avatar" aria-hidden="true">${avatarContent(entry)}</span><span class="leaderboard-team" aria-label="${entry.survivors} surviving Pokémon and ${entry.fainted} fainted Pokémon">${teamCards}${totalCard}</span></span></span></div></li>`;
           }).join("")}</ol>`
@@ -1765,6 +1928,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (todayState.board) {
       cards["how-to-play"].content = `<ol class="more-card-steps"><li>Tap a tile on today's board to find matching Pokémon.</li><li>Build a team of six. Each Pokémon fills one tile in a row, column, or diagonal. The builder and battle preview show which lines your team covers.</li><li>Pick a lead and beat the daily trainer to complete every line your team covers.</li><li>After your battle, check today's leaderboard to see other players' lines and win streaks.</li></ol>`;
       cards.schedule.content = "<p>A new board and trainer arrive every day at midnight Eastern time.</p>";
+    }
+    if (todayState.classic) {
+      cards["how-to-play"].content = `<ol class="more-card-steps"><li>Choose a generation to roll one of its three starters. For later encounters, reveal a location and preview its odds. Each location and species can only be caught once per run.</li><li>Pick six Pokémon in the PC and choose your lead.</li><li>Beat the trainer to extend your streak. Fainted Pokémon are permanently lost.</li><li>A loss wipes your roster. A fresh run starts the next day. Missing a day ends your streak.</li></ol>`;
+      cards.schedule.content = "<p>Start with 12 encounters. At midnight Eastern, a new trainer arrives and you get up to three encounters, depending on how much room you have in your 24-Pokémon roster. Unclaimed encounters expire then.</p>";
     }
     const card = cards[moreCardOpen];
     if (!card) return "";
@@ -1842,10 +2009,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const queue = adminConfig?.queue || [];
     const sprites = adminConfig?.sprites || [];
     const validSprite = sprites.some((trainer) => trainer.id === trainerDraft.spriteId);
-    const currentCard = current ? `<section class="config-current"><span>live now · Nuzzle #${current.number}</span><strong>${escapeHtml(current.trainer.name)}</strong><small>${formatGameDate(current.date)}</small><div>${current.trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</div></section>` : "";
+    const currentCard = current ? `<section class="config-current"><span>live now - Nuzzle #${current.number}</span><strong>${escapeHtml(current.trainer.name)}</strong><small>${formatGameDate(current.date)}</small><div>${current.trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</div></section>` : "";
     const rows = queue.map((trainer, index) => `<article class="trainer-queue-row" data-trainer-row="${trainer.id}">
       <div class="trainer-order-controls"><button type="button" aria-label="Move ${escapeHtml(trainer.name)} up" data-move-trainer="${trainer.id}" data-direction="up" ${index === 0 ? "disabled" : ""}>↑</button><button type="button" aria-label="Move ${escapeHtml(trainer.name)} down" data-move-trainer="${trainer.id}" data-direction="down" ${index === queue.length - 1 ? "disabled" : ""}>↓</button></div>
-      <div class="trainer-queue-copy"><span>${formatGameDate(trainer.scheduledDate)} · Nuzzle #${current ? current.number + index + 1 : index + 1}</span><strong>${escapeHtml(trainer.name)}</strong><div>${trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</div></div>
+      <div class="trainer-queue-copy"><span>${formatGameDate(trainer.scheduledDate)} - Nuzzle #${current ? current.number + index + 1 : index + 1}</span><strong>${escapeHtml(trainer.name)}</strong><div>${trainer.pokemon.map((pokemon) => `<img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt="${escapeHtml(pokemon.name)}">`).join("")}</div></div>
       <img class="sprite trainer-queue-avatar" src="${trainerSprite(trainer.spriteId)}" alt="">
       <button class="trainer-remove" type="button" aria-label="Remove ${escapeHtml(trainer.name)}" data-remove-trainer="${trainer.id}">×</button>
     </article>`).join("");
@@ -1943,7 +2110,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (battleLogFollow) battleLogHasNew = false;
     }
     hideTooltip();
-    const screens = { home, lead, battle, pc, bag, encounters: encountersScreen, mart, builder: boardBuilder, leaderboard: todayState.board ? boardLeaderboard : leaderboardScreen, settings: settingsScreen, config: configScreen };
+    const screens = { home, lead, battle, pc, bag, encounters: () => encountersScreen(!app.querySelector(".encounter-stage")), mart, builder: boardBuilder, leaderboard: todayState.classic || todayState.board ? boardLeaderboard : leaderboardScreen, settings: settingsScreen, config: configScreen };
     app.innerHTML = `${screens[route] ? screens[route]() : simpleScreen(route)}${welcomeCard()}`;
     bind();
     if (todayState.board) bindBoard();
@@ -1957,20 +2124,23 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const currentHp = Number.isFinite(mon.hp) && mon.maxHp > 0
       ? `<div class="tip-row">HP: ${(100 * mon.hp / mon.maxHp).toFixed(1)}% (${mon.hp}/${mon.maxHp})</div>`
       : "";
-    const types = todayState.board ? mon.types.map(showdownTypeIcon).join("")
+    const detailed = todayState.board || todayState.classic;
+    const types = detailed ? mon.types.map(showdownTypeIcon).join("")
       : mon.types.map((type) => `<i class="type-chip ${toId(type)}">${escapeHtml(type)}</i>`).join("");
     const stats = trainingStats.map(([key, label]) => `${label} ${mon.baseStats[key]}`).join(" / ");
-    const moveList = todayState.board
+    const moveList = detailed
       ? `<strong>Moves</strong><ul class="tip-moves">${mon.moves.map((move) => `<li>${escapeHtml(move)}</li>`).join("")}</ul>`
       : mon.moves.map((move) => `• ${escapeHtml(move)}`).join("<br>");
-    const matchups = mon.matchups ? [
-      ["Weak to", mon.matchups.weakTo], ["Strong against", mon.matchups.strongAgainst], ["Coverage", mon.matchups.coverage],
-    ].map(([label, types]) => `<div class="tip-row tip-matchup"><strong>${label}</strong><span>${types.map(showdownTypeIcon).join("") || "—"}</span></div>`).join("") : "";
+    const weaknessIcons = mon.matchups?.weakTo.map((weakness) => typeof weakness === "string"
+      ? showdownTypeIcon(weakness)
+      : `<span class="tip-type-effect">${showdownTypeIcon(weakness.type)}${weakness.multiplier > 2 ? `<small>${weakness.multiplier}×</small>` : ""}</span>`).join("");
+    const matchups = weaknessIcons == null ? "" : `<div class="tip-row tip-matchup"><strong>Weak to</strong><span>${weaknessIcons || "-"}</span></div>`;
     return `<div class="tip-head">${escapeHtml(mon.name)}<span class="tip-types">${types}</span></div>
       ${currentHp}
       <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}</div>
       <div class="tip-row">${stats}</div><div class="tip-row">${moveList}</div>${matchups}`;
   }
+
 
   function bindBattlerTip(image, side) {
     addInfoInteractions(image, () => battleAnimating ? "" : monTip(battleState?.[side].active), true);
@@ -1984,8 +2154,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   function battleMoveTip(slot) {
     const move = battleState?.moves.find((candidate) => candidate.slot === Number(slot));
     if (!move) return "";
-    const power = move.power ?? "—";
-    const accuracy = move.accuracy == null ? "—" : `${move.accuracy}%`;
+    const power = move.power ?? "-";
+    const accuracy = move.accuracy == null ? "-" : `${move.accuracy}%`;
     return `<div class="tip-head">${escapeHtml(move.name)}<span class="tip-types"><i class="type-chip ${move.type.toLowerCase()}">${escapeHtml(move.type)}</i></span></div><div class="tip-row">Base power: <strong>${power}</strong><br>Accuracy: <strong>${accuracy}</strong></div><div class="tip-row">${escapeHtml(move.description)}</div>`;
   }
 
@@ -2754,15 +2924,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (prompt) prompt.innerHTML = `${battleState.forcedSwitch ? "Choose your next Pokémon." : `What will <strong>${escapeHtml(battleState.player.active?.name)}</strong> do?`} <small>Turn ${battleState.turn}</small>`;
   }
 
-  function showTooltip(target, html) {
+  function showTooltip(target, html, popup = tooltip) {
     if (!html) {
-      hideTooltip();
+      popup.hidden = true;
       return;
     }
-    tooltip.innerHTML = html;
-    tooltip.hidden = false;
+    popup.innerHTML = html;
+    popup.hidden = false;
     const rect = target.getBoundingClientRect();
-    const tip = tooltip.getBoundingClientRect();
+    const tip = popup.getBoundingClientRect();
     const viewport = window.visualViewport;
     const viewportLeft = viewport?.offsetLeft || 0;
     const viewportTop = viewport?.offsetTop || 0;
@@ -2772,30 +2942,103 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const top = rect.top > viewportTop + tip.height + 10
       ? rect.top - tip.height - 6
       : Math.min(viewportTop + viewportHeight - tip.height - 10, rect.bottom + 6);
-    tooltip.style.left = `${left}px`;
-    tooltip.style.top = `${Math.max(viewportTop + 10, top)}px`;
+    popup.style.left = `${left}px`;
+    popup.style.top = `${Math.max(viewportTop + 10, top)}px`;
   }
 
   function hideTooltip() {
     tooltip.hidden = true;
   }
 
-  async function updateEncounter(slot, candidateIndex = null) {
+  async function updateEncounter(slot, choice = null) {
     if (gameBusy) return;
     const preservedScrollTop = document.querySelector(".encounter-list")?.scrollTop ?? encounterListScrollTop;
     gameBusy = true;
+    if (todayState.classic) purchaseMessage = "";
     try {
-      const choose = candidateIndex !== null;
-      applyGameState(await apiRequest(`/api/game/encounters/${slot}${choose ? "/choose" : ""}`, {
+      const choose = choice !== null;
+      const body = todayState.classic ? { date: gameState.date, ...(choice || {}) } : choose ? { candidateIndex: choice } : {};
+      const endpoint = `${slot}${choose ? "/choose" : ""}`;
+      applyGameState(await apiRequest(`/api/game/encounters/${endpoint}`, {
         method: "POST",
-        body: JSON.stringify(choose ? { candidateIndex } : {}),
+        body: JSON.stringify(body),
       }));
+      encounterPreview = null;
       encountersRevealedThisVisit.add(slot);
     } catch (error) {
       purchaseMessage = error.message;
+      if (todayState.classic) {
+        try { await loadGame(); } catch {}
+      }
     } finally {
       gameBusy = false;
       render({ encounterScrollTop: preservedScrollTop });
+    }
+  }
+
+  function bindClassicEncounters() {
+    document.querySelectorAll("[data-encounter-preview]").forEach((button) => button.addEventListener("click", async () => {
+      if (gameBusy) return;
+      const [slot, id] = button.dataset.encounterPreview.split(":");
+      if (encounters[Number(slot)]?.kind === "classic-starter" && !await updateStarterPreview(Number(slot), "open", id)) return;
+      encounterPreview = { slot: Number(slot), id };
+      purchaseMessage = "";
+      render();
+    }));
+    const picker = document.querySelector("#classic-encounter-preview");
+    if (!picker) return;
+    const { slot, id } = encounterPreview;
+    picker.addEventListener("close", async () => {
+      if (!picker.isConnected) return;
+      encounterPreview = null;
+      if (encounters[slot]?.kind === "classic-starter" && await updateStarterPreview(slot, "back", id)) {
+        if (encounters[slot]?.claimed) encountersRevealedThisVisit.add(slot);
+      }
+      render();
+      document.querySelector(`[data-encounter-preview="${slot}:${id}"]`)?.focus({ preventScroll: true });
+    });
+    picker.querySelectorAll("[data-close-encounter-preview]").forEach((button) => button.addEventListener("click", () => picker.close()));
+    picker.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
+    const { location, method, spawns } = encounterPreviewOptions();
+    picker.querySelector("[data-confirm-location]").addEventListener("click", () => {
+      void updateEncounter(slot, location ? { locationId: id, methodId: method.id } : { starterGroupId: id });
+    });
+    picker.querySelector("[data-encounter-method]")?.addEventListener("change", (event) => {
+      encounterPreview.methodId = event.target.value;
+      render();
+      document.querySelector("[data-encounter-method]")?.focus({ preventScroll: true });
+    });
+    const popup = picker.querySelector("#encounter-pokemon-tooltip");
+    const dismiss = () => { popup.hidden = true; };
+    picker.addEventListener("pointerdown", (event) => {
+      if (!event.target.closest("[data-inspect-encounter]")) dismiss();
+    });
+    picker.querySelector(".encounter-odds").addEventListener("scroll", dismiss);
+    picker.querySelectorAll("[data-inspect-encounter]").forEach((button) => {
+      const mon = spawns.find(({ speciesId }) => speciesId === button.dataset.inspectEncounter);
+      const inspect = () => showTooltip(button, monTip(mon), popup);
+      button.addEventListener("click", inspect);
+      button.addEventListener("focus", () => { if (button.matches(":focus-visible")) inspect(); });
+      button.addEventListener("blur", dismiss);
+    });
+    picker.showModal();
+  }
+
+  async function updateStarterPreview(slot, action, starterGroupId) {
+    gameBusy = true;
+    purchaseMessage = "";
+    try {
+      applyGameState(await apiRequest(`/api/game/encounters/${slot}/starter-preview`, {
+        method: "POST",
+        body: JSON.stringify({ date: gameState.date, action, starterGroupId }),
+      }));
+      return true;
+    } catch (error) {
+      purchaseMessage = error.message;
+      if (action === "open") render();
+      return false;
+    } finally {
+      gameBusy = false;
     }
   }
 
@@ -2818,6 +3061,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   async function persistTeam(teamIds) {
     if (gameBusy) return;
     gameBusy = true;
+    if (todayState.classic) pcItemMessage = "";
     try {
       applyGameState(await apiRequest("/api/game/team", { method: "PUT", body: JSON.stringify({ teamIds }) }));
     } catch (error) {
@@ -2884,7 +3128,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function hasPendingTraining(mon = mons[selectedPcId]) {
-    return Boolean(mon && trainingDraft && localTrainingQuote(mon).changed);
+    return !todayState.classic && Boolean(mon && trainingDraft && localTrainingQuote(mon).changed);
   }
 
   function pcDetailIds() {
@@ -3001,7 +3245,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       return targetId;
     };
     const canDragClosedFrom = (target) => {
-      if (target.closest(interactiveSelector) || sheet.scrollTop > 1) return false;
+      if (target.closest(interactiveSelector) || sheet.scrollTop > 1 || backdrop.scrollTop > 1) return false;
       const scrollRegion = target.closest(".training-scroll, .pc-detail-panel");
       return !scrollRegion || scrollRegion.scrollTop <= 1;
     };
@@ -3345,7 +3589,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (requestedRoute === "builder" && route === "home") {
         boardFilter = null;
         boardQuery = "";
-        boardMoveCategory = "";
         boardPickingReplacement = false;
       }
       if (!currentUser && requestedRoute !== "home") {
@@ -3355,6 +3598,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       let nextRoute = requestedRoute === "lead" && battleState && !battleState.ended ? "battle" : requestedRoute;
       if (nextRoute === "config" && !currentUser?.isAdmin) nextRoute = "settings";
       if (route === "encounters" && nextRoute !== "encounters") {
+        encounterPreview = null;
+        if (todayState.classic) purchaseMessage = "";
         encountersRevealedThisVisit = new Set();
         encounterListScrollTop = 0;
       }
@@ -3475,7 +3720,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     document.querySelector("[data-start-battle]")?.addEventListener("click", startBattle);
     document.querySelectorAll("[data-battle-switch]").forEach((button) => button.addEventListener("click", () => submitBattleChoice({ type: "switch", slot: Number(button.dataset.battleSwitch) })));
     document.querySelectorAll("[data-battle-move]").forEach((button) => button.addEventListener("click", () => submitBattleChoice({ type: "move", slot: Number(button.dataset.battleMove) })));
-    document.querySelector("[data-forfeit-battle]")?.addEventListener("click", forfeitBattle);
+    document.querySelector("[data-forfeit-battle]")?.addEventListener("click", () => {
+      if (todayState.classic && !window.confirm("Forfeit today’s battle? This wipes your run. A fresh run starts tomorrow.")) return;
+      void forfeitBattle();
+    });
     document.querySelector("[data-open-result]")?.addEventListener("click", () => {
       resultOverlayOpen = true;
       render();
@@ -3550,6 +3798,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const [slot, candidateIndex] = button.dataset.encounterChoice.split("-").map(Number);
       void updateEncounter(slot, candidateIndex);
     }));
+    if (todayState.classic && route === "encounters") bindClassicEncounters();
     const bindShopRows = () => {
       document.querySelectorAll("[data-open-purchase]").forEach((button) => button.addEventListener("click", () => {
         martSheetItemId = button.dataset.openPurchase;
@@ -3653,6 +3902,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     });
     document.querySelectorAll("[data-pc-detail]").forEach((button) => button.addEventListener("click", () => { selectedPcId = button.dataset.pcDetail; pcDetailView = "summary"; pcSummaryMoveId = null; pcSummaryAbilityId = null; pcSwapMode = false; pcItemMode = false; pendingPcItemId = null; pendingPcItemTransfer = null; selectedNature = null; pcItemMessage = ""; trainingDraft = null; trainingMoveSlot = null; trainingMessage = ""; beginTraining(mons[selectedPcId]); render(); }));
     bindPcDetailSwipe();
+    if (todayState.classic && selectedPcId) bindBuildPickers(mons[selectedPcId]);
     document.querySelectorAll("[data-close-pc-sheet]").forEach((element) => element.addEventListener("click", (event) => {
       if (element.classList.contains("sheet-backdrop") && event.target !== element) return;
       closePcDetail();
@@ -3818,6 +4068,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     document.querySelectorAll("[data-move-tip]").forEach((element) => addInfoInteractions(element, () => moveTip(element.dataset.moveTip)));
     document.querySelectorAll("[data-battle-move-tip]").forEach((element) => addInfoInteractions(element, () => battleMoveTip(element.dataset.battleMoveTip)));
     document.onkeydown = (event) => {
+      if (document.querySelector(".nuzzle-board-picker[open]")) return;
       if (event.key === "Escape") hideTooltip();
       if (event.key === "Escape" && leaderboardResultId) {
         closeLeaderboardResult();
@@ -3908,7 +4159,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (!currentUser) return;
     const battleId = gameState?.dailyBattleAttempted && gameState?.dailyBattleId
       ? gameState.dailyBattleId
-      : todayState.board || currentUser.isGuest ? null : localStorage.getItem("nuzzleBattleId");
+      : todayState.board || todayState.classic || currentUser.isGuest ? null : localStorage.getItem("nuzzleBattleId");
     if (!battleId) return;
     try {
       acceptBattleState(await apiRequest(`/api/battles/${battleId}`));

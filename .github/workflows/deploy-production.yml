@@ -92,10 +92,14 @@ jobs:
       - name: Verify public health
         run: |
           set -o pipefail
+          export NUZZLE_EXPECTED_MODE=board
+          if [[ "$(TZ=America/New_York date +%F)" > "2026-12-08" ]]; then
+            export NUZZLE_EXPECTED_MODE=classic
+          fi
           curl --fail --show-error --silent --retry 15 --retry-all-errors --retry-delay 2 --connect-timeout 10 --max-time 15 https://nuzzle-game.duckdns.org/api/health \
-            | python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["ok"] and data["mode"] == "board" and data["cutoverDate"]; print("NUZZLE board mode active since", data["cutoverDate"])'
+            | python3 -c 'import json, os, sys; data = json.load(sys.stdin); mode = os.environ["NUZZLE_EXPECTED_MODE"]; assert data["ok"] and data["mode"] == mode and data["cutoverDate"]; assert mode != "classic" or data["cutoverDate"] == "2026-12-09"; print("Verified", mode, "mode since", data["cutoverDate"])'
           curl --fail --show-error --silent --connect-timeout 10 --max-time 30 https://nuzzle-game.duckdns.org/api/today \
-            | python3 -c 'import json, sys; data = json.load(sys.stdin); assert data["board"]["id"] == data["date"] and len(data["board"]["cells"]) == 36; print("Verified 36-cell public board for", data["date"])'
+            | python3 -c 'import json, sys; data = json.load(sys.stdin); classic = data["date"] >= "2026-12-09"; assert data.get("classic") is True and "board" not in data if classic else data["board"]["id"] == data["date"] and len(data["board"]["cells"]) == 36; print("Verified public challenge for", data["date"])'
       - name: Retain recent releases
         run: |
           ssh -i ~/.ssh/nuzzle_deploy -o IdentitiesOnly=yes nuzzle-ci@45.55.85.139 '

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { BattleService } from "../battle-service.js";
 import { generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleLearnset, refreshPikaCloneTile } from "../nuzzle-board.js";
 import { boardLines, matchLine, matchingLines } from "../../frontend/nuzzle-lines.js";
-import { pokemonMatchups } from "../pokemon-set-view.js";
+import { classicPokemonMatchups, pokemonMatchups } from "../pokemon-set-view.js";
 
 test("line matching reassigns overlapping picks and requires six distinct Pokémon", () => {
   const candidates = Array.from({ length: 36 }, () => []);
@@ -191,4 +191,16 @@ test("equal streaks share ranks and sort by today's completion time", () => {
     ["streak", 1, 2, true], ["earlier", 2, 1, true], ["later", 2, 1, true], ["no line", 4, 0, true], ["lost", 4, 0, false],
   ]);
   assert.deepEqual(service.nuzzleLeaderboardResult(5, date, (username) => ({ username })).nuzzleLines, []);
+});
+
+test("classic matchups report 4x weaknesses, resistances, and the source of immunities", () => {
+  const flygon = classicPokemonMatchups({ types: ["Ground", "Dragon"], ability: "Levitate", moves: ["Fire Punch"] });
+  assert.deepEqual(flygon.weakTo.find(({ type }) => type === "Ice"), { type: "Ice", multiplier: 4 });
+  assert.deepEqual(flygon.immuneTo, [{ type: "Electric" }, { type: "Ground", source: "Levitate" }]);
+  assert.ok(flygon.resists.includes("Fire"));
+  assert.ok(flygon.coverage.includes("Steel"));
+
+  const balloon = classicPokemonMatchups({ types: ["Electric"], ability: "Static", item: "Air Balloon", moves: [] });
+  assert.deepEqual(balloon.immuneTo, [{ type: "Ground", source: "Air Balloon" }]);
+  assert.deepEqual(balloon.weakTo, []);
 });

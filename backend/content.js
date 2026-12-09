@@ -167,7 +167,7 @@ for (const id of ["rotomheat", "rotomwash", "rotomfrost", "rotomfan", "rotommow"
     starterEligible: false,
   }));
 }
-for (const id of ["arceus", "giratina", "rayquaza"]) {
+for (const id of ["arceus", "giratina", "rayquaza", "pikachu"]) {
   const species = Dex.species.get(id);
   pokemonById.set(id, Object.freeze({
     id: species.id,
@@ -426,13 +426,13 @@ export function learnableMoveIds(speciesId) {
 const approvedMoveIds = new Set(pokemonCatalog.flatMap((pokemon) => learnableMoveIds(pokemon.id)));
 const tmCatalog = [...approvedMoveIds].map((id) => {
   const move = Dex.moves.get(id);
-  const accuracy = move.accuracy === true ? "—" : `${move.accuracy}%`;
-  const power = move.category === "Status" ? "—" : move.basePower || "—";
+  const accuracy = move.accuracy === true ? "-" : `${move.accuracy}%`;
+  const power = move.category === "Status" ? "-" : move.basePower || "-";
   return Object.freeze({
     id: `tm-${move.id}`,
     name: move.name,
     group: "TMs",
-    detail: `${move.type} · ${move.category} · Power ${power} · Accuracy ${accuracy}`,
+    detail: `${move.type} - ${move.category} - Power ${power} - Accuracy ${accuracy}`,
     description: move.shortDesc || move.desc || "Teaches this move to an eligible Pokémon.",
     price: tmPrice(move),
     effect: "tm",

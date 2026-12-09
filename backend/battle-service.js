@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import "./custom-battle-species.js";
 import { buildBrockTeam, buildPlayerTeam } from "./teams.js";
 import { pokemonSetView } from "./pokemon-set-view.js";
-import { defaultLaunchDate } from "./game-clock.js";
+import { defaultLaunchDate, previousGameDate } from "./game-clock.js";
 import { boardStreak } from "./board-cutover.js";
 
 const require = createRequire(import.meta.url);
@@ -353,10 +353,8 @@ export function faintedPlayerIds(record, pokemon) {
     if (!entry.fainted) return null;
     const originalName = entry.set?.name || entry.name;
     const originalSpecies = entry.set?.species || entry.baseSpecies?.name || entry.species?.baseSpecies || entry.species?.name;
-    const index = record.playerTeam.findIndex((set) => (
-      toID(set.name || set.species) === toID(originalName)
-      || toID(set.species) === toID(originalSpecies)
-    ));
+    const namedIndex = record.playerTeam.findIndex((set) => toID(set.name || set.species) === toID(originalName));
+    const index = namedIndex >= 0 ? namedIndex : record.playerTeam.findIndex((set) => toID(set.species) === toID(originalSpecies));
     return index >= 0 ? ids[index] : null;
   }).filter(Boolean);
 }
@@ -553,6 +551,7 @@ export class BattleController {
     this.replayIndexes = { p1: 0, p2: 0 };
     this.failure = null;
     this.settlement = null;
+    this.pendingForfeit = null;
   }
 
   async start() {
@@ -1423,6 +1422,13 @@ export class BattleController {
   }
 
   async forfeit() {
+    this.pendingForfeit ||= this.finishForfeit().finally(() => {
+      this.pendingForfeit = null;
+    });
+    return this.pendingForfeit;
+  }
+
+  async finishForfeit() {
     if (this.record.dailyAttemptReset) choiceError("This battle has been reset.", 409);
     if (!this.stream.battle?.ended) {
       this.record.forfeited = true;
@@ -1444,7 +1450,7 @@ export class BattleController {
     }
     if (!this.settlement) this.settlement = (async () => {
       const finalState = this.state();
-      const faintedPokemonIds = this.record.forfeited
+      const faintedPokemonIds = this.record.forfeited && !this.record.classic
         ? playerTeamIds(this.record)
         : faintedPlayerIds(this.record, this.stream.battle.p1.pokemon);
       this.record.result = {
@@ -1516,9 +1522,10 @@ export class BattleController {
 }
 
 export class BattleService {
-  constructor(store, { settle = async () => {} } = {}) {
+  constructor(store, { settle = async () => {}, streakCarry = () => null } = {}) {
     this.store = store;
     this.settle = settle;
+    this.streakCarry = streakCarry;
     this.battles = new Map();
     this.dailyAttempts = new Set();
   }
@@ -1583,6 +1590,7 @@ export class BattleService {
         spriteId: state.opponent.spriteId,
         team: state.opponent.team.map(pokemon),
       },
+      ...(battle.record.classic ? { player: { team: state.player.team.map(pokemon) } } : {}),
       knockouts: state.knockouts.map((entry) => ({
         turn: entry.turn,
         defeated: pokemon(entry.defeated),
@@ -1595,7 +1603,9 @@ export class BattleService {
     let streak = 0;
     let date = challengeDate;
     const boundary = streakStartDate > defaultLaunchDate ? streakStartDate : defaultLaunchDate;
+    const carry = this.streakCarry();
     while (date >= boundary) {
+      if (date === carry?.date) return streak + (carry.streaks.get(userId) || 0);
       const extraOutcome = extraRecord?.userId === userId && extraRecord.challengeDate === date && !extraRecord.dailyAttemptReset
         ? extraRecord.result?.winner === "Player" ? "win" : extraRecord.result ? "loss" : "incomplete"
         : null;
@@ -1838,6 +1848,45 @@ export class BattleService {
       .map((entry, index) => ({ rank: index + 1, ...entry }));
   }
 
+  currentStreak(userId, date, streakStartDate) {
+    const outcome = this.dailyOutcome(userId, date);
+    if (outcome === "loss") return 0;
+    return this.winningStreak(userId, outcome === "win" ? date : previousGameDate(date), null, streakStartDate);
+  }
+
+  classicLeaderboard(date, identityById, playerId) {
+    const players = new Set([...this.battles.values()].map(({ record }) => record.userId).filter(Boolean));
+    for (const id of this.streakCarry()?.streaks.keys() || []) players.add(id);
+    players.add(playerId);
+    const entries = [];
+    for (const id of players) {
+      const user = identityById(id);
+      if (!user) continue;
+      const battle = this.dailyBattle(id, date);
+      const state = battle?.state();
+      const completed = state?.ended;
+      const won = completed ? state.winner === "Player" : null;
+      const streak = won === false ? 0 : this.winningStreak(id, won ? date : previousGameDate(date), null, user.streakStartDate || undefined);
+      const lostStreak = won === false ? this.winningStreak(id, previousGameDate(date), null, user.streakStartDate || undefined) : 0;
+      if (completed || streak > 0 || id === playerId) {
+        entries.push({
+          username: user.username,
+          avatarSpriteId: user.avatarSpriteId,
+          streak,
+          ...(lostStreak ? { lostStreak, streakLabel: `Lost ${lostStreak}-day streak` } : {}),
+          isCurrentPlayer: id === playerId,
+          ...(completed ? { battleId: battle.record.id, won, team: nuzzleStartingTeam(battle.record) } : {}),
+        });
+      }
+    }
+    entries.sort((left, right) => right.streak - left.streak || left.username.localeCompare(right.username));
+    let rank = 0;
+    return entries.map((entry, index) => {
+      if (index === 0 || entry.streak !== entries[index - 1].streak) rank++;
+      return { ...entry, rank };
+    });
+  }
+
   async resetDailyAttempt(userId, challengeDate) {
     const matching = [...this.battles.values()].filter((battle) => (
       battle.record.userId === userId
@@ -1879,7 +1928,8 @@ export class BattleService {
       try {
         const battle = new BattleController(record, (next) => this.store.save(next), this.settle);
         await battle.start();
-        await battle.settleIfEnded();
+        if (record.classic && record.forfeited) await battle.forfeit();
+        else await battle.settleIfEnded();
         this.battles.set(record.id, battle);
       } catch (error) {
         console.error(`Could not replay battle ${record.id}:`, error);
@@ -1887,7 +1937,7 @@ export class BattleService {
     }
   }
 
-  async create({ partyIds, leadId, playerTeam = null, opponentTeam = null, trainerName = "Brock", trainerSpriteId = "brock", challengeDate = null, challengeNumber = null, nuzzleLines, nuzzleBoard }, userId = null) {
+  async create({ partyIds, leadId, playerTeam = null, opponentTeam = null, trainerName = "Brock", trainerSpriteId = "brock", challengeDate = null, challengeNumber = null, nuzzleLines, nuzzleBoard, classic }, userId = null) {
     const attemptKey = this.dailyAttemptKey(userId, challengeDate);
     if (attemptKey && this.dailyAttempts.has(attemptKey)) choiceError("You already used today's daily battle attempt.", 409);
     const teamSnapshot = playerTeam || buildPlayerTeam(partyIds, leadId);
@@ -1911,6 +1961,7 @@ export class BattleService {
       challengeNumber,
       nuzzleLines,
       nuzzleBoard,
+      classic,
       choices: { p1: [], p2: [] },
       forfeited: false,
       itemAcquisitions: [],

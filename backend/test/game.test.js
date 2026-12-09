@@ -6,10 +6,154 @@ import path from "node:path";
 import test from "node:test";
 import { abilityCatalog, contentSummary, encounterPokemon, itemCatalog, pokemonById, pokemonCatalog } from "../content.js";
 import { GameStore, publicContent } from "../game-store.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
+
+test("classic encounters, six-member teams, and permanent losses survive rollover", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-"));
+  const filename = path.join(directory, "game.json");
+  let now = new Date("2026-12-08T16:00:00Z");
+  const store = new GameStore(filename, { classic: true, now: () => now });
+  await store.initialize();
+  store.identifyGuest("player");
+  let state = await store.get("player");
+  assert.equal(state.encounters.length, 12);
+  assert.equal("money" in state || "inventory" in state, false);
+  const date = state.date;
+  await assert.rejects(store.revealEncounter("player", 1, date), /starter first/);
+  state = await store.revealEncounter("player", 0, date);
+  const groups = state.encounters[0].starterGroups;
+  assert.deepEqual(groups.map(({ id, pokemon }) => [id, pokemon.length]), [["gen1", 3], ["gen2", 3], ["gen3", 3], ["gen4", 3]]);
+  await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen5" }), /starter generation/);
+  state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen2" });
+  assert.ok(groups[1].pokemon.some(({ speciesId }) => speciesId === state.roster[0].speciesId));
+  await store.revealEncounter("player", 1, date);
+  const twoRevealed = await store.revealEncounter("player", 2, date);
+  assert.ok(twoRevealed.encounters.slice(1, 3).every(({ locations }) => locations.length === 1));
+  assert.equal((await store.revealEncounter("player", 1, date)).encounters[1].locations[0].id, twoRevealed.encounters[1].locations[0].id);
+  const catchFrom = async (slot, day = date) => {
+    const revealed = await store.revealEncounter("player", slot, day);
+    const { locations } = revealed.encounters[slot];
+    assert.equal(locations.length, 1);
+    const location = locations[0];
+    const method = location.methods[0];
+    assert.ok(Math.abs(method.spawns.reduce((sum, { chance }) => sum + chance, 0) - 100) < 1e-9);
+    const choice = { date: day, locationId: location.id, methodId: method.id };
+    const caught = await store.claimClassicEncounter("player", slot, choice);
+    const mon = caught.encounters[slot].pokemon[0];
+    assert.ok(method.spawns.some(({ speciesId }) => speciesId === mon.speciesId));
+    assert.equal(mon.heldItemId, null);
+    assert.deepEqual(mon.moves, classicEncounterBuild(mon.speciesId).moves);
+    return caught;
+  };
+  for (let slot = 1; slot < 11; slot++) {
+    state = await catchFrom(slot);
+  }
+  const party = state.roster.slice(0, 6).map(({ id }) => id);
+  const bench = state.roster.slice(6).map(({ id }) => id);
+  await store.setTeam("player", party.slice(0, 5));
+  await assert.rejects(store.battleTeam("player", party.slice(0, 5), party[0]), /exactly six/);
+  assert.equal((await store.setTeam("player", party)).battleUnlocked, false);
+  await assert.rejects(store.battleTeam("player", party, party[0]), /Finish today's encounters/);
+  state = await catchFrom(11);
+  bench.push(state.roster.at(-1).id);
+  assert.equal(state.battleUnlocked, true);
+  assert.equal(new Set(state.roster.map(({ speciesId }) => speciesId)).size, 12);
+  assert.equal((await store.battleTeam("player", party, party[2])).length, 6);
+  const edited = await store.editClassicPokemon("player", party[0], { kind: "item", value: "eviolite" });
+  assert.equal(edited.roster[0].heldItemId, "eviolite");
+  assert.equal((await store.battleTeam("player", party, party[0]))[0].item, "Eviolite");
+  await assert.rejects(store.editClassicPokemon("player", party[0], { kind: "move", value: "struggle", slot: 0 }), /can learn/);
+  await assert.rejects(store.editClassicPokemon("player", party[0], { kind: "ability", value: "unknown" }), /unavailable/);
+
+  now = new Date("2026-12-09T05:01:00Z");
+  state = await store.settleBattle("player", "battle", { faintedPokemonIds: party, won: true });
+  assert.deepEqual(state.roster.map(({ id }) => id), bench);
+  assert.deepEqual(state.teamIds, []);
+  assert.equal(state.encounters.length, 3);
+  assert.equal(state.battleUnlocked, false);
+  await assert.rejects(store.revealEncounter("player", 0, date), /day changed/);
+
+  const restored = new GameStore(filename, { classic: true, now: () => now });
+  await restored.initialize();
+  assert.deepEqual(await restored.get("player"), state);
+  const caught = new Set(store.data.runs.player.classicCaughtSpecies);
+  const revealed = await restored.revealEncounter("player", 0, state.date);
+  assert.ok(revealed.encounters[0].locations.every(({ methods }) =>
+    methods.every(({ spawns }) => spawns.every(({ speciesId }) => !caught.has(speciesId)))));
+  const run = store.data.runs.player;
+  for (let i = run.roster.length; i < 23; i++) run.roster.push({ ...run.roster[0], id: `owned-${i}` });
+  now = new Date("2026-12-10T16:00:00Z");
+  state = await store.get("player");
+  assert.equal(state.encounters.length, 1);
+  state = await catchFrom(0, state.date);
+  assert.equal(state.roster.length, 24);
+  assert.equal(new Set(state.roster.map(({ id }) => id)).size, 24);
+  const retried = await store.claimClassicEncounter("player", 0, { date: state.date });
+  assert.deepEqual(retried.roster, state.roster);
+  now = new Date("2026-12-11T16:00:00Z");
+  assert.equal((await store.get("player")).encounters.length, 0);
+});
+
+test("a classic loss wipes the run and resets location history the next day", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-wipe-"));
+  const filename = path.join(directory, "game.json");
+  let now = new Date("2026-12-08T16:00:00Z");
+  const store = new GameStore(filename, { classic: true, now: () => now });
+  await store.initialize();
+  const { date, runId } = await store.get("player");
+  await store.revealEncounter("player", 0, date);
+  const preview = (action, starterGroupId = "gen1") => store.classicStarterPreview("player", 0, { date, action, starterGroupId });
+  await preview("open");
+  await preview("back");
+  await preview("open", "gen2");
+  await preview("back", "gen2");
+  for (let attempt = 1; attempt <= 7; attempt++) {
+    await preview("open");
+    const result = await preview("back");
+    assert.equal(result.roster.length, Number(attempt === 7));
+  }
+  assert.equal((await store.get("player")).roster[0].speciesId, "pikachu");
+  const reveals = [];
+  for (let slot = 1; slot < 12; slot++) reveals.push((await store.revealEncounter("player", slot, date)).encounters[slot].locations[0].id);
+  assert.equal(new Set(reveals).size, 11);
+  assert.equal((await store.revealEncounter("player", 1, date)).encounters[1].locations[0].id, reveals[0]);
+  now = new Date("2026-12-09T16:00:00Z");
+  const dayTwo = await store.get("player");
+  const next = await store.revealEncounter("player", 0, dayTwo.date);
+  assert.ok(!reveals.includes(next.encounters[0].locations[0].id));
+  const wiped = await store.settleBattle("player", "lost", { battleDate: dayTwo.date, won: false });
+  assert.equal(wiped.runId, runId);
+  assert.equal(wiped.wiped, true);
+  assert.equal(wiped.roster.length, 0);
+  assert.equal(wiped.encounters.length, 0);
+  assert.equal((await store.get("player")).wiped, true);
+  now = new Date("2026-12-10T05:00:00Z");
+  const fresh = await store.get("player");
+  assert.notEqual(fresh.runId, runId);
+  assert.equal(fresh.wiped, false);
+  assert.equal(fresh.encounters.length, 12);
+  assert.equal(fresh.encounters[0].kind, "classic-starter");
+  assert.deepEqual(store.data.runs.player.classicVisitedLocations, []);
+  assert.deepEqual(await store.settleBattle("player", "lost", { battleDate: dayTwo.date, won: false }), fresh);
+});
+
+test("Mt. Moon rolls reproduce the FireRed 1F encounter weights", () => {
+  const location = classicLocation("mt-moon");
+  const counts = {};
+  for (let roll = 0; roll < 100; roll++) {
+    const id = rollClassicLocation(location.methods[0], roll);
+    counts[id] = (counts[id] || 0) + 1;
+  }
+  assert.deepEqual(counts, { crobat: 69, golem: 25, parasect: 5, clefable: 1 });
+  const methods = availableLocationMethods(location, new Set(["crobat", "parasect"]));
+  assert.deepEqual(methods.map(({ label }) => label), ["1F", "B2F"]);
+  assert.deepEqual(methods[0].spawns.map(({ speciesId, chance }) => [speciesId, Math.round(chance * 100) / 100]),
+    [["golem", 96.15], ["clefable", 3.85]]);
+});
 
 async function fixture(now = new Date("2026-11-22T16:00:00Z")) {
   const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-game-"));
@@ -20,10 +164,10 @@ async function fixture(now = new Date("2026-11-22T16:00:00Z")) {
 }
 
 test("the approvals snapshot resolves to canonical Pokémon, item, and complete TM catalogs", () => {
-  assert.deepEqual(contentSummary(), { pokemon: 522, starters: 30, heldItems: 139, trainingItems: 24, tms: 689 });
+  assert.deepEqual(contentSummary(), { pokemon: 522, starters: 30, heldItems: 140, trainingItems: 24, tms: 689 });
   assert.equal(pokemonCatalog.every((pokemon) => pokemonById.has(pokemon.id)), true);
   assert.equal(itemCatalog.filter((item) => item.group === "TMs").length, 689);
-  assert.equal(publicContent().items.length, 838);
+  assert.equal(publicContent().items.length, 839);
   assert.equal(publicContent().items.some((item) => ["ev", "iv", "nature"].includes(item.effect)), false);
   assert.equal("natures" in publicContent(), false);
   assert.equal(publicContent().abilities, abilityCatalog);

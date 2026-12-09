@@ -825,3 +825,48 @@ test("a six-on-six battle can be played through to a real result", async () => {
   await restoredService.initialize();
   assert.deepEqual(restoredService.get(state.id).state().knockouts, state.knockouts);
 });
+
+test("classic streaks rank by consecutive wins and remain active until today's result", async () => {
+  const { service } = await serviceFixture();
+  for (const [userId, challengeDate, winner] of [
+    ["alice", "2026-12-06", "Player"],
+    ["alice", "2026-12-07", "Player"],
+    ["bob", "2026-12-07", "Player"],
+    ["bob", "2026-12-08", "Player"],
+    ["carol", "2026-12-07", "Player"],
+    ["carol", "2026-12-08", "Brock"],
+  ]) {
+    service.battles.set(`${userId}-${challengeDate}`, {
+      record: { userId, challengeDate },
+      state: () => ({ ended: true, winner }),
+    });
+  }
+  const leaderboard = (date) => service.classicLeaderboard(date, (id) => ({ username: id }), "carol")
+    .map(({ username, streak, rank }) => [username, streak, rank]);
+  assert.deepEqual(leaderboard("2026-12-08"), [["alice", 2, 1], ["bob", 2, 1], ["carol", 0, 2]]);
+  assert.deepEqual(leaderboard("2026-12-09"), [["bob", 2, 1], ["carol", 0, 2]]);
+});
+
+test("a classic forfeit keeps surviving Pokémon and stays complete after restart", async () => {
+  const { directory, service } = await serviceFixture();
+  const partyIds = ["vaporeon", "machamp", "venusaur", "lapras", "nidoking", "alakazam"];
+  const start = await service.create({
+    partyIds, leadId: partyIds[0], classic: true, challengeDate: "2026-12-08",
+  }, "player");
+  const battle = service.get(start.id);
+  await battle.forfeit();
+  assert.deepEqual(battle.record.result.faintedPokemonIds, []);
+
+  const restored = new BattleService(new BattleStore(directory));
+  await restored.initialize();
+  assert.equal(restored.dailyOutcome("player", "2026-12-08"), "loss");
+  assert.deepEqual(restored.get(start.id).record.result.faintedPokemonIds, []);
+});
+
+test("a fainted duplicate species removes its own roster entry", () => {
+  const record = {
+    playerTeamIds: ["first", "second"],
+    playerTeam: [{ name: "Crobat", species: "Crobat" }, { name: "Crobat 2", species: "Crobat" }],
+  };
+  assert.deepEqual(faintedPlayerIds(record, [{ fainted: true, set: record.playerTeam[1] }]), ["second"]);
+});

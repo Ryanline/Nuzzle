@@ -176,7 +176,7 @@ button:focus-visible { outline: 3px solid #276fe6; outline-offset: 2px; }
 .trainer-wrap { display: grid; place-items: center; min-height: 225px; }
 .trainer { width: 184px; height: 220px; }
 .opponent-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 0; width: min(315px, 100%); margin: 4px auto 26px; }
-.opponent-team button { position: relative; display: grid; min-width: 0; min-height: 138px; place-items: center; padding: 0; border: 0; background: transparent; cursor: default; }
+.opponent-team button { position: relative; display: grid; min-width: 0; min-height: 138px; place-items: center; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .opponent-team img { width: 164px; height: 140px; max-width: 100%; transform: translateX(-6.5%) scale(1.2); }
 .home-actions { display: grid; gap: 7px; margin-top: auto; }
 
@@ -1017,6 +1017,8 @@ button.encounter-card:active .encounter-mark img { transform: translateY(1px) sc
 .info-tooltip .tip-moves { margin: 1px 0 0; padding-inline-start: 14px; }
 .info-tooltip .tip-matchup { display: grid; gap: 3px; }
 .info-tooltip .tip-matchup > span { display: flex; flex-wrap: wrap; gap: 3px; }
+.tip-type-effect { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.tip-type-effect small { font-size: 10px; }
 .type-chip { padding: 1px 4px; border-radius: 2px; background: #666; color: #fff; font-size: 9px; font-weight: 700; text-transform: uppercase; }
 .type-chip.fire { background: #d45d37; }.type-chip.water { background: #447bc3; }.type-chip.grass { background: #55a447; }.type-chip.electric { background: #c7a323; }.type-chip.ghost { background: #68558b; }.type-chip.poison { background: #9953a2; }.type-chip.normal { background: #8b8b7a; }.type-chip.flying { background: #738fc8; }.type-chip.rock { background: #9f8739; }.type-chip.ground { background: #a47243; }.type-chip.psychic { background: #cf5079; }.type-chip.ice { background: #4fa8b1; }.type-chip.bug { background: #84921f; }.type-chip.fighting { background: #a63d32; }.type-chip.dark { background: #51433f; }.type-chip.dragon { background: #6250b8; }.type-chip.steel { background: #737d88; }.type-chip.fairy { background: #c866a1; }
 .hold-active { filter: brightness(.92); }
@@ -1237,7 +1239,7 @@ html[data-theme="dark"] .final-run-reminder { border-color: #965157; background:
   .home-screen .opponent-team button { min-height: 0; overflow: visible; }
   .home-screen .opponent-team img { width: min(150px, 18vw); height: 100%; max-height: 118px; transform: translateX(-6.5%) scale(1.16); }
   .home-screen .home-actions { width: min(560px, 100%); align-self: center; gap: 5px; margin: 0 auto; }
-  .home-screen .home-actions .gloss-button { min-height: 38px; padding: 3px 12px 5px; font-size: 17px; }
+  .home-screen .home-actions .gloss-button, .classic-sheet-actions .gloss-button { min-height: 38px; padding: 3px 12px 5px; font-size: 17px; }
 
   .page-back { width: min(320px, 100%); margin-right: auto; margin-left: auto; }
   .pc-stage .page-back, .encounter-stage .page-back, .mart-stage .page-back, .bag-stage .page-back, .simple-stage .page-back, .leaderboard-stage .page-back { margin-bottom: 0; }
@@ -1463,7 +1465,7 @@ html[data-theme="dark"] .final-run-reminder { border-color: #965157; background:
   .home-header { height: 100px; }
   .home-header .header-title-group { bottom: 5px; }
   .home-screen .landing { grid-template-rows: minmax(42px, .62fr) minmax(86px, 1fr) auto; }
-  .home-screen .home-actions .gloss-button { min-height: 35px; font-size: 16px; }
+  .home-screen .home-actions .gloss-button, .classic-sheet-actions .gloss-button { min-height: 35px; font-size: 16px; }
   .more-stage.has-developer-actions { gap: 5px; }
   .more-stage.has-developer-actions > .more-actions { gap: 4px; }
   .more-stage.has-developer-actions > .more-actions .gloss-button { min-height: 38px; padding-top: 2px; padding-bottom: 4px; font-size: 17px; }
@@ -1562,6 +1564,96 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .nuzzle-actions .page-back { flex: 0 0 125px; }
 .nuzzle-actions button:disabled { opacity: .55; cursor: default; }
 .nuzzle-home .nuzzle-home-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+.classic-box-empty { margin: 0; font-size: 13px; color: var(--muted); }
+.classic-encounters { --encounter-choice-height: 128px; --encounter-card-width: 144px; }
+.classic-encounters .encounter-card.revealed { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .classic-encounters .encounter-list-entering .encounter-card { animation: encounter-reveal 240ms ease-out; }
+}
+.classic-encounters .encounter-card.mystery, .classic-encounter-choices { height: var(--encounter-choice-height); min-height: 0; }
+.classic-encounter-choices { grid-template-columns: minmax(0, 1fr); }
+.classic-encounter-choices.starter-choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.classic-encounter-choices:not(.starter-choices), .classic-catch-card.encounter-card, .classic-encounters .encounter-card.mystery { width: min(var(--encounter-card-width), 100%); justify-self: center; }
+.classic-encounters .encounter-card.mystery { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 3px; padding: 7px; text-align: center; }
+.classic-encounters .encounter-mark { width: 64px; height: 64px; }
+.classic-encounters .mystery .encounter-copy strong { font-size: 13px; }
+.classic-encounters .mystery .encounter-copy small { font-size: 10px; }
+.classic-catch-card.encounter-card { height: var(--encounter-choice-height); min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; justify-items: center; gap: 2px; padding: 5px; text-align: center; }
+.classic-catch-card .encounter-sprite, .classic-catch-card .encounter-sprite img { width: 100%; height: 100%; min-height: 0; }
+.classic-catch-card.encounter-card .encounter-sprite { border: 0; background: transparent; }
+.classic-catch-card .encounter-copy { justify-items: center; gap: 2px; }
+.classic-catch-card .encounter-copy small { font-size: 10px; }
+.classic-location-card.encounter-card { display: grid; min-width: 0; min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 34px; gap: 0; padding: 0; overflow: hidden; text-align: center; }
+.encounter-location-caption { display: grid; align-content: center; gap: 1px; padding: 0 4px; }
+.classic-location-card strong { font-size: 12px; line-height: 1.15; }
+.classic-location-card small { color: var(--muted); font-size: 10px; }
+.encounter-location-image { display: block; width: 100%; height: 100%; background: var(--surface); object-fit: cover; image-rendering: pixelated; }
+.encounter-preview.nuzzle-board-picker { --odds-row-height: 38px; height: calc(8 * var(--odds-row-height) + 204px); }
+.encounter-preview .nuzzle-board-picker-panel { display: flex; height: 100%; flex-direction: column; }
+.encounter-preview .nuzzle-board-picker-panel > :not(.encounter-odds) { flex: 0 0 auto; }
+.encounter-preview-meta { margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
+.encounter-preview-meta select { max-width: 65%; padding: 0; border: 0; background: var(--page); color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
+.encounter-odds { display: grid; flex: 1 1 auto; min-height: calc(8 * var(--odds-row-height) + 7px); align-content: start; margin: 0 0 8px; padding: 0; list-style: none; }
+.encounter-odds li + li { border-top: 1px solid var(--line); }
+.encounter-odds button { display: grid; width: 100%; grid-template-columns: 68px 34px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: var(--odds-row-height); padding: 1px 3px; border: 0; background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.encounter-odds button:hover, .encounter-odds button:focus-visible { background: var(--surface); }
+.encounter-odds .sprite { width: 34px; height: min(32px, calc(var(--odds-row-height) - 2px)); }
+.encounter-odds-types { display: grid; grid-template-columns: repeat(2, 32px); align-items: center; gap: 4px; }
+.encounter-odds-types .showdown-move-sprite { height: 14px; }
+.encounter-preview-back { margin-top: 6px; }
+.encounter-preview .home-actions > .gloss-button { min-height: 36px; padding-block: 3px; font-size: 16px; }
+@media (max-height: 530px) {
+  .encounter-preview.nuzzle-board-picker { --odds-row-height: clamp(20px, calc((100dvh - 181px) / 8), 38px); height: calc(8 * var(--odds-row-height) + 157px); }
+  .encounter-preview .nuzzle-board-picker-panel { padding: 8px; }
+  .encounter-preview .nuzzle-picker-close { height: 30px; }
+  .encounter-preview .home-actions > .gloss-button { min-height: 29px; }
+  .encounter-preview .encounter-odds button { padding-block: 0; }
+}
+.classic-box-empty { grid-column: 1 / -1; padding: 8px; }
+.classic-sheet-backdrop { align-items: safe center; overflow-y: auto; overscroll-behavior: contain; }
+.classic-pokemon-sheet { flex: 0 0 auto; height: auto; max-height: none; overflow: visible; }
+.classic-summary { flex: 0 0 auto; }
+@media (max-width: 520px), (max-width: 1000px) and (max-height: 520px) {
+  .classic-sheet-backdrop { align-items: safe end; }
+  .classic-sheet-backdrop .classic-pokemon-sheet { align-self: auto; }
+}
+.classic-summary h3 { margin: 5px 0 8px; font-size: 17px; }
+.classic-sheet-actions { flex: 0 0 auto; margin-top: auto; padding-top: 8px; }
+.classic-pokemon-sheet .showdown-move-price { display: none; }
+.classic-pokemon-sheet .showdown-move-row { grid-template-columns: minmax(0, 1fr) auto; }
+.classic-pokemon-sheet .showdown-move-data { width: auto; grid-template-columns: 32px 32px 28px 39px; }
+.classic-pokemon-sheet .showdown-move-row .showdown-move-copy { min-width: 0; }
+.classic-leaderboard div.nuzzle-rank { cursor: default; }
+.classic-leaderboard .leaderboard-row { border-bottom: 0; }
+.classic-leaderboard .leaderboard-row.leaderboard-current,
+html[data-theme="dark"] .classic-leaderboard .leaderboard-row.leaderboard-current { box-shadow: none; }
+.classic-page-back.gloss-button {
+  flex: 0 0 auto;
+  align-self: center;
+  width: 100%;
+  margin: 8px auto 0;
+}
+.classic-home-actions > .gloss-button, .classic-page-back.gloss-button {
+  height: 48px;
+  min-height: 48px;
+}
+@media (min-width: 900px) and (min-height: 600px) {
+  .classic-page-back.gloss-button { width: min(560px, 100%); }
+  .home-screen .classic-home-actions > .gloss-button, .classic-page-back.gloss-button {
+    height: 38px; min-height: 38px; padding: 3px 12px 5px; font-size: 17px;
+  }
+}
+@media (max-width: 520px), (max-width: 1000px) and (max-height: 520px) {
+  .home-screen .classic-home-actions > .gloss-button, .classic-page-back.gloss-button {
+    height: 37px; min-height: 37px; padding: 2px 10px 4px; border-radius: 6px; font-size: 17px;
+  }
+}
+@media (max-width: 520px) and (max-height: 700px), (min-width: 521px) and (max-width: 1000px) and (max-height: 520px) {
+  .home-screen .classic-home-actions > .gloss-button, .classic-page-back.gloss-button {
+    height: 35px; min-height: 35px; font-size: 16px;
+  }
+}
+.classic-roster-result { margin: 10px 0; text-align: center; font-size: 13px; font-weight: 700; }
 @media (min-width: 481px) {
   .nuzzle-home .nuzzle-grid button { min-height: 58px; }
 }
@@ -1595,6 +1687,30 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .nuzzle-summary-facts button > span { color: var(--muted); font-size: 12px; }
 .nuzzle-summary-facts strong { display: flex; align-items: center; gap: 5px; font-size: 13px; }
 .nuzzle-summary-facts .held-item-sprite, .nuzzle-option-results .held-item-sprite { transform: none; flex: 0 0 auto; }
+.classic-summary-options { margin-block: 8px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--line) 65%, transparent); border-radius: 7px; background: var(--raised); }
+.classic-option-card { display: grid; width: 100%; grid-template-columns: 24px minmax(0, 1fr); align-items: start; gap: 8px; padding: 7px 8px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.classic-option-card + .classic-option-card { border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent); }
+.classic-option-card:hover { background: var(--surface); }
+.classic-option-card:focus-visible { outline-offset: -2px; }
+.classic-option-icon { display: grid; width: 24px; height: 24px; place-items: center; align-self: center; font-size: 17px; }
+.classic-option-icon .held-item-sprite { transform: none; }
+.classic-option-copy { display: grid; gap: 2px; }
+.classic-option-label { font-size: 13px; line-height: 1.15; }
+.classic-option-description { color: color-mix(in srgb, var(--muted) 74%, var(--ink)); font-size: 12px; line-height: 1.2; }
+.classic-option-card[data-board-option-open="item"] .classic-option-description { display: -webkit-box; height: 2.4em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-width: 350px) {
+  .classic-option-card[data-board-option-open="item"] .classic-option-description { height: 3.6em; -webkit-line-clamp: 3; }
+}
+@media (max-width: 520px) and (max-height: 650px) {
+  .classic-pokemon-sheet .pokemon-summary { min-height: 52px; }
+  .classic-pokemon-sheet .pokemon-summary > img { flex-basis: 52px; width: 52px; height: 50px; }
+  .classic-summary h3 { margin-block: 3px 5px; }
+  .classic-summary .stat-card { padding-block: 4px; }
+  .classic-summary-options { margin-block: 5px; }
+  .classic-option-card { padding-block: 5px; }
+  .classic-summary .showdown-move-row { padding-block: 3px; }
+  .classic-summary .showdown-move-sprite { height: 20px; }
+}
 .nuzzle-picked-moves { display: grid; grid-auto-rows: 48px; gap: 4px; }
 .nuzzle-empty-move { display: grid; place-items: center; border: 1px dotted var(--line); border-radius: 4px; background: var(--page); color: var(--muted); font-size: 12px; cursor: pointer; }
 .nuzzle-empty-move:hover { background: var(--surface); }

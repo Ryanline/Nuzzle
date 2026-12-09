@@ -704,8 +704,8 @@ await page.click(".page-back");
 await page.click('[data-route="mart"]');
 if (await page.locator('[data-shop-group="TMs"], [data-shop-group="Training Items"]').count()) throw new Error("Training consumables still appeared in the Mart.");
 if ((await page.locator("[data-shop-group]").allTextContents()).join(",") !== "Held items,Key items") throw new Error("The Mart did not show the Held items and Key items segments.");
-if (await page.locator(".shop-item").count() !== 139) throw new Error("The Mart did not render every approved held item.");
-if (await page.locator(".shop-item .held-item-sprite").count() !== 139) throw new Error("The Mart did not render sprites for every approved held item.");
+if (await page.locator(".shop-item").count() !== 140) throw new Error("The Mart did not render every approved held item.");
+if (await page.locator(".shop-item .held-item-sprite").count() !== 140) throw new Error("The Mart did not render sprites for every approved held item.");
 if ((await page.locator('[data-open-purchase="leftovers"]').locator("xpath=ancestor::div[contains(@class, 'shop-item')]").locator(".held-item-sprite").getAttribute("style")) !== "background-position:-48px -360px") throw new Error("The held-item sprite did not use its 24px Showdown sheet position.");
 const itemControlAppearance = await page.locator(".shop-item").first().evaluate((row) => {
   const root = document.documentElement;
