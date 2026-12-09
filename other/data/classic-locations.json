@@ -70,7 +70,7 @@
     "name": "Cerulean Cave",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/43.png",
+    "image": "/pokearth/maps/kanto-frlg/43-1f.png",
     "methods": [
       ["1F",{"magnezone":20,"parasect":25,"ditto":11,"crobat":14,"machamp":10,"primeape":11,"electrode":5,"wobbuffet":4},"/pokearth/maps/kanto-frlg/43-1f.png"],
       ["1F - Surfing",{"golduck":100},"/pokearth/maps/kanto-frlg/43-1f.png"],
@@ -119,7 +119,7 @@
     "name": "Diglett's Cave",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/41.png",
+    "image": "/pokearth/maps/kanto-frlg/41-b1f.png",
     "methods": [
       ["Tall grass",{"dugtrio":100}]
     ]
@@ -205,7 +205,7 @@
     "name": "Icefall Cave",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/69.png",
+    "image": "/pokearth/maps/kanto-frlg/69-1f-1.png",
     "methods": [
       ["1F",{"crobat":35,"mamoswine":50,"dewgong":10,"delibird":5}],
       ["B1F",{"crobat":35,"mamoswine":50,"dewgong":10,"delibird":5},"/pokearth/maps/kanto-frlg/69-b1f.png"],
@@ -251,7 +251,7 @@
     "name": "Lost Cave",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/76.png",
+    "image": "/pokearth/maps/kanto-frlg/76-room1.png",
     "methods": [
       ["Room 1",{"gengar":55,"crobat":40,"honchkrow":5}],
       ["Room 2",{"gengar":55,"crobat":40,"honchkrow":5}],
@@ -298,7 +298,7 @@
     "name": "Mt. Ember",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/60.png",
+    "image": "/pokearth/maps/kanto-frlg/60-base.png",
     "methods": [
       ["Exterior",{"fearow":40,"rapidash":40,"golem":10,"machamp":10}],
       ["Exterior - Rock Smash",{"golem":100}],
@@ -399,7 +399,7 @@
     "name": "Pokémon Tower",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/48.png",
+    "image": "/pokearth/maps/kanto-frlg/48-3f.png",
     "methods": [
       ["3F",{"gengar":91,"marowak":9},"/pokearth/maps/kanto-frlg/48-3f.png"],
       ["4F",{"gengar":91,"marowak":9},"/pokearth/maps/kanto-frlg/48-4f.png"],
@@ -447,7 +447,7 @@
     "name": "Rock Tunnel",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/44.png",
+    "image": "/pokearth/maps/kanto-frlg/44-1f.png",
     "methods": [
       ["1F",{"golem":35,"crobat":30,"machamp":15,"primeape":15,"steelix":5},"/pokearth/maps/kanto-frlg/44-1f.png"],
       ["B1F",{"golem":35,"crobat":30,"machamp":10,"primeape":15,"steelix":10},"/pokearth/maps/kanto-frlg/44-b1f.png"],
@@ -819,7 +819,7 @@
     "name": "Seafoam Islands",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/53.png",
+    "image": "/pokearth/maps/kanto-frlg/53-1f.png",
     "methods": [
       ["1F",{"golduck":55,"crobat":45},"/pokearth/maps/kanto-frlg/53-1f.png"],
       ["B1F",{"golduck":45,"crobat":45,"dewgong":10},"/pokearth/maps/kanto-frlg/53-b1f.png"],
@@ -939,7 +939,7 @@
     "name": "Victory Road",
     "region": "Kanto",
     "game": "FireRed",
-    "image": "/pokearth/maps/kanto-frlg/55.png",
+    "image": "/pokearth/maps/kanto-frlg/55-1f.png",
     "methods": [
       ["1F",{"golem":20,"machamp":25,"steelix":30,"crobat":15,"arbok":5,"marowak":5},"/pokearth/maps/kanto-frlg/55-1f.png"],
       ["2F",{"golem":20,"machamp":25,"steelix":20,"primeape":10,"crobat":15,"arbok":5,"marowak":5},"/pokearth/maps/kanto-frlg/55-2f.png"],
@@ -1934,7 +1934,7 @@
     "name": "Abandoned Ship",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/63.png",
+    "image": "/pokearth/maps/hoenn-em/63-hallb1f.png",
     "methods": [
       ["B1F Rooms - Surfing",{"tentacruel":100}],
       ["B1F Rooms - Old Rod",{"gyarados":70,"tentacruel":30}],
@@ -1971,7 +1971,7 @@
     "name": "Cave of Origin",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/57.png",
+    "image": "/pokearth/maps/hoenn-em/57-1f.png",
     "methods": [
       ["1F",{"crobat":70,"sableye":30},"/pokearth/maps/hoenn-em/57-1f.png"],
       ["Entrance",{"crobat":100}]
@@ -2065,7 +2065,7 @@
     "name": "Magma Hideout",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/75.png",
+    "image": "/pokearth/maps/hoenn-em/75-room1.png",
     "methods": [
       ["1F",{"golem":70,"torkoal":30}],
       ["2F, Room 1",{"golem":70,"torkoal":30}],
@@ -2112,7 +2112,7 @@
     "name": "Mirage Tower",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/71.png",
+    "image": "/pokearth/maps/hoenn-em/71-1f.png",
     "methods": [
       ["1F",{"sandslash":50,"flygon":50},"/pokearth/maps/hoenn-em/71-1f.png"],
       ["2F",{"sandslash":50,"flygon":50},"/pokearth/maps/hoenn-em/71-2f.png"],
@@ -2138,7 +2138,7 @@
     "name": "Mt. Pyre",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/66.png",
+    "image": "/pokearth/maps/hoenn-em/66-1f.png",
     "methods": [
       ["1F",{"banette":100},"/pokearth/maps/hoenn-em/66-1f.png"],
       ["2F",{"banette":100},"/pokearth/maps/hoenn-em/66-2f.png"],
@@ -2155,7 +2155,7 @@
     "name": "New Mauville",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/54.png",
+    "image": "/pokearth/maps/hoenn-em/54-entrance.png",
     "methods": [
       ["Entrance",{"magnezone":50,"electrode":50},"/pokearth/maps/hoenn-em/54-entrance.png"],
       ["Inside",{"magnezone":50,"electrode":50}],
@@ -2693,7 +2693,7 @@
     "name": "Seafloor Cavern",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/60.png",
+    "image": "/pokearth/maps/hoenn-em/60-entrance.png",
     "methods": [
       ["Entrance - Surfing",{"tentacruel":60,"crobat":40},"/pokearth/maps/hoenn-em/60-entrance.png"],
       ["Entrance - Old Rod",{"gyarados":70,"tentacruel":30},"/pokearth/maps/hoenn-em/60-entrance.png"],
@@ -2744,7 +2744,7 @@
     "name": "Sky Pillar",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/67.png",
+    "image": "/pokearth/maps/hoenn-em/67-1f.png",
     "methods": [
       ["1F",{"crobat":30,"sableye":30,"claydol":25,"banette":15},"/pokearth/maps/hoenn-em/67-1f.png"],
       ["3F",{"crobat":30,"sableye":30,"claydol":25,"banette":15},"/pokearth/maps/hoenn-em/67-3f.png"],
@@ -2783,7 +2783,7 @@
     "name": "Aqua Hideout",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/74.png",
+    "image": "/pokearth/maps/hoenn-em/74-1f.png",
     "methods": [
       ["Stationary",{"electrode":100}]
     ]
@@ -2793,7 +2793,7 @@
     "name": "Victory Road",
     "region": "Hoenn",
     "game": "Emerald",
-    "image": "/pokearth/maps/hoenn-em/80.png",
+    "image": "/pokearth/maps/hoenn-em/80-1f.png",
     "methods": [
       ["1F",{"crobat":35,"hariyama":35,"aggron":15,"exploud":15},"/pokearth/maps/hoenn-em/80-1f.png"],
       ["B1F",{"crobat":35,"hariyama":35,"aggron":25,"mawile":5},"/pokearth/maps/hoenn-em/80-b1f.png"],
@@ -2887,7 +2887,7 @@
     "name": "Great Marsh",
     "region": "Sinnoh",
     "game": "Platinum",
-    "image": "/pokearth/maps/sinnoh-pt/57.png",
+    "image": "/pokearth/maps/sinnoh-pt/57-area1.png",
     "methods": [
       ["Area 1 (Day)",{"quagsire":50,"bibarel":20,"tropius":20,"tangrowth":5,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area1.png"],
       ["Area 1 (Night)",{"quagsire":50,"bibarel":20,"noctowl":20,"tangrowth":5,"yanmega":5},"/pokearth/maps/sinnoh-pt/57-area1.png"],

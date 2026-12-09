@@ -13,7 +13,6 @@ import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
 
 const { Dex } = createRequire(import.meta.url)("pokemon-showdown");
 
-const pokeEarth = "https://www.serebii.net/pokearth";
 export const classicRosterLimit = 24;
 export const classicShinyDenominator = 2048;
 export const classicStarterGroups = [
@@ -27,72 +26,75 @@ export const classicStarterGroups = [
 // the Gen 1–4 final forms, combined when multiple spawns evolve into the same
 // Pokémon, and split evenly when a spawn can reach multiple final forms.
 const originalLocations = [
-  ["mt-moon", "Mt. Moon", "Kanto", "FireRed - 1F", "kanto/3rd/mt.moon", "kanto-frlg/42-1f",
+  ["mt-moon", "Mt. Moon", "Kanto", "FireRed - 1F", "kanto-frlg/42-1f",
     { crobat: 69, golem: 25, parasect: 5, clefable: 1 }],
-  ["route-102", "Route 102", "Hoenn", "Emerald - Grass", "hoenn/3rd/route102", "hoenn-em/2",
+  ["route-102", "Route 102", "Hoenn", "Emerald - Grass", "hoenn-em/2",
     { beautifly: 15, dustox: 15, mightyena: 30, ludicolo: 20, linoone: 15, gardevoir: 2, gallade: 2, shiftry: 1 }],
-  ["route-29", "Route 29", "Johto", "HeartGold - Day", "johto/route29", "johto-hgss/1",
+  ["route-29", "Route 29", "Johto", "HeartGold - Day", "johto-hgss/1",
     { pidgeot: 55, furret: 40, raticate: 5 }],
-  ["route-203", "Route 203", "Sinnoh", "Platinum - Day", "sinnoh/4th/route203", "sinnoh-pt/3",
+  ["route-203", "Route 203", "Sinnoh", "Platinum - Day", "sinnoh-pt/3",
     { staraptor: 35, bibarel: 25, luxray: 25, alakazam: 15 }],
-  ["viridian-forest", "Viridian Forest", "Kanto", "FireRed - Grass", "kanto/3rd/viridianforest", "kanto-frlg/40",
+  ["viridian-forest", "Viridian Forest", "Kanto", "FireRed - Grass", "kanto-frlg/40",
     { butterfree: 45, beedrill: 50, raichu: 5 }],
-  ["ilex-forest", "Ilex Forest", "Johto", "HeartGold - Day", "johto/ilexforest", "johto-hgss/32",
+  ["ilex-forest", "Ilex Forest", "Johto", "HeartGold - Day", "johto-hgss/32",
     { butterfree: 90, crobat: 5, parasect: 5 }],
-  ["petalburg-woods", "Petalburg Woods", "Hoenn", "Emerald - Grass", "hoenn/3rd/petalburgwoods", "hoenn-em/51",
+  ["petalburg-woods", "Petalburg Woods", "Hoenn", "Emerald - Grass", "hoenn-em/51",
     { mightyena: 30, beautifly: 22.5, dustox: 22.5, breloom: 15, swellow: 5, slaking: 5 }],
-  ["eterna-forest", "Eterna Forest", "Sinnoh", "Platinum - Day", "sinnoh/4th/eternaforest", "sinnoh-pt/42",
+  ["eterna-forest", "Eterna Forest", "Sinnoh", "Platinum - Day", "sinnoh-pt/42",
     { roserade: 40, lopunny: 24, bibarel: 10, beautifly: 11, dustox: 11, gengar: 4 }],
-  ["union-cave", "Union Cave", "Johto", "HeartGold - 1F", "johto/unioncave", "johto-hgss/31-1f",
+  ["union-cave", "Union Cave", "Johto", "HeartGold - 1F", "johto-hgss/31-1f",
     { golem: 30, sandslash: 30, crobat: 25, raticate: 10, steelix: 5 }],
-  ["route-38", "Route 38", "Johto", "HeartGold - Day", "johto/route38", "johto-hgss/10",
+  ["route-38", "Route 38", "Johto", "HeartGold - Day", "johto-hgss/10",
     { raticate: 60, magnezone: 20, farfetchd: 10, miltank: 5, tauros: 4, granbull: 1 }],
-  ["granite-cave", "Granite Cave", "Hoenn", "Emerald - B1F", "hoenn/3rd/granitecave", "hoenn-em/53-b1f",
+  ["granite-cave", "Granite Cave", "Hoenn", "Emerald - B1F", "hoenn-em/53-b1f",
     { aggron: 40, crobat: 30, alakazam: 10, hariyama: 10, sableye: 10 }],
-  ["route-110", "Route 110", "Hoenn", "Emerald - Grass", "hoenn/3rd/route110", "hoenn-em/10",
+  ["route-110", "Route 110", "Hoenn", "Emerald - Grass", "hoenn-em/10",
     { manectric: 30, mightyena: 20, minun: 15, swalot: 15, vileplume: 5, bellossom: 5, pelipper: 8, plusle: 2 }],
-  ["oreburgh-mine", "Oreburgh Mine", "Sinnoh", "Platinum - 1F", "sinnoh/4th/oreburghmine", "sinnoh-pt/37-1f",
+  ["oreburgh-mine", "Oreburgh Mine", "Sinnoh", "Platinum - 1F", "sinnoh-pt/37-1f",
     { golem: 65, crobat: 25, steelix: 10 }],
-  ["route-206", "Route 206", "Sinnoh", "Platinum - Day", "sinnoh/4th/route206", "sinnoh-pt/6",
+  ["route-206", "Route 206", "Sinnoh", "Platinum - Day", "sinnoh-pt/6",
     { golem: 30, rapidash: 30, machamp: 20, gliscor: 20 }],
-  ["power-plant", "Power Plant", "Kanto", "FireRed - Walking", "kanto/3rd/powerplant", "kanto-frlg/52",
+  ["power-plant", "Power Plant", "Kanto", "FireRed - Walking", "kanto-frlg/52",
     { magnezone: 40, electrode: 30, raichu: 25, electivire: 5 }],
-  ["pokemon-mansion", "Pokémon Mansion", "Kanto", "FireRed - 1F", "kanto/3rd/pokemonmansion", "kanto-frlg/54-1f",
+  ["pokemon-mansion", "Pokémon Mansion", "Kanto", "FireRed - 1F", "kanto-frlg/54-1f",
     { raticate: 45, weezing: 35, arcanine: 15, muk: 5 }],
-  ["safari-zone", "Safari Zone", "Kanto", "FireRed - Area 1", "kanto/3rd/safarizone", "kanto-frlg/51-area1",
+  ["safari-zone", "Safari Zone", "Kanto", "FireRed - Area 1", "kanto-frlg/51-area1",
     { nidoking: 30, exeggutor: 20, rhyperior: 20, venomoth: 15, nidoqueen: 5, parasect: 5, scizor: 4, blissey: 1 }],
-  ["route-8", "Route 8", "Kanto", "FireRed - Grass", "kanto/3rd/route8", "kanto-frlg/8",
+  ["route-8", "Route 8", "Kanto", "FireRed - Grass", "kanto-frlg/8",
     { pidgeot: 30, persian: 30, arbok: 20, arcanine: 20 }],
-  ["route-12", "Route 12", "Kanto", "FireRed - Grass", "kanto/3rd/route12", "kanto-frlg/12",
+  ["route-12", "Route 12", "Kanto", "FireRed - Grass", "kanto-frlg/12",
     { vileplume: 20, bellossom: 20, pidgeot: 30, venomoth: 30 }],
-  ["burned-tower", "Burned Tower", "Johto", "HeartGold - 1F", "johto/burnedtower", "johto-hgss/37-1f",
+  ["burned-tower", "Burned Tower", "Johto", "HeartGold - 1F", "johto-hgss/37-1f",
     { raticate: 55, weezing: 35, crobat: 10 }],
-  ["ice-path", "Ice Path", "Johto", "HeartGold - 1F", "johto/icepath", "johto-hgss/43-1f",
+  ["ice-path", "Ice Path", "Johto", "HeartGold - 1F", "johto-hgss/43-1f",
     { crobat: 50, mamoswine: 40, jynx: 10 }],
-  ["route-46", "Route 46", "Johto", "HeartGold - Day", "johto/route46", "johto-hgss/18",
+  ["route-46", "Route 46", "Johto", "HeartGold - Day", "johto-hgss/18",
     { golem: 40, fearow: 35, raticate: 25 }],
-  ["meteor-falls", "Meteor Falls", "Hoenn", "Emerald - 1F-1", "hoenn/3rd/meteorfalls", "hoenn-em/64-1f-1",
+  ["meteor-falls", "Meteor Falls", "Hoenn", "Emerald - 1F-1", "hoenn-em/64-1f-1",
     { crobat: 80, solrock: 20 }],
-  ["fiery-path", "Fiery Path", "Hoenn", "Emerald - Walking", "hoenn/3rd/fierypath", "hoenn-em/79",
+  ["fiery-path", "Fiery Path", "Hoenn", "Emerald - Walking", "hoenn-em/79",
     { camerupt: 30, weezing: 25, torkoal: 18, machamp: 15, magcargo: 10, muk: 2 }],
-  ["shoal-cave", "Shoal Cave", "Hoenn", "Emerald - High tide", "hoenn/3rd/shoalcave", "hoenn-em/65-ht-r1",
+  ["shoal-cave", "Shoal Cave", "Hoenn", "Emerald - High tide", "hoenn-em/65-ht-r1",
     { walrein: 50, crobat: 50 }],
-  ["wayward-cave", "Wayward Cave", "Sinnoh", "Platinum - 1F", "sinnoh/4th/waywardcave", "sinnoh-pt/45-1f",
+  ["wayward-cave", "Wayward Cave", "Sinnoh", "Platinum - 1F", "sinnoh-pt/45-1f",
     { golem: 40, bronzong: 30, crobat: 15, steelix: 15 }],
-  ["fuego-ironworks", "Fuego Ironworks", "Sinnoh", "Platinum - Day", "sinnoh/4th/fuegoironworks", "sinnoh-pt/41",
+  ["fuego-ironworks", "Fuego Ironworks", "Sinnoh", "Platinum - Day", "sinnoh-pt/41",
     { magnezone: 30, magmortar: 30, floatzel: 25, gastrodon: 15 }],
-  ["route-222", "Route 222", "Sinnoh", "Platinum - Day", "sinnoh/4th/route222", "sinnoh-pt/22",
+  ["route-222", "Route 222", "Sinnoh", "Platinum - Day", "sinnoh-pt/22",
     { floatzel: 40, electivire: 20, magnezone: 15, pelipper: 15, luxray: 10 }],
-].map(([id, name, region, conditions, page, map, odds]) => {
+].map(([id, name, region, conditions, map, odds]) => {
   const [game, method] = conditions.split(" - ");
   const label = method === "Day" ? "Grass" : method;
-  return { id, name, region, game, source: `${pokeEarth}/${page}.shtml`,
-    image: mapImage(map), methods: [encounterMethod(label, odds, map)] };
+  return { id, name, region, game, image: mapImage(map), methods: [encounterMethod(label, odds, map)] };
 });
 const locationById = new Map(originalLocations.map((location) => [location.id, location]));
 
 function mapImage(map) {
-  return `${pokeEarth}/maps/${map}.png`;
+  return `/assets/encounter-maps/${map}.png`;
+}
+
+function importedMapImage(source) {
+  return source.replace("/pokearth/maps/", "/assets/encounter-maps/");
 }
 
 function encounterMethod(label, odds, map) {
@@ -182,14 +184,14 @@ for (const { id: slug, name, region, game, image, methods } of expandedLocations
   const original = locationById.get(slug);
   const additions = methods.map(([label, odds, floorImage]) => ({
     ...encounterMethod(label, odds),
-    ...(floorImage ? { image: `https://www.serebii.net${floorImage}` } : {}),
+    ...(floorImage ? { image: importedMapImage(floorImage) } : {}),
   }));
   if (original?.region === region) {
     const existingIds = new Set(original.methods.map(({ id }) => id));
     original.methods.push(...additions.filter(({ id }) => !existingIds.has(id)));
   } else {
     const id = original ? `${region.toLowerCase()}-${slug}` : slug;
-    locationById.set(id, { id, name, region, game, image: image ? `https://www.serebii.net${image}` : "assets/pixel-grass.png", methods: additions });
+    locationById.set(id, { id, name, region, game, image: importedMapImage(image), methods: additions });
   }
 }
 const locations = [...locationById.values()];

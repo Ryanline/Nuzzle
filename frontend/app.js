@@ -1690,7 +1690,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const starters = Boolean(starterGroups);
     return `<div class="encounter-choice classic-encounter-choices" role="group" aria-label="${starters ? "Starter encounter" : "Revealed location"}">
       ${(starterGroups || locations).map((option) => `<button class="encounter-card revealed classic-location-card" type="button" data-encounter-preview="${slot}:${option.id}" aria-haspopup="dialog">
-        <img class="encounter-location-image${starters ? " encounter-starter-image" : ""}" src="${starters ? `assets/${option.id}-starter.png` : escapeHtml(option.image)}" alt="" referrerpolicy="no-referrer">
+        <img class="encounter-location-image${starters ? " encounter-starter-image" : ""}" src="${starters ? `assets/${option.id}-starter.png` : escapeHtml(option.image)}" alt="">
         <span class="encounter-location-caption"><strong>${escapeHtml(starters ? option.label : encounterLocationTitle(option))}</strong><small>${escapeHtml(option.region)}</small></span>
       </button>`).join("")}
     </div>`;
@@ -1704,6 +1704,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const starters = encounter.starterGroups?.find((group) => group.id === id);
     const method = location?.methods.find((entry) => entry.id === methodId) ?? location?.methods[0];
     return { location, starters, method, spawns: method?.spawns ?? starters?.pokemon ?? [] };
+  }
+
+  function encounterOdds(spawns, starters) {
+    return spawns.map((mon) => `<li><button type="button" data-inspect-encounter="${mon.speciesId}" aria-describedby="encounter-pokemon-tooltip">
+      <span class="encounter-odds-types">${encounterTypeIcons(mon.types)}</span>
+      <img class="sprite" src="${sprite(mon.speciesId, false, mon.spriteId)}" alt="">
+      <span>${escapeHtml(mon.name)}</span>
+      <strong>${starters ? "⅓" : `${Number(mon.chance.toFixed(2))}%`}</strong>
+    </button></li>`).join("");
   }
 
   function classicEncounterPreview() {
@@ -1728,12 +1737,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
           ? `<select data-encounter-method aria-label="Encounter method or floor">${location.methods.map((option) => `<option value="${option.id}" ${option.id === method.id ? "selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
           : escapeHtml(method.label)}</p>`
           : `<p class="encounter-preview-meta">${escapeHtml(starters.region)} - one starter at random</p>`}
-        <ul class="encounter-odds" aria-label="Possible catches">${spawns.map((mon) => `<li><button type="button" data-inspect-encounter="${mon.speciesId}" aria-describedby="encounter-pokemon-tooltip">
-          <span class="encounter-odds-types">${encounterTypeIcons(mon.types)}</span>
-          <img class="sprite" src="${sprite(mon.speciesId, false, mon.spriteId)}" alt="">
-          <span>${escapeHtml(mon.name)}</span>
-          <strong>${starters ? "⅓" : `${Number(mon.chance.toFixed(2))}%`}</strong>
-        </button></li>`).join("")}</ul>
+        <ul class="encounter-odds" aria-label="Possible catches">${encounterOdds(spawns, starters)}</ul>
         <div class="home-actions"><button class="gloss-button green" type="button" data-confirm-location>Confirm</button></div>
         ${purchaseMessage ? `<p role="alert">${escapeHtml(purchaseMessage)}</p>` : ""}
         <div class="home-actions encounter-preview-back"><button class="gloss-button slate" type="button" data-close-encounter-preview>Back</button></div>
@@ -3041,8 +3045,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     });
     picker.querySelectorAll("[data-close-encounter-preview]").forEach((button) => button.addEventListener("click", () => picker.close()));
     picker.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
-    const { location, method, spawns } = encounterPreviewOptions();
-    const choice = location ? { locationId: id, methodId: method.id } : { starterGroupId: id };
+    const { location } = encounterPreviewOptions();
+    const selectedChoice = () => location ? { locationId: id, methodId: encounterPreviewOptions().method.id } : { starterGroupId: id };
     const confirmFarewell = picker.querySelector("[data-confirm-farewell]");
     if (confirmFarewell) {
       picker.querySelectorAll("[data-farewell-pokemon]").forEach((button) => button.addEventListener("click", () => {
@@ -3051,7 +3055,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         button.setAttribute("aria-pressed", "true");
         confirmFarewell.disabled = false;
       }));
-      confirmFarewell.addEventListener("click", () => void updateEncounter(slot, { ...choice, farewellPokemonId: encounterPreview.farewellPokemonId }));
+      confirmFarewell.addEventListener("click", () => void updateEncounter(slot, { ...selectedChoice(), farewellPokemonId: encounterPreview.farewellPokemonId }));
       picker.querySelector("[data-back-farewell]").addEventListener("click", () => {
         encounterPreview.farewell = false;
         purchaseMessage = "";
@@ -3063,30 +3067,35 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     }
     picker.querySelector("[data-confirm-location]").addEventListener("click", () => {
       if (pcOrder.length < 24) {
-        void updateEncounter(slot, choice);
+        void updateEncounter(slot, selectedChoice());
         return;
       }
       encounterPreview.farewell = true;
       render();
     });
+    const popup = picker.querySelector("#encounter-pokemon-tooltip");
+    const odds = picker.querySelector(".encounter-odds");
+    const dismiss = () => { popup.hidden = true; };
     picker.querySelector("[data-encounter-method]")?.addEventListener("change", (event) => {
       encounterPreview.methodId = event.target.value;
-      render();
-      document.querySelector("[data-encounter-method]")?.focus({ preventScroll: true });
+      const { method, spawns } = encounterPreviewOptions();
+      dismiss();
+      picker.querySelector("#encounter-preview-title").textContent = encounterLocationTitle(location, method);
+      odds.innerHTML = encounterOdds(spawns, false);
     });
-    const popup = picker.querySelector("#encounter-pokemon-tooltip");
-    const dismiss = () => { popup.hidden = true; };
     picker.addEventListener("pointerdown", (event) => {
       if (!event.target.closest("[data-inspect-encounter]")) dismiss();
     });
-    picker.querySelector(".encounter-odds").addEventListener("scroll", dismiss);
-    picker.querySelectorAll("[data-inspect-encounter]").forEach((button) => {
-      const mon = spawns.find(({ speciesId }) => speciesId === button.dataset.inspectEncounter);
-      const inspect = () => showTooltip(button, monTip(mon), popup);
-      button.addEventListener("click", inspect);
-      button.addEventListener("focus", () => { if (button.matches(":focus-visible")) inspect(); });
-      button.addEventListener("blur", dismiss);
-    });
+    odds.addEventListener("scroll", dismiss);
+    const inspect = (event) => {
+      const button = event.target.closest("[data-inspect-encounter]");
+      if (!button) return;
+      const mon = encounterPreviewOptions().spawns.find(({ speciesId }) => speciesId === button.dataset.inspectEncounter);
+      showTooltip(button, monTip(mon), popup);
+    };
+    odds.addEventListener("click", inspect);
+    odds.addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) inspect(event); });
+    odds.addEventListener("focusout", dismiss);
     picker.showModal();
   }
 

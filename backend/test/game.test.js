@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtemp } from "node:fs/promises";
+import { mkdtemp, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -181,7 +181,7 @@ test("Mt. Moon rolls reproduce the FireRed 1F encounter weights", () => {
     [["golem", 96.15], ["clefable", 3.85]]);
 });
 
-test("classic encounters cover the four regions and keep reused location names distinct", () => {
+test("classic encounters cover the four regions and have local artwork", async () => {
   const locations = classicLocationChoices({ shuffle: false }).map(classicLocation);
   assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(locations, ({ region }) => region))
     .map(([region, entries]) => [region, entries.length])), { Kanto: 82, Johto: 52, Hoenn: 63, Sinnoh: 64 });
@@ -192,6 +192,11 @@ test("classic encounters cover the four regions and keep reused location names d
   assert.ok(classicLocation("johto-safari-zone").methods.some(({ label }) => label.startsWith("Plains")));
   assert.ok(classicLocation("hoenn-safari-zone").methods.some(({ label }) => label.startsWith("North")));
   assert.ok(locations.every(({ methods }) => new Set(methods.map(({ id }) => id)).size === methods.length));
+  const artwork = new Set(locations.flatMap(({ image, methods }) => [image, ...methods.map((method) => method.image).filter(Boolean)]));
+  for (const image of artwork) {
+    assert.match(image, /^\/assets\/encounter-maps\//);
+    assert.ok((await stat(new URL(`../../frontend${image}`, import.meta.url))).size > 0, image);
+  }
 });
 
 test("the first wild encounter is randomized on a fresh run and an older save", async () => {

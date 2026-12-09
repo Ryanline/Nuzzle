@@ -162,6 +162,7 @@ const pngSignature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a
 const contentTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
+  ".jpg": "image/jpeg",
   ".js": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png",
@@ -730,7 +731,8 @@ async function staticFile(response, pathname) {
   if (!metadata?.isFile()) throw Object.assign(new Error("Not found."), { statusCode: 404 });
   response.writeHead(200, {
     "Content-Type": contentTypes[path.extname(filename)] || "application/octet-stream",
-    "Cache-Control": relative.startsWith("assets/showdown/") ? "public, max-age=31536000, immutable" : "no-cache",
+    "Cache-Control": relative.startsWith("assets/showdown/") ? "public, max-age=31536000, immutable"
+      : relative.startsWith("assets/encounter-maps/") ? "public, max-age=86400" : "no-cache",
     "Content-Length": metadata.size,
     "X-Content-Type-Options": "nosniff",
   });
