@@ -1706,13 +1706,14 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     return { location, starters, method, spawns: method?.spawns ?? starters?.pokemon ?? [] };
   }
 
-  function encounterOdds(spawns, starters) {
-    return spawns.map((mon) => `<li><button type="button" data-inspect-encounter="${mon.speciesId}" aria-describedby="encounter-pokemon-tooltip">
+  function encounterOdds(spawns, starters = false) {
+    const starterColors = { Grass: "green", Fire: "red", Water: "blue" };
+    return spawns.map((mon) => `<li><button class="encounter-odds-entry" type="button" data-inspect-encounter="${mon.speciesId}" aria-describedby="encounter-pokemon-tooltip">
       <span class="encounter-odds-types">${encounterTypeIcons(mon.types)}</span>
       <img class="sprite" src="${sprite(mon.speciesId, false, mon.spriteId)}" alt="">
       <span>${escapeHtml(mon.name)}</span>
-      <strong>${starters ? "⅓" : `${Number(mon.chance.toFixed(2))}%`}</strong>
-    </button></li>`).join("");
+      ${starters ? "" : `<strong>${Number(mon.chance.toFixed(2))}%</strong>`}
+    </button>${starters ? `<button class="gloss-button ${starterColors[mon.types[0]]} starter-choose" type="button" data-choose-starter="${mon.speciesId}" aria-label="Choose ${escapeHtml(mon.name)}">Choose</button>` : ""}</li>`).join("");
   }
 
   function classicEncounterPreview() {
@@ -1730,15 +1731,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         <div class="home-actions"><button class="gloss-button red" type="button" data-confirm-farewell ${pcOrder.includes(encounterPreview.farewellPokemonId) ? "" : "disabled"}>Say farewell</button><button class="gloss-button slate" type="button" data-back-farewell>Back</button></div>
       </section></dialog>`;
     }
-    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" style="--encounter-rows: ${gameState.maxEncounterRows || 8}" aria-labelledby="encounter-preview-title">
+    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview${starters ? " starter-preview" : ""}" style="--encounter-rows: ${gameState.maxEncounterRows || 8}" aria-labelledby="encounter-preview-title">
       <section class="nuzzle-board-picker-panel">
         <header><h2 id="encounter-preview-title">${escapeHtml(title)}</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
         ${location ? `<p class="encounter-preview-meta">Pokémon ${escapeHtml(location.game)} - ${location.methods.length > 1
           ? `<select data-encounter-method aria-label="Encounter method or floor">${location.methods.map((option) => `<option value="${option.id}" ${option.id === method.id ? "selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}</select>`
           : escapeHtml(method.label)}</p>`
-          : `<p class="encounter-preview-meta">${escapeHtml(starters.region)} - one starter at random</p>`}
-        <ul class="encounter-odds" aria-label="Possible catches">${encounterOdds(spawns, starters)}</ul>
-        <div class="home-actions"><button class="gloss-button green" type="button" data-confirm-location>Confirm</button></div>
+          : `<p class="encounter-preview-meta">${escapeHtml(starters.region)}</p>`}
+        <ul class="encounter-odds" aria-label="${starters ? "Starter Pokémon" : "Possible catches"}">${encounterOdds(spawns, Boolean(starters))}</ul>
+        ${starters ? "" : '<div class="home-actions"><button class="gloss-button green" type="button" data-confirm-location>Confirm</button></div>'}
         ${purchaseMessage ? `<p role="alert">${escapeHtml(purchaseMessage)}</p>` : ""}
         <div class="home-actions encounter-preview-back"><button class="gloss-button slate" type="button" data-close-encounter-preview>Back</button></div>
       </section><div id="encounter-pokemon-tooltip" class="info-tooltip" role="tooltip" hidden></div></dialog>`;
@@ -2172,10 +2173,13 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const moveList = detailed
       ? `<strong>Moves</strong><ul class="tip-moves">${mon.moves.map((move) => `<li>${escapeHtml(move)}</li>`).join("")}</ul>`
       : mon.moves.map((move) => `• ${escapeHtml(move)}`).join("<br>");
-    const weaknessIcons = mon.matchups?.weakTo.map((weakness) => typeof weakness === "string"
-      ? showdownTypeIcon(weakness)
-      : `<span class="tip-type-effect">${showdownTypeIcon(weakness.type)}${weakness.multiplier > 2 ? `<small>${weakness.multiplier}×</small>` : ""}</span>`).join("");
-    const matchups = weaknessIcons == null ? "" : `<div class="tip-row tip-matchup"><strong>Weak to</strong><span>${weaknessIcons || "-"}</span></div>`;
+    const weaknesses = mon.matchups?.weakTo;
+    const weaknessRows = [2, 4].map((multiplier) => {
+      const types = weaknesses?.filter((weakness) => typeof weakness === "string" ? multiplier === 2 : weakness.multiplier === multiplier)
+        .map((weakness) => showdownTypeIcon(typeof weakness === "string" ? weakness : weakness.type)).join("");
+      return types ? `<div class="tip-weakness"><b>${multiplier}x</b><span>${types}</span></div>` : "";
+    }).join("");
+    const matchups = weaknesses ? `<div class="tip-row tip-matchup"><strong>Weak to</strong>${weaknessRows || "<span>None</span>"}</div>` : "";
     return `<div class="tip-head">${escapeHtml(mon.name)}<span class="tip-types">${types}</span></div>
       ${currentHp}
       <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}</div>
@@ -3046,7 +3050,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     picker.querySelectorAll("[data-close-encounter-preview]").forEach((button) => button.addEventListener("click", () => picker.close()));
     picker.addEventListener("click", (event) => { if (event.target === picker) picker.close(); });
     const { location } = encounterPreviewOptions();
-    const selectedChoice = () => location ? { locationId: id, methodId: encounterPreviewOptions().method.id } : { starterGroupId: id };
+    const selectedChoice = () => location ? { locationId: id, methodId: encounterPreviewOptions().method.id }
+      : { starterGroupId: id, starterSpeciesId: encounterPreview.starterSpeciesId };
     const confirmFarewell = picker.querySelector("[data-confirm-farewell]");
     if (confirmFarewell) {
       picker.querySelectorAll("[data-farewell-pokemon]").forEach((button) => button.addEventListener("click", () => {
@@ -3060,19 +3065,26 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         encounterPreview.farewell = false;
         purchaseMessage = "";
         render();
-        document.querySelector("[data-confirm-location]")?.focus({ preventScroll: true });
+        const choice = location ? "[data-confirm-location]" : `[data-choose-starter="${encounterPreview.starterSpeciesId}"]`;
+        document.querySelector(choice)?.focus({ preventScroll: true });
       });
       picker.showModal();
       return;
     }
-    picker.querySelector("[data-confirm-location]").addEventListener("click", () => {
+    const confirmEncounter = () => {
       if (pcOrder.length < 24) {
         void updateEncounter(slot, selectedChoice());
         return;
       }
       encounterPreview.farewell = true;
       render();
-    });
+    };
+    picker.querySelector("[data-confirm-location]")?.addEventListener("click", confirmEncounter);
+    picker.querySelectorAll("[data-choose-starter]").forEach((button) => button.addEventListener("click", () => {
+      if (gameBusy) return;
+      encounterPreview.starterSpeciesId = button.dataset.chooseStarter;
+      confirmEncounter();
+    }));
     const popup = picker.querySelector("#encounter-pokemon-tooltip");
     const odds = picker.querySelector(".encounter-odds");
     const dismiss = () => { popup.hidden = true; };
@@ -3081,7 +3093,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const { method, spawns } = encounterPreviewOptions();
       dismiss();
       picker.querySelector("#encounter-preview-title").textContent = encounterLocationTitle(location, method);
-      odds.innerHTML = encounterOdds(spawns, false);
+      odds.innerHTML = encounterOdds(spawns);
     });
     picker.addEventListener("pointerdown", (event) => {
       if (!event.target.closest("[data-inspect-encounter]")) dismiss();

@@ -28,8 +28,9 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   const groups = state.encounters[0].starterGroups;
   assert.deepEqual(groups.map(({ id, pokemon }) => [id, pokemon.length]), [["gen1", 3]]);
   await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen5" }), /starter generation/);
-  state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1" });
-  assert.ok(groups[0].pokemon.some(({ speciesId }) => speciesId === state.roster[0].speciesId));
+  await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "sceptile" }), /starter from this run/);
+  state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "blastoise" });
+  assert.equal(state.roster[0].speciesId, "blastoise");
   assert.equal(state.roster[0].metLocation, "Starter");
   await store.revealEncounter("player", 1, date);
   const twoRevealed = await store.revealEncounter("player", 2, date);

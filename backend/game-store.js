@@ -718,7 +718,7 @@ export class GameStore {
         pokemon: visiblePokemon,
         ...(encounter.revealed && !encounter.claimed && encounter.kind === "classic-starter"
           ? { starterGroups: [classicStarterGroup(run)].map(({ id, label, region, species }) => ({
-              id, label, region, pokemon: species.map((speciesId) => ({ ...classicEncounterBuild(speciesId), chance: 100 / 3 })),
+              id, label, region, pokemon: species.map(classicEncounterBuild),
             })) } : {}),
         ...(encounter.revealed && !encounter.claimed && encounter.locationIds
           ? { locations: availableClassicLocations(encounter, seen) } : {}),
@@ -825,7 +825,7 @@ export class GameStore {
     });
   }
 
-  async claimClassicEncounter(userId, slot, { date: expectedDate, locationId, methodId, starterGroupId, farewellPokemonId }) {
+  async claimClassicEncounter(userId, slot, { date: expectedDate, locationId, methodId, starterGroupId, starterSpeciesId, farewellPokemonId }) {
     return this.mutate(userId, (run, date) => {
       if (expectedDate !== date) gameError("The encounter day changed. Reload to see today's encounters.", 409);
       const encounter = run.daily.encounters[slot];
@@ -839,7 +839,8 @@ export class GameStore {
       if (encounter.kind === "classic-starter") {
         const group = classicStarterGroup(run);
         if (group.id !== starterGroupId) gameError("Choose this run's starter generation.");
-        selected = randomChoice(group.species);
+        if (starterSpeciesId !== undefined && !group.species.includes(starterSpeciesId)) gameError("Choose a starter from this run's generation.");
+        selected = starterSpeciesId ?? randomChoice(group.species);
       } else {
         const offered = availableClassicLocations(encounter, classicSeen(run));
         const method = offered.find(({ id }) => id === locationId)?.methods.find(({ id }) => id === methodId);

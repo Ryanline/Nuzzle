@@ -1028,9 +1028,8 @@ button.encounter-card:active .encounter-mark img { transform: translateY(1px) sc
 .info-tooltip .showdown-move-sprite { height: 14px; }
 .info-tooltip .tip-moves { margin: 1px 0 0; padding-inline-start: 14px; }
 .info-tooltip .tip-matchup { display: grid; gap: 3px; }
-.info-tooltip .tip-matchup > span { display: flex; flex-wrap: wrap; gap: 3px; }
-.tip-type-effect { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
-.tip-type-effect small { font-size: 10px; }
+.tip-weakness { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 4px; }
+.tip-weakness > span { display: flex; flex-wrap: wrap; gap: 3px; }
 .type-chip { padding: 1px 4px; border-radius: 2px; background: #666; color: #fff; font-size: 9px; font-weight: 700; text-transform: uppercase; }
 .type-chip.fire { background: #d45d37; }.type-chip.water { background: #447bc3; }.type-chip.grass { background: #55a447; }.type-chip.electric { background: #c7a323; }.type-chip.ghost { background: #68558b; }.type-chip.poison { background: #9953a2; }.type-chip.normal { background: #8b8b7a; }.type-chip.flying { background: #738fc8; }.type-chip.rock { background: #9f8739; }.type-chip.ground { background: #a47243; }.type-chip.psychic { background: #cf5079; }.type-chip.ice { background: #4fa8b1; }.type-chip.bug { background: #84921f; }.type-chip.fighting { background: #a63d32; }.type-chip.dark { background: #51433f; }.type-chip.dragon { background: #6250b8; }.type-chip.steel { background: #737d88; }.type-chip.fairy { background: #c866a1; }
 .hold-active { filter: brightness(.92); }
@@ -1606,19 +1605,25 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .encounter-preview-meta select { max-width: 65%; padding: 0; border: 0; background: var(--page); color: var(--ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .encounter-odds { display: grid; flex: 1 1 auto; min-height: calc(var(--encounter-rows) * var(--odds-row-height) + 7px); align-content: start; margin: 0 0 8px; padding: 0; list-style: none; }
 .encounter-odds li + li { border-top: 1px solid var(--line); }
-.encounter-odds button { display: grid; width: 100%; grid-template-columns: 68px 34px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: var(--odds-row-height); padding: 1px 3px; border: 0; background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-.encounter-odds button:hover, .encounter-odds button:focus-visible { background: var(--surface); }
+.encounter-odds-entry { display: grid; width: 100%; grid-template-columns: 68px 34px minmax(0, 1fr) auto; align-items: center; gap: 6px; min-height: var(--odds-row-height); padding: 1px 3px; border: 0; background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.encounter-odds-entry:hover, .encounter-odds-entry:focus-visible { background: var(--surface); }
 .encounter-odds .sprite { width: 34px; height: min(32px, calc(var(--odds-row-height) - 2px)); }
 .encounter-odds-types { display: grid; grid-template-columns: repeat(2, 32px); align-items: center; gap: 4px; }
 .encounter-odds-types .showdown-move-sprite { height: 14px; }
 .encounter-preview-back { margin-top: 6px; }
 .encounter-preview .home-actions > .gloss-button { min-height: 36px; padding-block: 3px; font-size: 16px; }
+.starter-preview.nuzzle-board-picker { --odds-row-height: 44px; height: fit-content; }
+.starter-preview .nuzzle-board-picker-panel { height: auto; }
+.starter-preview .encounter-odds { min-height: 0; }
+.starter-preview .encounter-odds li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+.starter-preview .encounter-odds-entry { grid-template-columns: 68px 34px minmax(0, 1fr); }
+.starter-choose.gloss-button { min-height: 30px; padding: 2px 9px 3px; border-radius: 5px; font-size: 13px; }
 @media (max-height: 530px) {
   .encounter-preview.nuzzle-board-picker { --odds-row-height: clamp(20px, calc((100dvh - 181px) / var(--encounter-rows)), 38px); height: calc(var(--encounter-rows) * var(--odds-row-height) + 157px); }
   .encounter-preview .nuzzle-board-picker-panel { padding: 8px; }
   .encounter-preview .nuzzle-picker-close { height: 30px; }
   .encounter-preview .home-actions > .gloss-button { min-height: 29px; }
-  .encounter-preview .encounter-odds button { padding-block: 0; }
+  .encounter-preview .encounter-odds-entry { padding-block: 0; }
 }
 .classic-box-empty { grid-column: 1 / -1; padding: 8px; }
 .classic-sheet-backdrop { align-items: safe center; overflow-y: auto; overscroll-behavior: contain; }
