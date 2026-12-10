@@ -2337,9 +2337,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function pokemonMetLabel({ metLocation, metRegion, metChance, metBaseChance }) {
-    const recorded = Number.isFinite(metChance);
-    const chance = recorded ? metChance : metBaseChance;
-    const odds = Number.isFinite(chance) ? `${Number(chance.toFixed(2))}% ${recorded ? "odds" : "base odds"}` : "";
+    const chance = Number.isFinite(metChance) ? metChance : metBaseChance;
+    const odds = Number.isFinite(chance) ? `${Number(chance.toFixed(2))}% odds` : "";
     const details = [metRegion, odds].filter(Boolean);
     return `${metLocation || "Unknown"}${details.length ? ` (${details.join(", ")})` : ""}`;
   }
