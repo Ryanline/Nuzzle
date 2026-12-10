@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
+import { boostsEvasion } from "./move-rules.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
@@ -94,7 +95,8 @@ const boardWeakTargets = new Map(boardTargetTypes.map((type) => [type, boardTarg
   Dex.getImmunity(type, target) && Dex.getEffectiveness(type, target) > 0)]));
 
 function directMoveIds(speciesId) {
-  return [...new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset)))];
+  return [...new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset)))]
+    .filter((id) => !boostsEvasion(Dex.moves.get(id)));
 }
 
 function effectivePower(move) {

@@ -8,6 +8,8 @@ import { pokemonSetView } from "./pokemon-set-view.js";
 import { datesAfter, gameDate, gameNumber, nextGameDate, nextRolloverAt } from "./game-clock.js";
 import { avatarSpriteIds, trainerSpriteIds } from "./trainer-sprite-ids.js";
 import { isClassicSpecies } from "./classic-rules.js";
+import { boostsEvasion } from "./move-rules.js";
+import { generateEncounterMoves } from "./movesets.js";
 
 const require = createRequire(import.meta.url);
 const { Dex, Teams, toID } = require("pokemon-showdown");
@@ -41,7 +43,11 @@ function validateTeam(teamText) {
     const species = Dex.species.get(set.species || set.name);
     if (!species.exists) trainerError(`Unknown Pokémon: ${set.species || set.name || "unnamed set"}.`);
     if (!Array.isArray(set.moves) || set.moves.length < 1 || set.moves.length > 4) trainerError(`${species.name} needs between one and four moves.`);
-    for (const moveName of set.moves) if (!Dex.moves.get(moveName).exists) trainerError(`${species.name} has an unknown move: ${moveName}.`);
+    for (const moveName of set.moves) {
+      const move = Dex.moves.get(moveName);
+      if (!move.exists) trainerError(`${species.name} has an unknown move: ${moveName}.`);
+      if (boostsEvasion(move)) trainerError(`${move.name} is unavailable because it can raise evasion.`);
+    }
     if (set.ability && !Dex.abilities.get(set.ability).exists) trainerError(`${species.name} has an unknown ability: ${set.ability}.`);
     if (set.item && !Dex.items.get(set.item).exists) trainerError(`${species.name} has an unknown item: ${set.item}.`);
     if (set.nature && !Dex.natures.get(set.nature).exists) trainerError(`${species.name} has an unknown nature: ${set.nature}.`);
@@ -110,6 +116,23 @@ export class TrainerStore {
         queue: Array.isArray(stored.queue) ? stored.queue : [],
         daily: stored.daily && typeof stored.daily === "object" ? stored.daily : {},
       };
+      let changed = false;
+      const today = this.data.daily[gameDate(this.now(), this.timeZone)]?.trainer;
+      for (const trainer of today ? [...this.data.queue, today] : this.data.queue) {
+        let edited = false;
+        for (const set of trainer.team) {
+          const moves = set.moves.filter((name) => !boostsEvasion(Dex.moves.get(name)));
+          if (moves.length === set.moves.length) continue;
+          const defaults = Dex.species.get(set.species).num < 0 ? ["Tackle"] : generateEncounterMoves(set.species);
+          set.moves = [...new Set([...moves, ...defaults])].slice(0, set.moves.length);
+          edited = true;
+        }
+        if (edited) {
+          trainer.teamText = Teams.export(trainer.team);
+          changed = true;
+        }
+      }
+      if (changed) await this.save();
     } catch (error) {
       if (error.code !== "ENOENT") throw error;
       await this.save();

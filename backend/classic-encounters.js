@@ -194,7 +194,15 @@ for (const { id: slug, name, region, game, image, methods } of expandedLocations
     locationById.set(id, { id, name, region, game, image: importedMapImage(image), methods: additions });
   }
 }
-const locations = [...locationById.values()];
+const legendaryEncounterExceptions = new Set(["articuno", "zapdos", "moltres", "celebi", "mesprit", "azelf", "uxie", "shaymin", "phione"]);
+const locations = [...locationById.values()].filter((location) => {
+  location.methods = location.methods.filter((method) => {
+    method.spawns = method.spawns.filter(({ speciesId }) => legendaryEncounterExceptions.has(speciesId)
+      || !Dex.species.get(speciesId).tags?.some((tag) => tag.includes("Legendary") || tag === "Mythical"));
+    return method.spawns.length > 0;
+  });
+  return location.methods.length > 0;
+});
 const regionsByLocationName = new Map();
 for (const { name, region } of locations) {
   const regions = regionsByLocationName.get(name) ?? new Set();
@@ -240,7 +248,7 @@ export function classicLocationChoices({ shuffle = true } = {}) {
 }
 
 export function hasAvailableLocation(location, seen) {
-  return location.methods.some(({ spawns }) => spawns.some(({ speciesId }) => !seen.has(speciesId)));
+  return Boolean(location?.methods.some(({ spawns }) => spawns.some(({ speciesId }) => !seen.has(speciesId))));
 }
 
 export function availableLocationMethods(location, seen) {

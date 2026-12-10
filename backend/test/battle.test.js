@@ -3,7 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { acquisitionFromProtocol, BattleController, BattleService, eventEntry, faintedPlayerIds, leaderboardStanding, playerTeamIds, recoveryMoveChoice, shuffledTeamOrder, trainerReplacementChoice } from "../battle-service.js";
+import { accuracySwitchChance, acquisitionFromProtocol, BattleController, BattleService, eventEntry, faintedPlayerIds, leaderboardStanding, playerTeamIds, recoveryMoveChoice, shuffledTeamOrder, trainerReplacementChoice } from "../battle-service.js";
 import { BattleStore } from "../battle-store.js";
 import { buildBrockTeam, buildPlayerTeam, PLAYER_IDS } from "../teams.js";
 
@@ -462,6 +462,38 @@ test("trainer AI prefers materially higher ordinary damage", async () => {
     opponentTeam: [{ name: "Snorlax", species: "Snorlax", level: 100, moves: ["Tackle", "Body Slam"] }],
   });
   assert.equal(service.get(state.id).record.choices.p2[0], "move 2");
+});
+
+test("lowered-accuracy misses escalate switching and the AI prefers an available sure hit", async () => {
+  assert.deepEqual([0, 1, 2, 3].map(accuracySwitchChance), [0, 50, 100, 100]);
+  const { service } = await serviceFixture();
+  const state = await service.create({
+    partyIds: ["blissey"],
+    leadId: "blissey",
+    playerTeam: [{ name: "Blissey", species: "Blissey", level: 100, moves: ["Mud-Slap"] }],
+    opponentTeam: [{ name: "Mew", species: "Mew", level: 100, moves: ["Body Slam", "Shock Wave"] }],
+  });
+  const battle = service.get(state.id);
+  const source = battle.stream.battle.p2.active[0];
+  const request = { active: [{ moves: [{ id: "bodyslam" }, { id: "shockwave" }] }], side: { pokemon: [{ active: true }] } };
+  battle.trackBattleResult("|move|p2a: Mew|Body Slam|p1a: Blissey");
+  battle.trackBattleResult("|-miss|p2a: Mew|p1a: Blissey");
+  assert.equal(battle.accuracyMisses, 0);
+  source.boosts.accuracy = -1;
+  for (let misses = 1; misses <= 2; misses++) {
+    battle.trackBattleResult("|move|p2a: Mew|Body Slam|p1a: Blissey");
+    battle.trackBattleResult("|-miss|p2a: Mew|p1a: Blissey");
+    assert.equal(battle.accuracyMisses, misses);
+  }
+  request.side.pokemon.push({ active: false, condition: "100/100" });
+  battle.bestSwitchSlot = () => 2;
+  assert.equal(battle.chooseBrockAction(request), "move 2");
+  request.active[0].moves[1].disabled = true;
+  assert.equal(battle.chooseBrockAction(request), "switch 2");
+  request.active[0].trapped = true;
+  assert.equal(battle.chooseBrockAction(request), "move 1");
+  battle.trackBattleResult("|switch|p2a: Mew|Mew|100/100");
+  assert.equal(battle.accuracyMisses, 0);
 });
 
 test("trainer AI uses effective Fake Out on entry but not on the next turn", async () => {

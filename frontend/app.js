@@ -42,6 +42,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (!event.target.closest("[data-trainer-pokemon], [data-battler-tip], [data-leaderboard-mon], [data-result-mon], [data-reference-mon]")) hideTooltip();
   }, true);
   const savedTheme = localStorage.getItem("nuzzleTheme");
+  const battleConfirmations = Object.fromEntries(["move", "switch"].map((type) =>
+    [type, localStorage.getItem(`nuzzle-confirm-${type}`) !== "off"]));
   const showdownEffectPreloads = Object.values(window.BattleEffects || {}).flatMap((effect) => {
     if (!effect.url) return [];
     const image = new Image();
@@ -126,7 +128,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   let battleError = "";
   let battleLogExpanded = false;
   let battleReferenceOpen = false;
-  let battleMoveSelection = null;
+  let battleSelection = null;
   let battleLogFollow = true;
   let battleLogScrollTop = 0;
   let battleLogHasNew = false;
@@ -659,7 +661,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function acceptBattleState(nextState) {
     const previousState = battleState;
-    if (previousState?.id !== nextState.id || previousState.rqid !== nextState.rqid || nextState.ended) battleMoveSelection = null;
+    if (previousState?.id !== nextState.id || previousState.rqid !== nextState.rqid || nextState.ended) battleSelection = null;
     if (nextState.ended) battleReferenceOpen = false;
     if (battleState?.id && battleState.id !== nextState?.id) {
       battleLogInitialized = false;
@@ -832,9 +834,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function authCard() {
+    const streak = todayState.classic && Number.isInteger(gameState?.streak) ? `<span class="profile-streak">${gameState.streak}-day streak</span>` : "";
     if (currentUser && avatarPickerOpen) return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card avatar-picker-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close account" data-close-auth>×</button><div class="avatar-picker-head"><h2 id="account-title">Choose an avatar</h2><button type="button" data-cancel-avatar>Cancel</button></div><label class="avatar-search"><span>Find a trainer</span><input type="search" value="${escapeHtml(avatarQuery)}" placeholder="Type to narrow the list" autocomplete="off" data-avatar-search></label>${avatarError ? `<p class="auth-error" role="alert">${escapeHtml(avatarError)}</p>` : ""}<div class="avatar-grid" data-avatar-grid>${avatarLoading ? '<p class="avatar-empty">Loading avatars…</p>' : avatarChoices()}</div></section></div>`;
-    if (currentUser?.isGuest && authMode === "guest") return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card guest-account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close guest account" data-close-auth>×</button><h2 id="account-title">${escapeHtml(currentUser.username)}</h2><p>Log in or create an account to keep your identity, avatar, and win streak across days.</p><div class="guest-account-actions"><button class="auth-primary" type="button" data-guest-login>Log in</button><button class="auth-primary" type="button" data-guest-register>Create account</button></div></section></div>`;
-    if (currentUser && !currentUser.isGuest) return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close account" data-close-auth>×</button><h2 id="account-title">Account</h2><div class="account-profile"><span class="account-avatar">${avatarContent(currentUser)}</span><strong class="account-name">${escapeHtml(currentUser.username)}</strong><button class="profile-link" type="button" data-edit-avatar>Choose avatar</button></div>${avatarError ? `<p class="auth-error" role="alert">${escapeHtml(avatarError)}</p>` : ""}<button class="auth-primary logout-button" type="button" data-logout ${authLoading ? "disabled" : ""}>${authLoading ? "Logging out…" : "Log out"}</button></section></div>`;
+    if (currentUser?.isGuest && authMode === "guest") return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card guest-account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close guest account" data-close-auth>×</button><h2 id="account-title">${escapeHtml(currentUser.username)}</h2>${streak}<p>Log in or create an account to keep your identity, avatar, and win streak across days.</p><div class="guest-account-actions"><button class="auth-primary" type="button" data-guest-login>Log in</button><button class="auth-primary" type="button" data-guest-register>Create account</button></div></section></div>`;
+    if (currentUser && !currentUser.isGuest) return `<div class="auth-backdrop" data-close-auth><section class="auth-card account-card" role="dialog" aria-modal="true" aria-labelledby="account-title"><button class="auth-close" type="button" aria-label="Close account" data-close-auth>×</button><h2 id="account-title">Account</h2><div class="account-profile"><span class="account-avatar">${avatarContent(currentUser)}</span><strong class="account-name">${escapeHtml(currentUser.username)}</strong>${streak}<button class="profile-link" type="button" data-edit-avatar>Choose avatar</button></div>${avatarError ? `<p class="auth-error" role="alert">${escapeHtml(avatarError)}</p>` : ""}<button class="auth-primary logout-button" type="button" data-logout ${authLoading ? "disabled" : ""}>${authLoading ? "Logging out…" : "Log out"}</button></section></div>`;
     const registering = authMode === "register";
     return `<div class="auth-backdrop" data-close-auth><section class="auth-card" role="dialog" aria-modal="true" aria-labelledby="auth-title"><button class="auth-close" type="button" aria-label="Close login" data-close-auth>×</button><h2 id="auth-title">${registering ? "Create account" : "Log in"}</h2><form data-auth-form><label for="auth-username">Username</label><input id="auth-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" required><label for="auth-password">Password</label><input id="auth-password" name="password" type="password" autocomplete="${registering ? "new-password" : "current-password"}" minlength="7" maxlength="128" required>${registering ? '<label for="auth-password-confirmation">Confirm password</label><input id="auth-password-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" minlength="7" maxlength="128" required><small class="password-help">Use at least 7 characters.</small>' : ""}${authError ? `<p class="auth-error" role="alert">${escapeHtml(authError)}</p>` : ""}<button class="auth-primary" type="submit" ${authLoading ? "disabled" : ""}>${authLoading ? "Please wait…" : registering ? "Register" : "Log in"}</button></form><button class="auth-mode-link" type="button" data-auth-mode="${registering ? "login" : "register"}">${registering ? "Already have an account? Log in" : "Don't have an account? Register"}</button></section></div>`;
   }
@@ -1368,6 +1371,19 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     return battleDialog("Reference", `${rows}<div id="battle-reference-tip" class="info-tooltip" role="tooltip" hidden></div>`, "battle-reference-dialog");
   }
 
+  function battleConfirmation(state) {
+    if (!battleSelection || battleSelection.rqid !== state.rqid) return "";
+    const { type, slot } = battleSelection;
+    if (type === "move") {
+      const move = state.moves.find((move) => move.slot === slot && !move.disabled);
+      if (!move) return "";
+      return battleDialog("Move details", `<div class="showdown-move-row battle-move-preview">${showdownMoveRow({ ...move, accuracy: move.accuracy ?? true })}</div><div class="home-actions"><button class="gloss-button green" type="button" data-confirm-battle-action>Use move</button></div>`, "battle-move-dialog");
+    }
+    const pokemon = state.player.team.find((mon) => mon.slot === slot && mon.canSwitch);
+    if (!pokemon) return "";
+    return battleDialog("Switch Pokémon", `<div class="switch-preview"><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""><div>${monTip(pokemon)}</div></div><div class="home-actions"><button class="gloss-button green" type="button" data-confirm-battle-action>Confirm switch</button></div>`, "battle-switch-dialog");
+  }
+
   function battle() {
     if (!battleState) return `<section class="screen battle-screen">${header()}<div class="battle-unavailable"><h2>Battle unavailable</h2><p>${escapeHtml(battleError || "Start a battle from the lead-selection screen.")}</p>${todayState.classic ? "" : '<button class="gloss-button purple" data-route="lead">Back</button>'}</div>${todayState.classic ? backButton() : ""}</section>`;
     const visualState = battleAnimating ? pendingBattleAnimation?.visualState : null;
@@ -1389,7 +1405,6 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     }).join("");
     battleLogInitialized = true;
     const classic = todayState.classic;
-    const selection = classic && battleMoveSelection?.rqid === battleState.rqid && battleState.moves.find(({ slot, disabled }) => slot === battleMoveSelection.slot && !disabled);
     const movesHtml = battleState.moves.map((move) => `<button class="move-button type-${move.type.toLowerCase()}" type="button" data-battle-move="${move.slot}" ${classic ? 'aria-haspopup="dialog"' : `data-battle-move-tip="${move.slot}"`} ${move.disabled || battleLoading || battleAnimating || battleState.ended ? "disabled" : ""}><strong>${escapeHtml(move.name)}</strong><span>${escapeHtml(move.type)}</span><small>${move.pp}/${move.maxPp}</small></button>`).join("");
     const switchesHtml = battleState.player.team.map((pokemon) => `<button class="switch-choice ${pokemon.active ? "selected" : ""} ${pokemon.fainted ? "fainted" : ""}" type="button" data-battle-switch="${pokemon.slot}" ${!pokemon.canSwitch || battleLoading || battleAnimating || battleState.ended ? "disabled" : ""}><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""/><span>${escapeHtml(pokemon.name)}</span><small>${pokemon.fainted ? "fainted" : `${pokemon.percent}%`}</small><i class="switch-hp ${healthTone(pokemon.percent)}" aria-hidden="true"><b style="width:${pokemon.fainted ? 0 : pokemon.percent}%"></b></i></button>`).join("");
     const prompt = battleState.ended
@@ -1403,7 +1418,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const logBody = (track) => `<div class="battle-log-body" ${track ? "data-battle-log" : ""} role="log" aria-label="Battle events" tabindex="0">${log}</div>`;
     const overlay = classic && (battleLogExpanded ? battleDialog("Battle log", logBody(true), "battle-log-dialog")
       : battleReferenceOpen && !battleState.ended ? battleReference(battleState)
-      : selection && !battleState.ended ? battleDialog("Move details", `<div class="showdown-move-row battle-move-preview">${showdownMoveRow({ ...selection, accuracy: selection.accuracy ?? true })}</div><div class="home-actions"><button class="gloss-button green" type="button" data-use-battle-move>Use move</button></div>`, "battle-move-dialog") : "");
+      : !battleState.ended ? battleConfirmation(battleState) : "");
     return `<section class="screen battle-screen">${header()}<div class="arena battle-arena${battleAnimating ? " is-animating" : ""}" aria-label="Grassy battlefield"${lastShowdownAnimation ? ` data-showdown-animation="${escapeHtml(lastShowdownAnimation)}"` : ""}${lastShowdownEngine ? ` data-showdown-engine="${escapeHtml(lastShowdownEngine)}"` : ""}${lastShowdownHandoffError ? ` data-showdown-handoff-error="${escapeHtml(lastShowdownHandoffError)}"` : ""}>
       ${battleFieldEffects(effects)}
       <div class="battle-fx-layer" aria-hidden="true"></div>
@@ -1980,7 +1995,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const adminActions = currentUser?.isAdmin
       ? `<section class="more-developer" aria-labelledby="developer-actions-title"><h3 id="developer-actions-title">Developer</h3><div class="more-actions"><button class="gloss-button gold" type="button" data-route="config">Scheduler</button><button class="gloss-button slate" type="button" data-reset-daily-battle ${battleResetBusy || wipeMeBusy || !gameState?.dailyBattleAttempted ? "disabled" : ""}>${battleResetBusy ? "Resetting…" : "Battle reset"}</button>${todayState.board ? "" : `<button class="gloss-button crystal" type="button" data-wipe-me ${wipeMeBusy || battleResetBusy ? "disabled" : ""}>${wipeMeBusy ? "Resetting…" : "Reset day"}</button>`}</div><small class="more-status" role="status" aria-live="polite">${escapeHtml(wipeMeMessage || battleResetMessage)}</small></section>`
       : "";
-    return `<section class="screen">${header()}<div class="simple-stage more-stage${currentUser?.isAdmin ? " has-developer-actions" : ""}"><div class="more-content"><h2>More</h2><div class="more-actions"><button class="gloss-button red" type="button" data-open-more-card="how-to-play">How to play</button>${todayState.board ? "" : '<button class="gloss-button yellow" type="button" data-open-more-card="nuzlocke">What a Nuzlocke is</button>'}<button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button><button class="gloss-button blue" type="button" data-open-more-card="affiliation">Affiliation</button><button class="gloss-button discord" type="button" data-open-more-card="discord">Discord</button></div>${adminActions}</div>${backButton()}</div>${moreCard()}</section>`;
+    return `<section class="screen">${header()}<div class="simple-stage more-stage${currentUser?.isAdmin ? " has-developer-actions" : ""}"><div class="more-content"><h2>More</h2><div class="more-actions"><button class="gloss-button red" type="button" data-open-more-card="how-to-play">How to play</button>${todayState.board ? "" : '<button class="gloss-button yellow" type="button" data-open-more-card="nuzlocke">What a Nuzlocke is</button>'}<button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button><button class="gloss-button blue" type="button" data-open-more-card="affiliation">Affiliation</button><button class="gloss-button discord" type="button" data-open-more-card="discord">Discord</button>${todayState.classic ? '<button class="gloss-button slate" type="button" data-open-more-card="settings">Settings</button>' : ""}</div>${adminActions}</div>${backButton()}</div>${moreCard()}</section>`;
   }
 
   function moreCard() {
@@ -2008,6 +2023,12 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       discord: {
         title: "Discord",
         content: `<p><strong>Join the <a href="https://discord.gg/nwWpFZHv7c" target="_blank" rel="noopener noreferrer">discord</a>!</strong></p><p>Share your runs, report bugs, follow game updates, and hang out with the Nuzzle community.</p>`,
+      },
+      settings: {
+        title: "Settings",
+        content: `<section class="battle-settings" aria-labelledby="battle-settings-title"><h3 id="battle-settings-title">Battle</h3>
+        ${[["move", "Move Confirmations"], ["switch", "Switch Confirmations"]].map(([type, label]) =>
+          `<label class="battle-setting"><span>${label}</span><input type="checkbox" role="switch" data-confirmation-setting="${type}" ${battleConfirmations[type] ? "checked" : ""}><span class="battle-setting-track" aria-hidden="true"></span></label>`).join("")}</section>`,
       },
     };
     if (todayState.board) {
@@ -3910,7 +3931,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (nextRoute !== "battle") {
         battleLogExpanded = false;
         battleReferenceOpen = false;
-        battleMoveSelection = null;
+        battleSelection = null;
       }
       if (nextRoute === "config" && !currentUser?.isAdmin) nextRoute = "settings";
       if (route === "encounters" && nextRoute !== "encounters") {
@@ -3960,6 +3981,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       render();
       requestAnimationFrame(() => document.querySelector(".more-card .auth-close")?.focus({ preventScroll: true }));
     }));
+    document.querySelectorAll("[data-confirmation-setting]").forEach((input) => input.addEventListener("change", () => {
+      const type = input.dataset.confirmationSetting;
+      battleConfirmations[type] = input.checked;
+      localStorage.setItem(`nuzzle-confirm-${type}`, input.checked ? "on" : "off");
+    }));
     document.querySelectorAll("[data-close-more-card]").forEach((element) => element.addEventListener("click", (event) => {
       if (element.classList.contains("more-card-backdrop") && event.target !== element) return;
       const trigger = moreCardOpen;
@@ -3989,38 +4015,40 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       document.querySelector("[data-start-battle]")?.removeAttribute("disabled");
     }));
     document.querySelector("[data-start-battle]")?.addEventListener("click", startBattle);
-    document.querySelectorAll("[data-battle-switch]").forEach((button) => button.addEventListener("click", () => submitBattleChoice({ type: "switch", slot: Number(button.dataset.battleSwitch) })));
-    document.querySelectorAll("[data-battle-move]").forEach((button) => button.addEventListener("click", () => {
-      const slot = Number(button.dataset.battleMove);
-      if (!todayState.classic) {
-        void submitBattleChoice({ type: "move", slot });
-        return;
-      }
-      battleMoveSelection = { slot, rqid: battleState.rqid };
-      render();
-    }));
+    for (const type of ["move", "switch"]) {
+      document.querySelectorAll(`[data-battle-${type}]`).forEach((button) => button.addEventListener("click", () => {
+        if (battleLoading || battleAnimating || battleState.ended) return;
+        const action = { type, slot: Number(button.getAttribute(`data-battle-${type}`)) };
+        if (!todayState.classic || !battleConfirmations[type]) {
+          void submitBattleChoice(action);
+          return;
+        }
+        battleSelection = { ...action, rqid: battleState.rqid };
+        render();
+      }));
+    }
     document.querySelector("[data-open-reference]")?.addEventListener("click", () => {
       battleReferenceOpen = true;
       render();
     });
     const battlePopup = document.querySelector("[data-battle-dialog]");
     if (battlePopup) {
-      const moveSlot = battleMoveSelection?.slot;
-      const trigger = battleLogExpanded ? "[data-toggle-battle-log]" : battleReferenceOpen ? "[data-open-reference]" : `[data-battle-move="${moveSlot}"]`;
+      const trigger = battleLogExpanded ? "[data-toggle-battle-log]" : battleReferenceOpen ? "[data-open-reference]" : `[data-battle-${battleSelection.type}="${battleSelection.slot}"]`;
       battlePopup.querySelector("[data-close-battle-dialog]").addEventListener("click", () => battlePopup.close());
       battlePopup.addEventListener("click", (event) => { if (event.target === battlePopup) battlePopup.close(); });
       battlePopup.addEventListener("close", () => {
         if (!battlePopup.isConnected) return;
         battleLogExpanded = false;
         battleReferenceOpen = false;
-        battleMoveSelection = null;
+        battleSelection = null;
         render();
         document.querySelector(trigger)?.focus({ preventScroll: true });
       });
-      battlePopup.querySelector("[data-use-battle-move]")?.addEventListener("click", () => {
-        if (battleMoveSelection?.rqid !== battleState.rqid) return;
-        battleMoveSelection = null;
-        void submitBattleChoice({ type: "move", slot: moveSlot });
+      battlePopup.querySelector("[data-confirm-battle-action]")?.addEventListener("click", () => {
+        if (battleSelection?.rqid !== battleState.rqid) return;
+        const { type, slot } = battleSelection;
+        battleSelection = null;
+        void submitBattleChoice({ type, slot });
       });
       const referenceTip = battlePopup.querySelector("#battle-reference-tip");
       battlePopup.addEventListener("pointerdown", (event) => {
@@ -4383,7 +4411,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     document.querySelectorAll("[data-mon-tip]").forEach((element) => addInfoInteractions(element, () => monTip(mons[element.dataset.monTip]), todayState.classic));
     document.querySelectorAll("[data-trainer-pokemon]").forEach((element) => addInfoInteractions(element, () => monTip(todayState.trainer.pokemon[Number(element.dataset.trainerPokemon)]), true));
     document.querySelectorAll("[data-battler-tip]").forEach((element) => bindBattlerTip(element, element.dataset.battlerTip));
-    document.querySelectorAll("[data-battle-switch]").forEach((element) => addInfoInteractions(element, () => monTip(battleState?.player.team.find((mon) => mon.slot === Number(element.dataset.battleSwitch)))));
+    if (!todayState.classic) document.querySelectorAll("[data-battle-switch]").forEach((element) => addInfoInteractions(element, () => monTip(battleState?.player.team.find((mon) => mon.slot === Number(element.dataset.battleSwitch)))));
     document.querySelectorAll("[data-move-tip]").forEach((element) => addInfoInteractions(element, () => moveTip(element.dataset.moveTip)));
     document.querySelectorAll("[data-battle-move-tip]").forEach((element) => addInfoInteractions(element, () => battleMoveTip(element.dataset.battleMoveTip)));
     document.onkeydown = (event) => {

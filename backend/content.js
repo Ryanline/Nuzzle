@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { boostsEvasion } from "./move-rules.js";
 
 const require = createRequire(import.meta.url);
 const { Dex, toID } = require("pokemon-showdown");
@@ -425,7 +426,7 @@ function tmPrice(move) {
 }
 
 function excludedTm(move) {
-  if (excludedTmMoves.has(move.id)) return true;
+  if (excludedTmMoves.has(move.id) || boostsEvasion(move)) return true;
   if (move.category !== "Status") return false;
   return [move.boosts, move.self?.boosts].some((boosts) => Object.values(boosts || {}).some((amount) => amount > 0));
 }

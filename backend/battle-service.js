@@ -146,6 +146,10 @@ export function recoveryMoveChoice(candidates, source, randomInt = crypto.random
   return candidates[randomInt(candidates.length)];
 }
 
+export function accuracySwitchChance(misses) {
+  return Math.min(100, misses * 50);
+}
+
 export function shuffledTeamOrder(length, randomInt = crypto.randomInt) {
   const slots = Array.from({ length }, (_, index) => index + 1);
   for (let index = slots.length - 1; index > 0; index--) {
@@ -561,6 +565,7 @@ export class BattleController {
     this.health = new Map();
     this.activeProfiles = new Map();
     this.lastMove = null;
+    this.accuracyMisses = 0;
     this.pendingKnockouts = new Map();
     this.sideConditionSources = new Map();
     this.pokemonEffectSources = new Map();
@@ -671,6 +676,7 @@ export class BattleController {
       if ((this.stream.battle?.turn || 0) > 0) this.turnActionSeen = true;
       const profile = this.profileFor(subject, detail);
       this.activeProfiles.set(slotFrom(subject), profile);
+      if (sideFrom(subject) === "opponent") this.accuracyMisses = 0;
       return;
     }
     if (type === "move") {
@@ -680,6 +686,7 @@ export class BattleController {
         turn: this.logTurn,
         attacker: this.profileFor(subject),
         moveId: toID(detail),
+        loweredAccuracy: sideFrom(subject) === "opponent" && this.stream.battle?.p2?.active?.[0]?.boosts.accuracy < 0,
         target: annotations[0] ? this.profileFor(annotations[0]) : null,
         targetReference: annotations[0] || "",
         ordinaryMiss: false,
@@ -691,6 +698,7 @@ export class BattleController {
       return;
     }
     if (type === "-miss" && this.lastMove?.attacker?.side === "opponent") {
+      if (!this.lastMove.ordinaryMiss && this.lastMove.loweredAccuracy && sideFrom(subject) === "opponent") this.accuracyMisses++;
       this.lastMove.ordinaryMiss = true;
       return;
     }
@@ -944,6 +952,18 @@ export class BattleController {
       if (pursuit) return this.aiMoveChoice(pursuit, pokemonKey, source);
       return this.aiSwitchChoice(this.bestSwitchSlot(request, battle, target) || legalSwitches[0], pokemonKey);
     }
+
+    if (source.boosts.accuracy < 0) {
+      const sureHits = pool.filter(({ move, damage }) => damage?.max > 0 &&
+        (move.accuracy === true || move.alwaysHit || ["thunder", "hurricane"].includes(move.id) && battle.field.isWeather(["raindance", "primordialsea"])
+          || move.id === "blizzard" && battle.field.isWeather(["hail", "snow"])));
+      const sureHit = tiedMoveChoice(sureHits, source);
+      if (sureHit) return this.aiMoveChoice(sureHit, pokemonKey, source);
+      const chance = accuracySwitchChance(this.accuracyMisses);
+      if (chance && legalSwitches.length && crypto.randomInt(100) < chance) {
+        return this.aiSwitchChoice(this.bestSwitchSlot(request, battle, target), pokemonKey);
+      }
+    } else this.accuracyMisses = 0;
 
     // 2. Answer a faster possible KO with priority, including Sucker Punch.
     if (!faster && playerCanKo) {

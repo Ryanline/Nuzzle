@@ -16,6 +16,7 @@ import {
   starterPokemon,
 } from "./content.js";
 import { generateEncounterMoves } from "./movesets.js";
+import { boostsEvasion } from "./move-rules.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
 import { isClassicSpecies } from "./classic-rules.js";
 import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
@@ -232,8 +233,6 @@ function classicSeen(run) {
 }
 
 function availableClassicLocations(encounter, seen) {
-  // Keep the rolled location unless all its catches are already recorded.
-  // Older saves can store a shorter list, so try the remaining locations too.
   if (!encounter.locationId) return [];
   const location = classicLocation(encounter.locationId);
   const methods = availableLocationMethods(location, seen);
@@ -244,7 +243,7 @@ function reserveClassicLocation(run, encounter) {
   const seen = classicSeen(run);
   const visited = new Set(run.classicVisitedLocations);
   const catalog = classicLocationChoices({ shuffle: false });
-  const order = encounter.locationIds.length === catalog.length ? encounter.locationIds : classicLocationChoices();
+  const order = new Set([...encounter.locationIds, ...(encounter.locationIds.length === catalog.length ? [] : classicLocationChoices())]);
   for (const id of order) {
     if (visited.has(id)) continue;
     const location = classicLocation(id);
@@ -279,6 +278,14 @@ function classicMetLocation(encounter) {
   if (encounter.kind === "classic-starter") return { metLocation: "Starter" };
   const location = classicLocation(encounter.locationId);
   return location ? { metLocation: location.name, metRegion: location.region } : {};
+}
+
+function removeEvasionMoves(pokemon, classic) {
+  const moves = pokemon.moves.filter((move) => !boostsEvasion(Dex.moves.get(move)));
+  if (moves.length === pokemon.moves.length) return false;
+  const defaults = classic ? classicEncounterBuild(pokemon.speciesId).moves : defaultMoves(pokemon.speciesId);
+  pokemon.moves = [...new Set([...moves, ...defaults])].slice(0, pokemon.moves.length);
+  return true;
 }
 
 function pokemonEncounterOrigin({ metLocation, metRegion, metChance }) {
@@ -385,7 +392,8 @@ function formChangeItem(pokemon, speciesId) {
 
 function legalMoveIds(speciesId) {
   try {
-    return new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset)));
+    return new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset))
+      .filter((id) => !boostsEvasion(Dex.moves.get(id))));
   } catch {
     return new Set();
   }
@@ -544,9 +552,16 @@ export class GameStore {
     this.data.runs ||= {};
     this.data.sharedDailyEncounters ||= {};
     let changed = false;
+    for (const daily of Object.values(this.data.sharedDailyEncounters)) {
+      for (const { pokemon } of daily.encounters) {
+        for (const candidate of pokemon) changed = removeEvasionMoves(candidate, false) || changed;
+      }
+    }
     for (const run of Object.values(this.data.runs || {})) {
       changed = migrateDirectTraining(run) || changed;
       changed = migrateSimplifiedPlayerStats(run) || changed;
+      const builds = new Set([...run.roster, ...(run.daily?.encounters || []).flatMap(({ pokemon }) => pokemon)]);
+      for (const pokemon of builds) changed = removeEvasionMoves(pokemon, this.classic) || changed;
       if (this.classic) {
         const roster = new Map(run.roster.map((pokemon) => [pokemon.id, pokemon]));
         for (const encounter of run.daily?.encounters || []) {
@@ -663,7 +678,8 @@ export class GameStore {
         if (!run.classicWipedOn) {
           ensureClassicDaily(run, date, startingRosterSize);
           for (const encounter of run.daily.encounters) {
-            if (encounter.kind !== "classic-location" || !encounter.revealed || encounter.claimed || encounter.locationId) continue;
+            if (encounter.kind !== "classic-location" || !encounter.revealed || encounter.claimed) continue;
+            if (encounter.locationId && classicLocation(encounter.locationId)?.methods.length) continue;
             if (!reserveClassicLocation(run, encounter)) Object.assign(encounter, { claimed: true, skipped: true });
           }
         }
@@ -1236,7 +1252,7 @@ export function publicContent({ classic = false } = {}) {
     pokemon: [...pokemonCatalog.filter(({ id }) => isClassicSpecies(id)), ...classicRetiredFinals],
     abilities: abilityCatalog,
     items: nuzzleHeldItems(),
-    moves: Dex.moves.all().filter(({ exists, isMax, isZ }) => exists && !isMax && !isZ)
+    moves: Dex.moves.all().filter((move) => move.exists && !move.isMax && !move.isZ && !boostsEvasion(move))
       .map(({ id, name, type, category, basePower, accuracy, shortDesc, desc }) => ({
         id, name, type, category, power: basePower, accuracy, description: shortDesc || desc,
       })),

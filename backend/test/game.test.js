@@ -119,6 +119,13 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   assert.equal(state.teamIds.length, 5);
   assert.ok(store.data.runs.player.classicCaughtSpecies.includes(outgoing.speciesId));
   assert.deepEqual(await store.claimClassicEncounter("player", 0, { ...choice, farewellPokemonId: outgoing.id }), state);
+  const pending = store.data.runs.player.daily.encounters[1];
+  pending.revealed = true;
+  pending.locationId = "sinjoh-ruins";
+  const recovered = await store.get("player");
+  assert.equal(recovered.encounters[1].revealed, true);
+  assert.equal(recovered.encounters[1].locations.length, 1);
+  assert.notEqual(recovered.encounters[1].locations[0].id, "sinjoh-ruins");
 });
 
 test("a classic loss wipes the run and resets location history the next day", async () => {
@@ -189,7 +196,7 @@ test("Mt. Moon rolls reproduce the FireRed 1F encounter weights", () => {
 test("classic encounters cover the four regions and have local artwork", async () => {
   const locations = classicLocationChoices({ shuffle: false }).map(classicLocation);
   assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(locations, ({ region }) => region))
-    .map(([region, entries]) => [region, entries.length])), { Kanto: 82, Johto: 52, Hoenn: 63, Sinnoh: 64 });
+    .map(([region, entries]) => [region, entries.length])), { Kanto: 82, Johto: 50, Hoenn: 63, Sinnoh: 63 });
   assert.equal(classicLocation("route-1").game, "FireRed");
   assert.equal(classicLocation("route-48").game, "HeartGold");
   assert.equal(classicLocation("route-101").game, "Emerald");
@@ -197,6 +204,11 @@ test("classic encounters cover the four regions and have local artwork", async (
   assert.ok(classicLocation("johto-safari-zone").methods.some(({ label }) => label.startsWith("Plains")));
   assert.ok(classicLocation("hoenn-safari-zone").methods.some(({ label }) => label.startsWith("North")));
   assert.ok(locations.every(({ methods }) => new Set(methods.map(({ id }) => id)).size === methods.length));
+  assert.ok(classicLocation("sky-pillar").methods.length);
+  assert.ok(!classicLocation("sky-pillar").methods.some(({ label }) => label.startsWith("Apex")));
+  for (const id of ["embedded-tower", "sinjoh-ruins", "hall-of-origin"]) {
+    assert.ok(!locations.some((location) => location.id === id));
+  }
   const artwork = new Set(locations.flatMap(({ image, methods }) => [image, ...methods.map((method) => method.image).filter(Boolean)]));
   for (const image of artwork) {
     assert.match(image, /^\/assets\/encounter-maps\//);
@@ -229,10 +241,10 @@ async function fixture(now = new Date("2026-11-22T16:00:00Z")) {
 }
 
 test("the approvals snapshot resolves to canonical Pokémon, item, and complete TM catalogs", () => {
-  assert.deepEqual(contentSummary(), { pokemon: 522, starters: 30, heldItems: 140, trainingItems: 24, tms: 689 });
+  assert.deepEqual(contentSummary(), { pokemon: 522, starters: 30, heldItems: 140, trainingItems: 24, tms: 688 });
   assert.equal(pokemonCatalog.every((pokemon) => pokemonById.has(pokemon.id)), true);
-  assert.equal(itemCatalog.filter((item) => item.group === "TMs").length, 689);
-  assert.equal(publicContent().items.length, 839);
+  assert.equal(itemCatalog.filter((item) => item.group === "TMs").length, 688);
+  assert.equal(publicContent().items.length, 838);
   assert.equal(publicContent().items.some((item) => ["ev", "iv", "nature"].includes(item.effect)), false);
   assert.equal("natures" in publicContent(), false);
   assert.equal(publicContent().abilities, abilityCatalog);
