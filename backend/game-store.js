@@ -257,12 +257,12 @@ function reserveClassicLocation(run, encounter) {
   return false;
 }
 
-function catchClassicPokemon(run, encounter, speciesId) {
+function catchClassicPokemon(run, encounter, speciesId, metChance) {
   const pokemon = createPokemon(pokemonById.get(speciesId), {
     shinyDenominator: classicShinyDenominator,
     build: classicEncounterBuild(speciesId),
   });
-  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null, metLocation: classicMetLocation(encounter) });
+  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null, metLocation: classicMetLocation(encounter), metChance });
   Object.assign(encounter, { pokemon: [pokemon], selectedIndex: 0, claimed: true });
   run.roster.push(pokemon);
   run.classicCaughtSpecies.push(speciesId);
@@ -748,6 +748,15 @@ export class GameStore {
     return this.mutate(userId, (run) => this.publicState(run));
   }
 
+  classicEncounterOrigin(userId, pokemonId) {
+    const run = this.data.runs[userId];
+    const pokemon = run?.roster.find(({ id }) => id === pokemonId)
+      || run?.daily?.encounters.find(({ claimed, pokemon }) => claimed && pokemon.some(({ id }) => id === pokemonId))
+        ?.pokemon.find(({ id }) => id === pokemonId);
+    if (pokemon?.metLocation) return { metLocation: pokemon.metLocation, metChance: pokemon.metChance };
+    return null;
+  }
+
   identifyGuest(userId) {
     this.guestIds.add(userId);
   }
@@ -836,16 +845,19 @@ export class GameStore {
       if (full && !run.roster.some(({ id }) => id === farewellPokemonId)) gameError("Choose a Pokémon to say farewell to first.", 409);
       if (!full && farewellPokemonId != null) gameError("There is room in your roster now. Confirm the encounter again.", 409);
       let selected;
+      let metChance;
       if (encounter.kind === "classic-starter") {
         const group = classicStarterGroup(run);
         if (group.id !== starterGroupId) gameError("Choose this run's starter generation.");
         if (starterSpeciesId !== undefined && !group.species.includes(starterSpeciesId)) gameError("Choose a starter from this run's generation.");
         selected = starterSpeciesId ?? randomChoice(group.species);
+        if (starterSpeciesId === undefined) metChance = 100 / group.species.length;
       } else {
         const offered = availableClassicLocations(encounter, classicSeen(run));
         const method = offered.find(({ id }) => id === locationId)?.methods.find(({ id }) => id === methodId);
         if (!method) gameError("That encounter option is no longer available. Check the current odds.", 409);
         selected = rollClassicLocation(method);
+        metChance = method.spawns.find(({ speciesId }) => speciesId === selected).chance;
         encounter.locationId = locationId;
         encounter.methodLabel = method.label;
       }
@@ -853,7 +865,7 @@ export class GameStore {
         run.roster = run.roster.filter(({ id }) => id !== farewellPokemonId);
         run.teamIds = run.teamIds.filter((id) => id !== farewellPokemonId);
       }
-      catchClassicPokemon(run, encounter, selected);
+      catchClassicPokemon(run, encounter, selected, metChance);
       return this.publicState(run);
     });
   }
@@ -1201,6 +1213,7 @@ export class GameStore {
           nature: implicitPlayerNature,
           gender: pokemon.gender,
           shiny: pokemon.shiny,
+          ...(this.classic && pokemon.metLocation ? { nuzzleOrigin: { metLocation: pokemon.metLocation, metChance: pokemon.metChance } } : {}),
           level: pokemon.level,
           ivs: { ...implicitPlayerIvs },
           evs: { ...implicitPlayerEvs },

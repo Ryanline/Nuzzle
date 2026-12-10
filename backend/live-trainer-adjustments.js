@@ -48,13 +48,17 @@ IVs: 0 Atk
 - Signal Beam
 - Acid Spray`;
 
-export async function applyLiveTrainerAdjustments(trainers, { promoteLindsey = false } = {}) {
+export async function applyLiveTrainerAdjustments(trainers, { promoteQueued = false } = {}) {
   const today = await trainers.current();
-  if (promoteLindsey && today.date === "2026-12-09") {
+  const queuedTrainer = {
+    "2026-12-09": "Psychic Lindsey",
+    "2026-12-10": "PKMN Trainer Barry",
+  }[today.date];
+  if (promoteQueued && queuedTrainer) {
     try {
-      return await trainers.promoteQueuedTrainer(today.date, "Psychic Lindsey");
+      return await trainers.promoteQueuedTrainer(today.date, queuedTrainer);
     } catch (error) {
-      console.error("Could not promote Psychic Lindsey:", error.message);
+      console.error(`Could not promote ${queuedTrainer}:`, error.message);
       return false;
     }
   }

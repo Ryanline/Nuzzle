@@ -51,6 +51,7 @@ const game = new GameStore(path.join(dataDirectory, boardLive ? "classic-game.js
   usernameForUserId: (userId) => auth.identityById(userId)?.username || null,
 });
 const trainers = new TrainerStore(path.join(dataDirectory, "trainers.json"), { classic: classicOn });
+const classicEncounterOrigin = (userId, pokemonId) => game.classicEncounterOrigin(userId, pokemonId);
 const boardStore = new BattleStore(path.join(dataDirectory, "boards"));
 const boards = new Map();
 const boardService = (boardLive || boardPreview) ? new BattleService(new BattleStore(path.join(dataDirectory, boardLive ? "board-battles" : "battles"))) : null;
@@ -111,13 +112,16 @@ await support.initialize();
 await auth.initialize();
 if (!boardPreview) await game.initialize();
 await trainers.initialize();
-if (!classicPreview) await applyLiveTrainerAdjustments(trainers, { promoteLindsey: production });
+if (!classicPreview) await applyLiveTrainerAdjustments(trainers, { promoteQueued: production });
 const startupGameDate = gameDate(new Date(), process.env.NUZZLE_TIME_ZONE);
 const cutover = boardLive
   ? await loadBoardCutover(dataDirectory, startupGameDate, (id) => auth.identityById(id))
   : null;
 await boardService?.initialize();
 if (!boardPreview) await service.initialize();
+if (classicPreview || boardLive) {
+  await auth.restartWinningStreak("ryanline", "2026-12-09", (id, date) => service.dailyOutcome(id, date) === "win");
+}
 if (classicPreview || boardLive) {
   await game.restoreClassicCatchHistory((battleId) => {
     const record = service.battles.get(battleId)?.record;
@@ -448,7 +452,7 @@ async function api(request, response, pathname) {
   if (classic && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/streak"].includes(pathname)) {
     const player = requirePlayer(request);
     const { date } = await trainers.current();
-    json(response, 200, { date, entries: battles.classicLeaderboard(date, (id) => auth.identityById(id), player.id) });
+    json(response, 200, { date, entries: battles.classicLeaderboard(date, (id) => auth.identityById(id), player.id, classicEncounterOrigin) });
     return true;
   }
   if (boardMode && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/daily", "/api/leaderboard/streak"].includes(pathname)) {
@@ -511,7 +515,7 @@ async function api(request, response, pathname) {
     const identityById = (playerId) => auth.identityById(playerId);
     const result = boardMode
       ? battles.nuzzleLeaderboardResult(leaderboardResultMatch[1], today.date, identityById)
-      : service.leaderboardResult(leaderboardResultMatch[1], today.date, identityById);
+      : service.leaderboardResult(leaderboardResultMatch[1], today.date, identityById, classicEncounterOrigin);
     if (!result) throw Object.assign(new Error("Leaderboard result not found."), { statusCode: 404 });
     json(response, 200, result);
     return true;

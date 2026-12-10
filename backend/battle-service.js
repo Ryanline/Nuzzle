@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import "./custom-battle-species.js";
 import { buildBrockTeam, buildPlayerTeam } from "./teams.js";
-import { pokemonSetView } from "./pokemon-set-view.js";
+import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
 import { defaultLaunchDate, previousGameDate } from "./game-clock.js";
 import { boardStreak } from "./board-cutover.js";
 
@@ -41,6 +41,24 @@ function nuzzleStartingTeam(record) {
     const species = Dex.species.get(set.species);
     return { id: species.id, name: species.name, spriteId: species.spriteid || species.id, shiny: Boolean(set.shiny) };
   });
+}
+
+function classicBattleTeam(record, state, originFor) {
+  const sets = record.playerTeam || [];
+  const ids = record.playerTeamIds || (record.partyIds ? playerTeamIds(record) : []);
+  const fainted = new Set(record.result?.faintedPokemonIds || []);
+  const team = sets.map((set, index) => {
+    const mon = pokemonSetView(set);
+    const finalMon = state.player?.team?.find((pokemon) => pokemon.startingName === (set.name || set.species))
+      || state.player?.team?.find((pokemon) => pokemon.startingSpeciesId === mon.id || pokemon.id === mon.id);
+    const origin = set.nuzzleOrigin || originFor?.(record.userId, ids[index]);
+    return { ...mon, nickname: set.name || mon.name, metLocation: origin?.metLocation || "Unknown",
+      metChance: origin?.metChance, matchups: classicPokemonMatchups(mon),
+      fainted: record.result?.faintedPokemonIds && ids[index] ? fainted.has(ids[index]) : Boolean(finalMon?.fainted) };
+  });
+  return record.partyIds?.length && ids.length === team.length
+    ? record.partyIds.map((id) => team[ids.indexOf(id)]).filter(Boolean)
+    : team;
 }
 
 function battleTeamBst(record) {
@@ -494,6 +512,7 @@ function pokemonView(pokemon) {
     spriteId: species?.spriteid || species?.id || toID(species?.name || pokemon.name),
     shiny: Boolean(pokemon.set?.shiny || pokemon.details?.toLowerCase().includes(", shiny")),
     startingSpeciesId: Dex.species.get(pokemon.set?.species || pokemon.baseSpecies?.name).id,
+    startingName: pokemon.set?.name || pokemon.name,
     startingBst: speciesBst(pokemon.set?.species || pokemon.baseSpecies?.name),
     level: pokemon.level,
     hp: pokemon.hp,
@@ -1471,6 +1490,8 @@ export class BattleController {
     const request = this.currentRequest;
     const playerTeam = battle.p1.pokemon.map(pokemonView);
     const opponentTeam = battle.p2.pokemon.map(pokemonView);
+    const activeOpponent = opponentTeam.find((pokemon) => pokemon.active) || null;
+    if (this.record.classic && activeOpponent) activeOpponent.matchups = classicPokemonMatchups(activeOpponent);
     const moves = request?.active?.[0]?.moves.map((move, index) => {
       const data = Dex.moves.get(move.id);
       return {
@@ -1478,6 +1499,7 @@ export class BattleController {
         id: move.id,
         name: move.move,
         type: data.type,
+        category: data.category,
         pp: move.pp,
         maxPp: move.maxpp,
         power: data.basePower || null,
@@ -1505,9 +1527,16 @@ export class BattleController {
       opponent: {
         name: this.record.trainerName || "Brock",
         spriteId: this.record.trainerSpriteId || "brock",
-        active: opponentTeam.find((pokemon) => pokemon.active) || null,
+        active: activeOpponent,
         team: opponentTeam,
       },
+      ...(this.record.classic ? { reference: {
+        opponent: (this.record.opponentTeam || []).map(pokemonSetView),
+        player: (this.record.partyIds || []).flatMap((id) => {
+          const set = this.record.playerTeam?.[playerTeamIds(this.record).indexOf(id)];
+          return set ? [pokemonSetView(set)] : [];
+        }),
+      } } : {}),
       challengeDate: this.record.challengeDate || null,
       challengeNumber: this.record.challengeNumber || null,
       nuzzleLines: battle.ended && battle.winner === "Player" ? this.record.nuzzleLines : undefined,
@@ -1562,7 +1591,7 @@ export class BattleService {
     return state.winner === "Player" ? "win" : "loss";
   }
 
-  leaderboardResult(id, challengeDate, identityById) {
+  leaderboardResult(id, challengeDate, identityById, originFor) {
     const battle = this.battles.get(id);
     if (!battle || battle.record.dailyAttemptReset || battle.record.challengeDate !== challengeDate) return null;
     const state = battle.state();
@@ -1588,9 +1617,10 @@ export class BattleService {
       opponent: {
         name: state.opponent.name,
         spriteId: state.opponent.spriteId,
-        team: state.opponent.team.map(pokemon),
+        team: state.opponent.team.map((mon) => battle.record.classic ? { ...pokemon(mon), types: mon.types, baseStats: mon.baseStats,
+          ability: mon.ability, item: mon.item, moves: mon.moves, matchups: classicPokemonMatchups(mon) } : pokemon(mon)),
       },
-      ...(battle.record.classic ? { player: { team: state.player.team.map(pokemon) } } : {}),
+      ...(battle.record.classic ? { player: { team: classicBattleTeam(battle.record, state, originFor) } } : {}),
       knockouts: state.knockouts.map((entry) => ({
         turn: entry.turn,
         defeated: pokemon(entry.defeated),
@@ -1854,7 +1884,7 @@ export class BattleService {
     return this.winningStreak(userId, outcome === "win" ? date : previousGameDate(date), null, streakStartDate);
   }
 
-  classicLeaderboard(date, identityById, playerId) {
+  classicLeaderboard(date, identityById, playerId, originFor) {
     const players = new Set([...this.battles.values()]
       .filter(({ record }) => record.challengeDate === date && !record.dailyAttemptReset)
       .map(({ record }) => record.userId).filter(Boolean));
@@ -1876,7 +1906,7 @@ export class BattleService {
         isCurrentPlayer: id === playerId,
         battleId: battle.record.id,
         won,
-        team: nuzzleStartingTeam(battle.record),
+        team: classicBattleTeam(battle.record, state, originFor),
       });
     }
     entries.sort((left, right) => right.streak - left.streak || left.username.localeCompare(right.username));

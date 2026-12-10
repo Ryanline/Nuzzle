@@ -49,6 +49,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
     assert.ok(method.spawns.some(({ speciesId }) => speciesId === mon.speciesId));
     assert.equal(mon.heldItemId, null);
     assert.equal(mon.metLocation, location.name);
+    assert.equal(mon.metChance, method.spawns.find(({ speciesId }) => speciesId === mon.speciesId).chance);
     assert.deepEqual(mon.moves, classicEncounterBuild(mon.speciesId).moves);
     return caught;
   };

@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mkdtemp } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { AuthStore } from "../auth-store.js";
 import { BattleService } from "../battle-service.js";
 import { classicStartDate, classicStreakCarry } from "../classic-cutover.js";
 
@@ -34,4 +38,20 @@ test("classic cutover carries the final board streak and displays its length on 
   assert.equal(service.currentStreak("guest", classicStartDate), 1);
   assert.equal(service.currentStreak("alice", "2026-12-10"), 0);
   assert.equal(service.currentStreak("guest", "2026-12-10"), 0);
+});
+
+test("restarting a winning streak keeps the completed daily attempt", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "nuzzle-streak-restart-"));
+  const auth = new AuthStore(path.join(dir, "auth.json"));
+  const { user } = await auth.register("ryanline", "fixture-password");
+  const date = classicStartDate;
+  const service = new BattleService(null, { streakCarry: () => ({ date: "2026-12-08", streaks: new Map([[user.id, 7]]) }) });
+  const record = { id: "completed-today", userId: user.id, challengeDate: date };
+  service.battles.set(record.id, { record, state: () => ({ ended: true, winner: "Player" }) });
+  const hasWin = (id, day) => service.dailyOutcome(id, day) === "win";
+  assert.equal(service.currentStreak(user.id, date), 8);
+  assert.equal(await auth.restartWinningStreak("ryanline", date, hasWin), true);
+  assert.equal(await auth.restartWinningStreak("ryanline", date, hasWin), false);
+  assert.equal(service.currentStreak(user.id, date, auth.userById(user.id).streakStartDate), 1);
+  assert.strictEqual(service.dailyBattle(user.id, date).record, record);
 });

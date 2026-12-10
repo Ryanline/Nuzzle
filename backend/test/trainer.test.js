@@ -40,8 +40,8 @@ test("promoting Psychic Lindsey swaps only the daily trainer and her queue slot"
   await store.add({ name: "Psychic Lindsey", spriteId: "sabrina", teamText: mistyTeam });
   now = new Date("2026-12-09T16:00:00Z");
   const earlier = await store.current();
-  assert.equal(await applyLiveTrainerAdjustments(store, { promoteLindsey: true }), true);
-  assert.equal(await applyLiveTrainerAdjustments(store, { promoteLindsey: true }), false);
+  assert.equal(await applyLiveTrainerAdjustments(store, { promoteQueued: true }), true);
+  assert.equal(await applyLiveTrainerAdjustments(store, { promoteQueued: true }), false);
   const updated = await store.adminState();
   assert.equal(updated.current.trainer.name, "Psychic Lindsey");
   assert.equal(updated.current.number, earlier.number);

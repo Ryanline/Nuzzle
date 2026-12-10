@@ -871,3 +871,25 @@ test("a fainted duplicate species removes its own roster entry", () => {
   };
   assert.deepEqual(faintedPlayerIds(record, [{ fainted: true, set: record.playerTeam[1] }]), ["second"]);
 });
+
+test("classic leaderboard shows starting builds, recorded odds, and only the Pokémon that fainted", () => {
+  const service = new BattleService(null);
+  const date = "2026-12-09";
+  const record = {
+    id: "classic-details", userId: "player", challengeDate: date, classic: true,
+    partyIds: ["first", "second"], playerTeamIds: ["second", "first"],
+    playerTeam: [
+      { species: "Crobat", name: "Crobat 2", ability: "Infiltrator", moves: ["Brave Bird"] },
+      { species: "Crobat", ability: "Inner Focus", item: "Leftovers", moves: ["Air Slash"],
+        nuzzleOrigin: { metLocation: "Union Cave", metChance: 25 } },
+    ],
+    result: { faintedPokemonIds: ["second"] },
+  };
+  service.battles.set(record.id, { record, state: () => ({ ended: true, winner: "Player", player: { team: [] } }) });
+  const [entry] = service.classicLeaderboard(date, () => ({ username: "Player" }), "player");
+  assert.deepEqual(entry.team.map(({ nickname, fainted, metLocation, metChance }) => [nickname, fainted, metLocation, metChance]), [
+    ["Crobat", false, "Union Cave", 25], ["Crobat 2", true, "Unknown", undefined],
+  ]);
+  assert.equal(entry.team[0].item, "Leftovers");
+  assert.deepEqual(entry.team[0].moves, ["Air Slash"]);
+});

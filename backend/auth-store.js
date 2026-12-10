@@ -189,6 +189,14 @@ export class AuthStore {
     })();
   }
 
+  async restartWinningStreak(usernameKey, date, hasWin) {
+    const user = this.data.users.find((candidate) => candidate.usernameKey === usernameKey);
+    if (!user || (user.streakStartDate && user.streakStartDate >= date) || !hasWin(user.id, date)) return false;
+    user.streakStartDate = date;
+    await this.persist();
+    return true;
+  }
+
   async updateAvatar(userId, spriteId) {
     const avatarSpriteId = String(spriteId || "").trim() || null;
     if (avatarSpriteId && !selectableAvatarSpriteIds.has(avatarSpriteId)) authError("Choose an avatar from the trainer sprite list.");
