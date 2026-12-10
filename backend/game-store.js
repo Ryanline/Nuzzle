@@ -758,7 +758,10 @@ export class GameStore {
       ...(!this.classic ? { money: run.money, inventory: { ...run.inventory }, purchasedUnique: [...run.purchasedUnique] } : {}),
       roster: run.roster.map((pokemon) => ({
         ...pokemonView(pokemon),
-        ...(this.classic ? { moveIds: [...new Set([...classicMoveIds(pokemon.speciesId), ...pokemon.moves.map(toID)])] } : {}),
+        ...(this.classic ? {
+          ...pokemonEncounterOrigin(pokemon),
+          moveIds: [...new Set([...classicMoveIds(pokemon.speciesId), ...pokemon.moves.map(toID)])],
+        } : {}),
       })),
       teamIds: [...run.teamIds],
       encounters,
@@ -772,12 +775,13 @@ export class GameStore {
     return this.mutate(userId, (run) => this.publicState(run));
   }
 
-  classicEncounterOrigin(userId, pokemonId) {
+  classicPokemonDetails(userId, pokemonId) {
     const run = this.data.runs[userId];
-    const pokemon = run?.roster.find(({ id }) => id === pokemonId)
-      || run?.daily?.encounters.find(({ claimed, pokemon }) => claimed && pokemon.some(({ id }) => id === pokemonId))
-        ?.pokemon.find(({ id }) => id === pokemonId);
-    return pokemon ? pokemonEncounterOrigin(pokemon) : null;
+    const owned = run?.roster.find(({ id }) => id === pokemonId);
+    if (owned) return { ...pokemonEncounterOrigin(owned), customNickname: owned.nickname ?? null };
+    const encounter = run?.daily?.encounters.find(({ claimed, pokemon }) => claimed && pokemon.some(({ id }) => id === pokemonId));
+    const caught = encounter?.pokemon.find(({ id }) => id === pokemonId);
+    return caught ? pokemonEncounterOrigin(caught) : null;
   }
 
   identifyGuest(userId) {
@@ -908,7 +912,14 @@ export class GameStore {
       if (!pokemon) gameError("Pokémon not found.", 404);
       if (typeof value !== "string") gameError("Choose a valid option.");
       const species = pokemonById.get(pokemon.speciesId);
-      if (kind === "ability") {
+      if (kind === "nickname") {
+        const nickname = value.trim();
+        if (nickname.length > 24 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(nickname)) {
+          gameError("Use up to 24 characters for the nickname.");
+        }
+        if (nickname) pokemon.nickname = nickname;
+        else delete pokemon.nickname;
+      } else if (kind === "ability") {
         const ability = [...species.ordinaryAbilities, species.hiddenAbility].find((name) => name && toID(name) === value);
         if (!ability) gameError(`That ability is unavailable to ${species.name}.`);
         pokemon.ability = ability;
@@ -922,7 +933,7 @@ export class GameStore {
         if (!classicMoveIds(species.id).includes(value) || moves.includes(value)) gameError(`Choose a move ${species.name} can learn that it doesn't already know.`);
         pokemon.moves[slot] = Dex.moves.get(value).name;
       } else {
-        gameError("Choose an ability, held item, or move to change.");
+        gameError("Choose a nickname, ability, held item, or move to change.");
       }
       return this.publicState(run);
     });
@@ -1237,6 +1248,7 @@ export class GameStore {
           gender: pokemon.gender,
           shiny: pokemon.shiny,
           ...(this.classic && pokemon.metLocation ? { nuzzleOrigin: pokemonEncounterOrigin(pokemon) } : {}),
+          ...(this.classic && pokemon.nickname ? { nuzzleNickname: pokemon.nickname } : {}),
           level: pokemon.level,
           ivs: { ...implicitPlayerIvs },
           evs: { ...implicitPlayerEvs },

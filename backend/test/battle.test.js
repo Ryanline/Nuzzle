@@ -913,7 +913,7 @@ test("classic leaderboard shows starting builds, recorded odds, and only the Pok
     playerTeam: [
       { species: "Crobat", name: "Crobat 2", ability: "Infiltrator", moves: ["Brave Bird"] },
       { species: "Crobat", ability: "Inner Focus", item: "Leftovers", moves: ["Air Slash"],
-        nuzzleOrigin: { metLocation: "Union Cave", metChance: 25 } },
+        nuzzleOrigin: { metLocation: "Union Cave", metChance: 25 }, nuzzleNickname: "Echo" },
     ],
     result: { faintedPokemonIds: ["second"] },
   };
@@ -925,4 +925,12 @@ test("classic leaderboard shows starting builds, recorded odds, and only the Pok
   assert.equal(entry.team[0].metRegion, "Johto");
   assert.equal(entry.team[0].item, "Leftovers");
   assert.deepEqual(entry.team[0].moves, ["Air Slash"]);
+  assert.equal(entry.team[0].customNickname, "Echo");
+  assert.equal(entry.team[1].customNickname, undefined);
+  const nicknameFor = (nickname) => (_userId, pokemonId) => pokemonId === "first" ? { customNickname: nickname } : null;
+  for (const nickname of ["Ariel", null]) {
+    const [updated] = service.classicLeaderboard(date, () => ({ username: "Player" }), "viewer", nicknameFor(nickname));
+    assert.equal(updated.team[0].customNickname, nickname);
+    assert.equal(updated.team[0].metChance, 25);
+  }
 });

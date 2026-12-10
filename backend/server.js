@@ -51,7 +51,7 @@ const game = new GameStore(path.join(dataDirectory, boardLive ? "classic-game.js
   usernameForUserId: (userId) => auth.identityById(userId)?.username || null,
 });
 const trainers = new TrainerStore(path.join(dataDirectory, "trainers.json"), { classic: classicOn });
-const classicEncounterOrigin = (userId, pokemonId) => game.classicEncounterOrigin(userId, pokemonId);
+const classicPokemonDetails = (userId, pokemonId) => game.classicPokemonDetails(userId, pokemonId);
 const boardStore = new BattleStore(path.join(dataDirectory, "boards"));
 const boards = new Map();
 const boardService = (boardLive || boardPreview) ? new BattleService(new BattleStore(path.join(dataDirectory, boardLive ? "board-battles" : "battles"))) : null;
@@ -452,7 +452,7 @@ async function api(request, response, pathname) {
   if (classic && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/streak"].includes(pathname)) {
     const player = requirePlayer(request);
     const { date } = await trainers.current();
-    json(response, 200, { date, entries: battles.classicLeaderboard(date, (id) => auth.identityById(id), player.id, classicEncounterOrigin) });
+    json(response, 200, { date, entries: battles.classicLeaderboard(date, (id) => auth.identityById(id), player.id, classicPokemonDetails) });
     return true;
   }
   if (boardMode && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/daily", "/api/leaderboard/streak"].includes(pathname)) {
@@ -515,7 +515,7 @@ async function api(request, response, pathname) {
     const identityById = (playerId) => auth.identityById(playerId);
     const result = boardMode
       ? battles.nuzzleLeaderboardResult(leaderboardResultMatch[1], today.date, identityById)
-      : service.leaderboardResult(leaderboardResultMatch[1], today.date, identityById, classicEncounterOrigin);
+      : service.leaderboardResult(leaderboardResultMatch[1], today.date, identityById, classicPokemonDetails);
     if (!result) throw Object.assign(new Error("Leaderboard result not found."), { statusCode: 404 });
     json(response, 200, result);
     return true;

@@ -44,7 +44,7 @@ function nuzzleStartingTeam(record) {
   });
 }
 
-function classicBattleTeam(record, state, originFor) {
+function classicBattleTeam(record, state, pokemonDetailsFor) {
   const sets = record.playerTeam || [];
   const ids = record.playerTeamIds || (record.partyIds ? playerTeamIds(record) : []);
   const fainted = new Set(record.result?.faintedPokemonIds || []);
@@ -52,11 +52,12 @@ function classicBattleTeam(record, state, originFor) {
     const mon = pokemonSetView(set);
     const finalMon = state.player?.team?.find((pokemon) => pokemon.startingName === (set.name || set.species))
       || state.player?.team?.find((pokemon) => pokemon.startingSpeciesId === mon.id || pokemon.id === mon.id);
-    const currentOrigin = set.nuzzleOrigin?.metRegion ? null : originFor?.(record.userId, ids[index]);
-    const origin = set.nuzzleOrigin || currentOrigin;
+    const currentDetails = pokemonDetailsFor?.(record.userId, ids[index]);
+    const origin = set.nuzzleOrigin || currentDetails;
+    const customNickname = currentDetails?.customNickname === undefined ? set.nuzzleNickname : currentDetails.customNickname;
     return { ...mon, nickname: set.name || mon.name, metLocation: origin?.metLocation || "Unknown",
-      metRegion: origin?.metRegion ?? currentOrigin?.metRegion ?? classicLocationRegion(origin?.metLocation),
-      metChance: origin?.metChance, matchups: classicPokemonMatchups(mon),
+      metRegion: origin?.metRegion ?? currentDetails?.metRegion ?? classicLocationRegion(origin?.metLocation),
+      metChance: origin?.metChance ?? currentDetails?.metChance, customNickname, matchups: classicPokemonMatchups(mon),
       fainted: record.result?.faintedPokemonIds && ids[index] ? fainted.has(ids[index]) : Boolean(finalMon?.fainted) };
   });
   return record.partyIds?.length && ids.length === team.length
@@ -1614,7 +1615,7 @@ export class BattleService {
     return state.winner === "Player" ? "win" : "loss";
   }
 
-  leaderboardResult(id, challengeDate, identityById, originFor) {
+  leaderboardResult(id, challengeDate, identityById, pokemonDetailsFor) {
     const battle = this.battles.get(id);
     if (!battle || battle.record.dailyAttemptReset || battle.record.challengeDate !== challengeDate) return null;
     const state = battle.state();
@@ -1643,7 +1644,7 @@ export class BattleService {
         team: state.opponent.team.map((mon) => battle.record.classic ? { ...pokemon(mon), types: mon.types, baseStats: mon.baseStats,
           ability: mon.ability, item: mon.item, moves: mon.moves, matchups: classicPokemonMatchups(mon) } : pokemon(mon)),
       },
-      ...(battle.record.classic ? { player: { team: classicBattleTeam(battle.record, state, originFor) } } : {}),
+      ...(battle.record.classic ? { player: { team: classicBattleTeam(battle.record, state, pokemonDetailsFor) } } : {}),
       knockouts: state.knockouts.map((entry) => ({
         turn: entry.turn,
         defeated: pokemon(entry.defeated),
@@ -1907,7 +1908,7 @@ export class BattleService {
     return this.winningStreak(userId, outcome === "win" ? date : previousGameDate(date), null, streakStartDate);
   }
 
-  classicLeaderboard(date, identityById, playerId, originFor) {
+  classicLeaderboard(date, identityById, playerId, pokemonDetailsFor) {
     const players = new Set([...this.battles.values()]
       .filter(({ record }) => record.challengeDate === date && !record.dailyAttemptReset)
       .map(({ record }) => record.userId).filter(Boolean));
@@ -1929,7 +1930,7 @@ export class BattleService {
         isCurrentPlayer: id === playerId,
         battleId: battle.record.id,
         won,
-        team: classicBattleTeam(battle.record, state, originFor),
+        team: classicBattleTeam(battle.record, state, pokemonDetailsFor),
       });
     }
     entries.sort((left, right) => right.streak - left.streak || left.username.localeCompare(right.username));

@@ -1158,7 +1158,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (optionPicker) bindBoardOptionPicker(optionPicker, mon);
   }
 
-  async function saveClassicBuild(mon, change, picker, focusSelector) {
+  async function saveClassicBuild(mon, change, picker, focusSelector, inlineError = null) {
     if (gameBusy) return;
     gameBusy = true;
     trainingMessage = "";
@@ -1169,15 +1169,44 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         body: JSON.stringify(change),
       }));
     } catch (error) {
-      trainingMessage = error.message;
+      if (inlineError && picker.isConnected) inlineError.textContent = error.message;
+      else trainingMessage = error.message;
     } finally {
       gameBusy = false;
-      if (!picker.isConnected || selectedPcId !== mon.id) return;
+      if (!picker.isConnected || selectedPcId !== mon.id || inlineError?.textContent) return;
       picker.close();
       render();
       document.querySelector(".classic-sheet-backdrop").scrollTop = scrollTop;
       document.querySelector(focusSelector)?.focus({ preventScroll: true });
     }
+  }
+
+  function bindPokemonNickname(mon) {
+    const trigger = document.querySelector("[data-edit-pokemon-nickname]");
+    if (!trigger) return;
+    const picker = document.querySelector("#pokemon-nickname-picker");
+    const form = picker.querySelector("form");
+    const input = form.elements.nickname;
+    const error = form.querySelector("[role=alert]");
+    trigger.addEventListener("click", () => {
+      input.value = mon.nickname || "";
+      error.textContent = "";
+      picker.showModal();
+      input.select();
+    });
+    picker.addEventListener("click", (event) => {
+      if (!gameBusy && (event.target === picker || event.target.closest("[data-close-pokemon-nickname]"))) picker.close();
+    });
+    picker.addEventListener("cancel", (event) => { if (gameBusy) event.preventDefault(); });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (gameBusy) return;
+      error.textContent = "";
+      const submit = form.querySelector("[type=submit]");
+      submit.disabled = true;
+      await saveClassicBuild(mon, { kind: "nickname", value: input.value }, picker, "[data-edit-pokemon-nickname]", error);
+      submit.disabled = false;
+    });
   }
 
   function bindBoardOptionPicker(picker, mon) {
@@ -1657,7 +1686,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const heldItem = todayState.classic && shopItems.find((item) => item.id === mon.heldItemId);
     if (todayState.classic) return `<div class="sheet-backdrop classic-sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet classic-pokemon-sheet" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title">
       <button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button>
-      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div><h2 id="pokemon-sheet-title">${escapeHtml(mon.name)}</h2><div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div><p class="pokemon-met-location">Met: ${escapeHtml(mon.metLocation || "Unknown")}</p></div></div>
+      <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div class="pokemon-summary-identity">
+        <div class="pokemon-summary-name"><h2 id="pokemon-sheet-title">${escapeHtml(pokemonDisplayName(mon.name, mon.nickname))}</h2>
+          <button class="pokemon-nickname-edit" type="button" data-edit-pokemon-nickname aria-label="Edit nickname" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2 2 0 0 0-5-5L4 15z"/></svg></button></div>
+        <div class="sheet-types">${mon.types.map(showdownTypeIcon).join("")}</div><p class="pokemon-met-location">Met: ${escapeHtml(pokemonMetLabel(mon))}</p>
+      </div></div>
       ${swapChooser ? `${swapChooser}<div class="classic-sheet-actions home-actions"><button class="gloss-button slate" type="button" data-cancel-pc-swap>Back</button></div>`
         : `<section class="classic-summary" aria-labelledby="classic-summary-title">
           <h3 id="classic-summary-title">Summary</h3>
@@ -1672,6 +1705,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
           ${trainingMessage ? `<p class="summary-training-message" role="alert">${escapeHtml(trainingMessage)}</p>` : ""}
         </section>
         <div class="classic-sheet-actions home-actions"><button class="gloss-button ${onTeam ? "red" : "green"}" type="button" data-team-toggle="${id}">${onTeam ? "Remove from team" : "Add to team"}</button><button class="gloss-button slate" type="button" data-close-pc-sheet>Back</button></div>${buildPickers()}`}
+      ${pokemonNicknamePicker()}
       </section></div>`;
     const itemChooser = pcItemMode ? pcItemPanel(mon) : "";
     const summaryMoves = trainingDraft.moves.map((move, slot) => `<button class="showdown-move-row summary-move-choice" type="button" data-edit-training-move="${slot}" aria-label="Change ${escapeHtml(move)}">${showdownMoveRow(moveCatalogItem(move))}</button>`).join("");
@@ -1685,6 +1719,17 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const abilityNames = [...form.ordinaryAbilities, form.hiddenAbility].filter(Boolean);
     const abilityCard = pcSummaryAbilityId ? `<div class="summary-move-backdrop" data-close-summary-ability><section class="summary-move-card summary-ability-card ability-picker-card" role="dialog" aria-labelledby="summary-ability-title"><header><small id="summary-ability-title">Choose ability</small><button type="button" data-close-summary-ability aria-label="Close ability details">×</button></header><div class="ability-picker-options">${abilityNames.map((ability) => { const details = abilityContent.get(toId(ability)) || { name: ability, description: "Ability details unavailable." }; const selected = ability === trainingDraft.ability; const original = ability === mon.ability; const effect = ability === form.hiddenAbility ? "ability-patch" : "ability-capsule"; const price = original ? 0 : shopItems.find((item) => item.effect === effect)?.price || 0; return `<button type="button" class="ability-picker-option${selected ? " selected" : ""}" data-select-summary-ability="${escapeHtml(ability)}" aria-pressed="${selected}"><span><strong>${escapeHtml(details.name)}</strong><small>${escapeHtml(details.description)}</small></span><b>${selected ? "Selected" : original ? "Current" : `₽${price.toLocaleString()}`}</b></button>`; }).join("")}</div></section></div>` : "";
     return `<div class="sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet${trainingMoveSlot !== null && !alternateMode ? " move-picker-sheet" : ""}" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title"><button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button><div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt="${mon.name}"/><div><p class="sheet-kicker">Pokémon details</p><h2 id="pokemon-sheet-title">${mon.name}</h2><div class="sheet-types">${mon.types.map((type) => `<span class="type-chip ${type.toLowerCase()}">${type}</span>`).join("")}</div></div></div><div class="sheet-mode-content">${sheetContent}</div>${alternateMode ? `<button class="gloss-button neutral sheet-secondary-action" type="button" ${swapChooser ? "data-cancel-pc-swap" : "data-cancel-pc-items"}>Cancel</button>` : ""}${abilityCard}</section></div>`;
+  }
+
+  function pokemonNicknamePicker() {
+    return `<dialog id="pokemon-nickname-picker" class="nuzzle-board-picker pokemon-nickname-picker" aria-labelledby="pokemon-nickname-title">
+      <form class="nuzzle-board-picker-panel">
+        <header><h2 id="pokemon-nickname-title">Edit nickname</h2><button class="nuzzle-picker-close" type="button" data-close-pokemon-nickname aria-label="Close nickname editor">×</button></header>
+        <label>Nickname <input name="nickname" type="text" maxlength="24" autocomplete="off" autofocus></label>
+        <p class="summary-training-message" role="alert"></p>
+        <div class="home-actions"><button class="gloss-button green" type="submit">Confirm</button></div>
+      </form>
+    </dialog>`;
   }
 
   function classicOptionCard(kind, label, name, description, item) {
@@ -2245,6 +2290,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     updateCountdown();
   }
 
+  function pokemonDisplayName(speciesName, nickname) {
+    return nickname ? `${nickname} (${speciesName})` : speciesName;
+  }
+
+  function pokemonMetLabel({ metLocation, metRegion, metChance }) {
+    const details = [metRegion, Number.isFinite(metChance) ? `${Number(metChance.toFixed(2))}% odds` : ""].filter(Boolean);
+    return `${metLocation || "Unknown"}${details.length ? ` (${details.join(", ")})` : ""}`;
+  }
+
   function monTip(mon) {
     if (!mon?.baseStats) return "";
     const currentHp = Number.isFinite(mon.hp) && mon.maxHp > 0
@@ -2264,9 +2318,9 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       return types ? `<div class="tip-weakness"><b>${multiplier}x</b><span>${types}</span></div>` : "";
     }).join("");
     const matchups = weaknesses ? `<div class="tip-row tip-matchup"><strong>Weak to</strong>${weaknessRows || "<span>None</span>"}</div>` : "";
-    return `<div class="tip-head">${escapeHtml(mon.name)}<span class="tip-types">${types}</span></div>
+    return `<div class="tip-head">${escapeHtml(pokemonDisplayName(mon.name, mon.customNickname))}<span class="tip-types">${types}</span></div>
       ${currentHp}
-      <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}${mon.metLocation ? ` / Met: ${escapeHtml(mon.metLocation)}${mon.metRegion ? ` (${escapeHtml(mon.metRegion)})` : ""}${Number.isFinite(mon.metChance) ? ` (${Number(mon.metChance.toFixed(2))}%)` : ""}` : ""}</div>
+      <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}${mon.metLocation ? ` / Met: ${escapeHtml(pokemonMetLabel(mon))}` : ""}</div>
       <div class="tip-row">${stats}</div><div class="tip-row">${moveList}</div>${matchups}`;
   }
 
@@ -4249,7 +4303,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     });
     document.querySelectorAll("[data-pc-detail]").forEach((button) => button.addEventListener("click", () => { selectedPcId = button.dataset.pcDetail; pcDetailView = "summary"; pcSummaryMoveId = null; pcSummaryAbilityId = null; pcSwapMode = false; pcItemMode = false; pendingPcItemId = null; pendingPcItemTransfer = null; selectedNature = null; pcItemMessage = ""; trainingDraft = null; trainingMoveSlot = null; trainingMessage = ""; beginTraining(mons[selectedPcId]); render(); }));
     bindPcDetailSwipe();
-    if (todayState.classic && selectedPcId) bindBuildPickers(mons[selectedPcId]);
+    if (todayState.classic && selectedPcId) {
+      bindBuildPickers(mons[selectedPcId]);
+      bindPokemonNickname(mons[selectedPcId]);
+    }
     document.querySelectorAll("[data-close-pc-sheet]").forEach((element) => element.addEventListener("click", (event) => {
       if (element.classList.contains("sheet-backdrop") && event.target !== element) return;
       closePcDetail();
