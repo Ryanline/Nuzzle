@@ -27,6 +27,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   state = await store.revealEncounter("player", 0, date);
   const groups = state.encounters[0].starterGroups;
   assert.deepEqual(groups.map(({ id, pokemon }) => [id, pokemon.length]), [["gen1", 3]]);
+  assert.ok(groups[0].pokemon.every(({ shiny }) => shiny === false));
   await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen5" }), /starter generation/);
   await assert.rejects(store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "sceptile" }), /starter from this run/);
   state = await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "blastoise" });
@@ -42,6 +43,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
     assert.equal(locations.length, 1);
     const location = locations[0];
     const method = location.methods[0];
+    assert.ok(method.spawns.every(({ shiny }) => shiny === false));
     assert.ok(Math.abs(method.spawns.reduce((sum, { chance }) => sum + chance, 0) - 100) < 1e-9);
     const choice = { date: day, locationId: location.id, methodId: method.id };
     const caught = await store.claimClassicEncounter("player", slot, choice);
@@ -49,6 +51,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
     assert.ok(method.spawns.some(({ speciesId }) => speciesId === mon.speciesId));
     assert.equal(mon.heldItemId, null);
     assert.equal(mon.metLocation, location.name);
+    assert.equal(mon.metRegion, location.region);
     assert.equal(mon.metChance, method.spawns.find(({ speciesId }) => speciesId === mon.speciesId).chance);
     assert.deepEqual(mon.moves, classicEncounterBuild(mon.speciesId).moves);
     return caught;

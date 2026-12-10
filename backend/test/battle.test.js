@@ -890,6 +890,7 @@ test("classic leaderboard shows starting builds, recorded odds, and only the Pok
   assert.deepEqual(entry.team.map(({ nickname, fainted, metLocation, metChance }) => [nickname, fainted, metLocation, metChance]), [
     ["Crobat", false, "Union Cave", 25], ["Crobat 2", true, "Unknown", undefined],
   ]);
+  assert.equal(entry.team[0].metRegion, "Johto");
   assert.equal(entry.team[0].item, "Leftovers");
   assert.deepEqual(entry.team[0].moves, ["Air Slash"]);
 });

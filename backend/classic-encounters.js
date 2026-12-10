@@ -195,6 +195,17 @@ for (const { id: slug, name, region, game, image, methods } of expandedLocations
   }
 }
 const locations = [...locationById.values()];
+const regionsByLocationName = new Map();
+for (const { name, region } of locations) {
+  const regions = regionsByLocationName.get(name) ?? new Set();
+  regions.add(region);
+  regionsByLocationName.set(name, regions);
+}
+
+export function classicLocationRegion(name) {
+  const regions = regionsByLocationName.get(name);
+  return regions?.size === 1 ? [...regions][0] : undefined;
+}
 const locationSpecies = new Set(locations.flatMap(({ methods }) => methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))));
 export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ methods }) => methods.map(({ spawns }) => spawns.length)));
 const encounterBuilds = new Map();

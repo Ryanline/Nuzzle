@@ -34,6 +34,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   const defaultAccountAvatarId = "unknownf";
   const app = document.querySelector("#app");
   const tooltip = document.querySelector("#tooltip");
+  const tappedTooltips = new WeakMap();
   const placeTrainer = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
     && new URLSearchParams(location.search).has("place-trainer");
   const trainerPlacementKey = "nuzzleTrainerPlacement";
@@ -1768,7 +1769,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   }
 
   function encounterRollLabel(method) {
-    const label = method.label.replace(/Tall grass|Surfing/i, (name) => name.toLowerCase());
+    const label = method.label.toLowerCase().replace(/\b(?:b?\d+f|bf)\b/g, (floor) => floor.toUpperCase());
     return `Roll ${label}`;
   }
 
@@ -2244,7 +2245,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const matchups = weaknesses ? `<div class="tip-row tip-matchup"><strong>Weak to</strong>${weaknessRows || "<span>None</span>"}</div>` : "";
     return `<div class="tip-head">${escapeHtml(mon.name)}<span class="tip-types">${types}</span></div>
       ${currentHp}
-      <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}${mon.metLocation ? ` / Met: ${escapeHtml(mon.metLocation)}${Number.isFinite(mon.metChance) ? ` (${Number(mon.metChance.toFixed(2))}%)` : ""}` : ""}</div>
+      <div class="tip-row">Ability: ${escapeHtml(mon.ability)} / Item: ${escapeHtml(mon.item)}${mon.metLocation ? ` / Met: ${escapeHtml(mon.metLocation)}${mon.metRegion ? ` (${escapeHtml(mon.metRegion)})` : ""}${Number.isFinite(mon.metChance) ? ` (${Number(mon.metChance.toFixed(2))}%)` : ""}` : ""}</div>
       <div class="tip-row">${stats}</div><div class="tip-row">${moveList}</div>${matchups}`;
   }
 
@@ -3054,8 +3055,22 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     popup.style.top = `${Math.max(viewportTop + 10, top)}px`;
   }
 
+  function dismissTooltip(popup) {
+    popup.hidden = true;
+    tappedTooltips.delete(popup);
+  }
+
   function hideTooltip() {
-    tooltip.hidden = true;
+    dismissTooltip(tooltip);
+  }
+
+  function toggleTooltip(target, html, popup = tooltip) {
+    if (!popup.hidden && tappedTooltips.get(popup) === target) {
+      dismissTooltip(popup);
+      return;
+    }
+    showTooltip(target, html, popup);
+    if (!popup.hidden) tappedTooltips.set(popup, target);
   }
 
   async function updateEncounter(slot, choice = null) {
@@ -3150,7 +3165,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     }));
     const popup = picker.querySelector("#encounter-pokemon-tooltip");
     const panel = picker.querySelector(".encounter-method-panel");
-    const dismiss = () => { popup.hidden = true; };
+    const dismiss = () => dismissTooltip(popup);
     const tabs = Array.from(picker.querySelectorAll("[data-encounter-method]"));
     if (tabs.length) bindEncounterMethodPages(picker, panel, tabs, location, dismiss);
     picker.addEventListener("pointerdown", (event) => {
@@ -3161,7 +3176,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const button = event.target.closest("[data-inspect-encounter]");
       if (!button) return;
       const mon = encounterPreviewOptions().spawns.find(({ speciesId }) => speciesId === button.dataset.inspectEncounter);
-      showTooltip(button, monTip(mon), popup);
+      if (event.type === "click") toggleTooltip(button, monTip(mon), popup);
+      else showTooltip(button, monTip(mon), popup);
     };
     panel.addEventListener("click", inspect);
     panel.addEventListener("focusin", (event) => { if (event.target.matches(":focus-visible")) inspect(event); });
@@ -3699,7 +3715,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       element.addEventListener("mouseleave", hideTooltip);
       element.addEventListener("focus", show);
       element.addEventListener("blur", hideTooltip);
-      element.addEventListener("click", show);
+      element.addEventListener("click", () => toggleTooltip(element, html()));
       return;
     }
     let timer = null;
@@ -4007,12 +4023,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         void submitBattleChoice({ type: "move", slot: moveSlot });
       });
       const referenceTip = battlePopup.querySelector("#battle-reference-tip");
+      battlePopup.addEventListener("pointerdown", (event) => {
+        if (referenceTip && !event.target.closest("[data-reference-mon]")) dismissTooltip(referenceTip);
+      });
       battlePopup.querySelectorAll("[data-reference-mon]").forEach((button) => {
         const [side, index] = button.dataset.referenceMon.split(":");
-        const inspect = () => showTooltip(button, monTip(battleState.reference[side][Number(index)]), referenceTip);
-        button.addEventListener("click", inspect);
-        button.addEventListener("focus", () => { if (button.matches(":focus-visible")) inspect(); });
-        button.addEventListener("blur", () => { referenceTip.hidden = true; });
+        const info = () => monTip(battleState.reference[side][Number(index)]);
+        button.addEventListener("click", () => toggleTooltip(button, info(), referenceTip));
+        button.addEventListener("focus", () => { if (button.matches(":focus-visible")) showTooltip(button, info(), referenceTip); });
+        button.addEventListener("blur", () => dismissTooltip(referenceTip));
       });
       battlePopup.showModal();
     }
@@ -4361,7 +4380,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       selectedNature = null;
       render();
     });
-    document.querySelectorAll("[data-mon-tip]").forEach((element) => addInfoInteractions(element, () => monTip(mons[element.dataset.monTip])));
+    document.querySelectorAll("[data-mon-tip]").forEach((element) => addInfoInteractions(element, () => monTip(mons[element.dataset.monTip]), todayState.classic));
     document.querySelectorAll("[data-trainer-pokemon]").forEach((element) => addInfoInteractions(element, () => monTip(todayState.trainer.pokemon[Number(element.dataset.trainerPokemon)]), true));
     document.querySelectorAll("[data-battler-tip]").forEach((element) => bindBattlerTip(element, element.dataset.battlerTip));
     document.querySelectorAll("[data-battle-switch]").forEach((element) => addInfoInteractions(element, () => monTip(battleState?.player.team.find((mon) => mon.slot === Number(element.dataset.battleSwitch)))));

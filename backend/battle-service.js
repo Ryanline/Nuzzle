@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import "./custom-battle-species.js";
 import { buildBrockTeam, buildPlayerTeam } from "./teams.js";
 import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
+import { classicLocationRegion } from "./classic-encounters.js";
 import { defaultLaunchDate, previousGameDate } from "./game-clock.js";
 import { boardStreak } from "./board-cutover.js";
 
@@ -51,8 +52,10 @@ function classicBattleTeam(record, state, originFor) {
     const mon = pokemonSetView(set);
     const finalMon = state.player?.team?.find((pokemon) => pokemon.startingName === (set.name || set.species))
       || state.player?.team?.find((pokemon) => pokemon.startingSpeciesId === mon.id || pokemon.id === mon.id);
-    const origin = set.nuzzleOrigin || originFor?.(record.userId, ids[index]);
+    const currentOrigin = set.nuzzleOrigin?.metRegion ? null : originFor?.(record.userId, ids[index]);
+    const origin = set.nuzzleOrigin || currentOrigin;
     return { ...mon, nickname: set.name || mon.name, metLocation: origin?.metLocation || "Unknown",
+      metRegion: origin?.metRegion ?? currentOrigin?.metRegion ?? classicLocationRegion(origin?.metLocation),
       metChance: origin?.metChance, matchups: classicPokemonMatchups(mon),
       fainted: record.result?.faintedPokemonIds && ids[index] ? fainted.has(ids[index]) : Boolean(finalMon?.fainted) };
   });

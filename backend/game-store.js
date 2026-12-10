@@ -18,7 +18,7 @@ import {
 import { generateEncounterMoves } from "./movesets.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
 import { isClassicSpecies } from "./classic-rules.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
 import { nuzzleHeldItems, nuzzleLearnset } from "./nuzzle-board.js";
 
 const require = createRequire(import.meta.url);
@@ -262,7 +262,7 @@ function catchClassicPokemon(run, encounter, speciesId, metChance) {
     shinyDenominator: classicShinyDenominator,
     build: classicEncounterBuild(speciesId),
   });
-  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null, metLocation: classicMetLocation(encounter), metChance });
+  Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null, ...classicMetLocation(encounter), metChance });
   Object.assign(encounter, { pokemon: [pokemon], selectedIndex: 0, claimed: true });
   run.roster.push(pokemon);
   run.classicCaughtSpecies.push(speciesId);
@@ -276,7 +276,13 @@ function catchClassicPokemon(run, encounter, speciesId, metChance) {
 }
 
 function classicMetLocation(encounter) {
-  return encounter.kind === "classic-starter" ? "Starter" : classicLocation(encounter.locationId)?.name;
+  if (encounter.kind === "classic-starter") return { metLocation: "Starter" };
+  const location = classicLocation(encounter.locationId);
+  return location ? { metLocation: location.name, metRegion: location.region } : {};
+}
+
+function pokemonEncounterOrigin({ metLocation, metRegion, metChance }) {
+  return metLocation ? { metLocation, metRegion: metRegion ?? classicLocationRegion(metLocation), metChance } : null;
 }
 
 function ensureSharedDailyEncounters(data, date) {
@@ -547,12 +553,14 @@ export class GameStore {
           if (!encounter.claimed) continue;
           const caught = encounter.pokemon[encounter.selectedIndex ?? 0];
           const owned = roster.get(caught?.id);
-          const met = classicMetLocation(encounter);
-          if (!met) continue;
+          const origin = classicMetLocation(encounter);
           for (const pokemon of new Set([owned, caught])) {
-            if (!pokemon || pokemon.metLocation) continue;
-            pokemon.metLocation = met;
-            changed = true;
+            if (!pokemon) continue;
+            for (const [key, value] of Object.entries(origin)) {
+              if (pokemon[key]) continue;
+              pokemon[key] = value;
+              changed = true;
+            }
           }
         }
       }
@@ -753,8 +761,7 @@ export class GameStore {
     const pokemon = run?.roster.find(({ id }) => id === pokemonId)
       || run?.daily?.encounters.find(({ claimed, pokemon }) => claimed && pokemon.some(({ id }) => id === pokemonId))
         ?.pokemon.find(({ id }) => id === pokemonId);
-    if (pokemon?.metLocation) return { metLocation: pokemon.metLocation, metChance: pokemon.metChance };
-    return null;
+    return pokemon ? pokemonEncounterOrigin(pokemon) : null;
   }
 
   identifyGuest(userId) {
@@ -1213,7 +1220,7 @@ export class GameStore {
           nature: implicitPlayerNature,
           gender: pokemon.gender,
           shiny: pokemon.shiny,
-          ...(this.classic && pokemon.metLocation ? { nuzzleOrigin: { metLocation: pokemon.metLocation, metChance: pokemon.metChance } } : {}),
+          ...(this.classic && pokemon.metLocation ? { nuzzleOrigin: pokemonEncounterOrigin(pokemon) } : {}),
           level: pokemon.level,
           ivs: { ...implicitPlayerIvs },
           evs: { ...implicitPlayerEvs },
