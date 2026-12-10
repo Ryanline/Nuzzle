@@ -6,11 +6,18 @@ import path from "node:path";
 import test from "node:test";
 import { abilityCatalog, contentSummary, encounterPokemon, itemCatalog, pokemonById, pokemonCatalog } from "../content.js";
 import { GameStore, publicContent } from "../game-store.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, rollClassicLocation } from "../classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, highestClassicEncounterChance, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
+
+test("older catches use the highest base odds at their saved location and region", () => {
+  assert.equal(highestClassicEncounterChance("gyarados", "Route 203", "Sinnoh"), 100);
+  assert.equal(highestClassicEncounterChance("politoed", "Ilex Forest", "Johto"), 46.5);
+  assert.equal(highestClassicEncounterChance("politoed", "Ilex Forest", "Hoenn"), undefined);
+  assert.equal(highestClassicEncounterChance("blastoise", "Starter"), undefined);
+});
 
 test("classic encounters, six-member teams, and permanent losses survive rollover", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-"));

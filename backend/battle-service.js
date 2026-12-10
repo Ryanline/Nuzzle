@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import "./custom-battle-species.js";
 import { buildBrockTeam, buildPlayerTeam } from "./teams.js";
 import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
-import { classicLocationRegion } from "./classic-encounters.js";
+import { classicLocationRegion, highestClassicEncounterChance } from "./classic-encounters.js";
 import { defaultLaunchDate, previousGameDate } from "./game-clock.js";
 import { boardStreak } from "./board-cutover.js";
 
@@ -55,9 +55,11 @@ export function classicBattleTeam(record, state, pokemonDetailsFor) {
     const currentDetails = pokemonDetailsFor?.(record.userId, ids[index]);
     const origin = set.nuzzleOrigin || currentDetails;
     const customNickname = currentDetails?.customNickname === undefined ? set.nuzzleNickname : currentDetails.customNickname;
+    const metRegion = origin?.metRegion ?? currentDetails?.metRegion ?? classicLocationRegion(origin?.metLocation);
+    const metChance = origin?.metChance ?? currentDetails?.metChance;
     return { ...mon, nickname: set.name || mon.name, metLocation: origin?.metLocation || "Unknown",
-      metRegion: origin?.metRegion ?? currentDetails?.metRegion ?? classicLocationRegion(origin?.metLocation),
-      metChance: origin?.metChance ?? currentDetails?.metChance, customNickname, matchups: classicPokemonMatchups(mon),
+      metRegion, metChance, customNickname, matchups: classicPokemonMatchups(mon),
+      metBaseChance: Number.isFinite(metChance) ? undefined : highestClassicEncounterChance(mon.id, origin?.metLocation, metRegion),
       fainted: record.result?.faintedPokemonIds && ids[index] ? fainted.has(ids[index]) : Boolean(finalMon?.fainted) };
   });
   return record.partyIds?.length && ids.length === team.length

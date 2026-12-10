@@ -19,7 +19,7 @@ import { generateEncounterMoves } from "./movesets.js";
 import { boostsEvasion } from "./move-rules.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
 import { isClassicSpecies } from "./classic-rules.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, highestClassicEncounterChance, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
 import { nuzzleHeldItems, nuzzleLearnset } from "./nuzzle-board.js";
 
 const require = createRequire(import.meta.url);
@@ -760,6 +760,7 @@ export class GameStore {
         ...pokemonView(pokemon),
         ...(this.classic ? {
           ...pokemonEncounterOrigin(pokemon),
+          metBaseChance: Number.isFinite(pokemon.metChance) ? undefined : highestClassicEncounterChance(pokemon.speciesId, pokemon.metLocation, pokemon.metRegion),
           moveIds: [...new Set([...classicMoveIds(pokemon.speciesId), ...pokemon.moves.map(toID)])],
         } : {}),
       })),

@@ -194,6 +194,20 @@ for (const { id: slug, name, region, game, image, methods } of expandedLocations
     locationById.set(id, { id, name, region, game, image: importedMapImage(image), methods: additions });
   }
 }
+// Keep the original tables available for catches made before some spawns were removed.
+const oddsByLocationName = new Map();
+for (const { name, region, methods } of locationById.values()) {
+  if (!oddsByLocationName.has(name)) oddsByLocationName.set(name, new Map());
+  const regions = oddsByLocationName.get(name);
+  if (!regions.has(region)) regions.set(region, new Map());
+  const odds = regions.get(region);
+  for (const { spawns } of methods) {
+    for (const { speciesId, chance } of spawns) {
+      odds.set(speciesId, Math.max(odds.get(speciesId) ?? 0, chance));
+    }
+  }
+}
+
 const legendaryEncounterExceptions = new Set(["articuno", "zapdos", "moltres", "celebi", "mesprit", "azelf", "uxie", "shaymin", "phione"]);
 const locations = [...locationById.values()].filter((location) => {
   location.methods = location.methods.filter((method) => {
@@ -203,16 +217,17 @@ const locations = [...locationById.values()].filter((location) => {
   });
   return location.methods.length > 0;
 });
-const regionsByLocationName = new Map();
-for (const { name, region } of locations) {
-  const regions = regionsByLocationName.get(name) ?? new Set();
-  regions.add(region);
-  regionsByLocationName.set(name, regions);
+export function classicLocationRegion(name) {
+  const regions = oddsByLocationName.get(name);
+  return regions?.size === 1 ? regions.keys().next().value : undefined;
 }
 
-export function classicLocationRegion(name) {
-  const regions = regionsByLocationName.get(name);
-  return regions?.size === 1 ? [...regions][0] : undefined;
+export function highestClassicEncounterChance(speciesId, name, region) {
+  const regions = oddsByLocationName.get(name);
+  if (!regions) return undefined;
+  if (region) return regions.get(region)?.get(speciesId);
+  const chances = [...regions.values()].flatMap((odds) => odds.has(speciesId) ? [odds.get(speciesId)] : []);
+  return chances.length ? Math.max(...chances) : undefined;
 }
 const locationSpecies = new Set(locations.flatMap(({ methods }) => methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))));
 export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ methods }) => methods.map(({ spawns }) => spawns.length)));

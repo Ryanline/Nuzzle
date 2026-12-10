@@ -911,7 +911,8 @@ test("classic leaderboard shows starting builds, recorded odds, and only the Pok
     id: "classic-details", userId: "player", challengeDate: date, classic: true,
     partyIds: ["first", "second"], playerTeamIds: ["second", "first"],
     playerTeam: [
-      { species: "Crobat", name: "Crobat 2", ability: "Infiltrator", moves: ["Brave Bird"] },
+      { species: "Crobat", name: "Crobat 2", ability: "Infiltrator", moves: ["Brave Bird"],
+        nuzzleOrigin: { metLocation: "Mt. Moon" } },
       { species: "Crobat", ability: "Inner Focus", item: "Leftovers", moves: ["Air Slash"],
         nuzzleOrigin: { metLocation: "Union Cave", metChance: 25 }, nuzzleNickname: "Echo" },
     ],
@@ -920,12 +921,14 @@ test("classic leaderboard shows starting builds, recorded odds, and only the Pok
   service.battles.set(record.id, { record, state: () => ({ ended: true, winner: "Player", player: { team: [] } }) });
   const [entry] = service.classicLeaderboard(date, () => ({ username: "Player" }), "player");
   assert.deepEqual(entry.team.map(({ nickname, fainted, metLocation, metChance }) => [nickname, fainted, metLocation, metChance]), [
-    ["Crobat", false, "Union Cave", 25], ["Crobat 2", true, "Unknown", undefined],
+    ["Crobat", false, "Union Cave", 25], ["Crobat 2", true, "Mt. Moon", undefined],
   ]);
   assert.equal(entry.team[0].metRegion, "Johto");
   assert.equal(entry.team[0].item, "Leftovers");
   assert.deepEqual(entry.team[0].moves, ["Air Slash"]);
   assert.equal(entry.team[0].customNickname, "Echo");
+  assert.equal(entry.team[0].metBaseChance, undefined);
+  assert.equal(entry.team[1].metBaseChance, 69);
   assert.equal(entry.team[1].customNickname, undefined);
   const nicknameFor = (nickname) => (_userId, pokemonId) => pokemonId === "first" ? { customNickname: nickname } : null;
   for (const nickname of ["Ariel", null]) {
