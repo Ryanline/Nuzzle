@@ -1874,6 +1874,25 @@ html[data-theme="dark"] .classic-leaderboard .leaderboard-row.leaderboard-curren
 .nuzzle-leaderboard-results { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .nuzzle-ranks { list-style: none; padding: 0; margin: 0; }
 .nuzzle-leaderboard .nuzzle-heading { text-align: center; }
+.nuzzle-leaderboard .nuzzle-heading:has(+ .leaderboard-record) { margin-bottom: 6px; }
+.leaderboard-record {
+  display: flex; align-self: center; align-items: center; gap: 6px; max-width: 100%;
+  margin: 0 0 8px; padding: 4px 8px; border: 0; background: transparent;
+  color: var(--muted); font: inherit; font-size: 12px; line-height: 1.3; text-align: left;
+}
+.leaderboard-record img { width: 18px; height: 18px; flex: 0 0 18px; object-fit: contain; image-rendering: pixelated; }
+.leaderboard-record strong:not(.streak-count) { color: var(--ink); }
+.leaderboard-record .streak-count { font-size: inherit; }
+.leaderboard-record time { white-space: nowrap; }
+button.leaderboard-record { cursor: pointer; }
+button.leaderboard-record:hover > span { text-decoration: underline; text-underline-offset: 2px; }
+.streak-record-modal.result-modal { width: min(420px, 100%); background: var(--page); color: var(--ink); }
+.streak-record-modal h2 { font-size: 20px; color: var(--ink); }
+.streak-record-modal > header p, .streak-record-status { color: var(--muted); }
+.streak-record-modal .leaderboard-row { grid-template-columns: minmax(0, 1fr); border-bottom: 0; }
+.streak-record-modal .leaderboard-rank { display: none; }
+.streak-record-modal .leaderboard-row:hover { background: transparent; }
+.streak-record-status { margin: 10px 0 0; text-align: center; font-size: 13px; }
 .nuzzle-rank:focus-visible { outline-offset: -2px; }
 .nuzzle-rank-team { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .nuzzle-rank-team .leaderboard-mon { height: 43px; grid-template-rows: 1fr; }

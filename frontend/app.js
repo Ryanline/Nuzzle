@@ -32,11 +32,15 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     return `assets/showdown/trainers/${encodeURIComponent(id)}.png`;
   };
   const defaultAccountAvatarId = "unknownf";
+  const leaderboardTrophies = ["", "gold", "silver", "bronze"];
+  const streakHolderNames = new Intl.ListFormat("en-US");
   const app = document.querySelector("#app");
   const tooltip = document.querySelector("#tooltip");
   const tappedTooltips = new WeakMap();
-  const placeTrainer = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
-    && new URLSearchParams(location.search).has("place-trainer");
+  const localPreview = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  const previewParams = new URLSearchParams(location.search);
+  const placeTrainer = localPreview && previewParams.has("place-trainer");
+  const previewStreak = localPreview && previewParams.has("preview-streak");
   const trainerPlacementKey = "nuzzleTrainerPlacement";
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest("[data-trainer-pokemon], [data-battler-tip], [data-leaderboard-mon], [data-result-mon], [data-reference-mon]")) hideTooltip();
@@ -190,6 +194,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   let leaderboardData = null;
   let leaderboardLoading = false;
   let leaderboardError = "";
+  let streakRecordOpen = false;
   let leaderboardScrollTop = 0;
   let leaderboardScrollCaptureLocked = false;
   let leaderboardResultId = null;
@@ -426,6 +431,12 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       const row = document.querySelector(`[data-leaderboard-result="${CSS.escape(trigger || "")}"]`);
       (row?.querySelector(".leaderboard-total") || row)?.focus({ preventScroll: true });
     });
+  }
+
+  function closeStreakRecord() {
+    streakRecordOpen = false;
+    render();
+    document.querySelector("[data-open-streak-record]")?.focus({ preventScroll: true });
   }
 
   async function refreshVictoryStanding() {
@@ -1060,15 +1071,22 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     </section>`;
   }
 
-  function boardLeaderboard() {
-    const classic = todayState.classic;
-    const trophies = ["", "gold", "silver", "bronze"];
-    const rows = (leaderboardData?.entries || []).map((entry) => {
-      const current = classic ? entry.isCurrentPlayer : entry.battleId === gameState?.dailyBattleId;
-      const tag = entry.battleId && !classic ? "button" : "div";
-      const winLabel = entry.won == null ? "" : `<small class="leaderboard-outcome">${entry.won ? "WIN" : "LOSE"}</small>`;
-      return `<li><${tag} class="leaderboard-row nuzzle-rank${entry.won === false ? " leaderboard-loss" : ""}${current ? " leaderboard-current" : ""}"${entry.battleId ? ` ${tag === "button" ? 'type="button" aria-haspopup="dialog"' : ""} data-leaderboard-result="${escapeHtml(entry.battleId)}"` : ""}${current ? ' aria-current="true"' : ""}>
-        <span class="leaderboard-rank" aria-label="Rank ${entry.rank}">${trophies[entry.rank] ? `<img class="leaderboard-trophy" src="assets/leaderboard/trophy-${trophies[entry.rank]}.png" alt="">` : entry.rank}</span>
+  function leaderboardStreakRecord() {
+    if (!previewStreak) return leaderboardData?.longestStreak;
+    const sample = leaderboardData?.entries.find((entry) => entry.won === false && entry.team?.length);
+    return {
+      days: 14, usernames: ["Emerl"], endedOn: "2026-12-01", avatarSpriteId: sample?.avatarSpriteId || null,
+      loss: { trainer: todayState.trainer.name, team: (sample?.team || todayState.trainer.pokemon).map((mon, index) => ({ ...mon, fainted: index < 4 })) },
+    };
+  }
+
+  function boardLeaderboardRow(entry, classic) {
+    const current = classic ? entry.isCurrentPlayer : entry.battleId === gameState?.dailyBattleId;
+    const tag = entry.battleId && !classic ? "button" : "div";
+    const winLabel = entry.won == null ? "" : `<small class="leaderboard-outcome">${entry.won ? "WIN" : "LOSE"}</small>`;
+    const trophy = leaderboardTrophies[entry.rank];
+    return `<li><${tag} class="leaderboard-row nuzzle-rank${entry.won === false ? " leaderboard-loss" : ""}${current ? " leaderboard-current" : ""}"${entry.battleId ? ` ${tag === "button" ? 'type="button" aria-haspopup="dialog"' : ""} data-leaderboard-result="${escapeHtml(entry.battleId)}"` : ""}${current ? ' aria-current="true"' : ""}>
+        <span class="leaderboard-rank"${entry.rank ? ` aria-label="Rank ${entry.rank}"` : ' aria-hidden="true"'}>${trophy ? `<img class="leaderboard-trophy" src="assets/leaderboard/trophy-${trophy}.png" alt="">` : entry.rank ?? ""}</span>
         <span class="leaderboard-entry">
           <span class="leaderboard-player-line"><strong class="leaderboard-player-name">${classic && entry.battleId ? `<button class="leaderboard-result-name" type="button" aria-haspopup="dialog" aria-label="View ${escapeHtml(entry.username)}'s result">${escapeHtml(entry.username)}</button>` : `<span>${escapeHtml(entry.username)}</span>`}${winLabel}</strong><strong class="streak-count">${escapeHtml(entry.streakLabel || `${entry.streak}-day streak`)}</strong></span>
           <span class="leaderboard-roster"><span class="leaderboard-avatar" aria-hidden="true">${avatarContent(entry)}</span>${entry.team?.length ? `<span class="leaderboard-team nuzzle-rank-team">${entry.team.map((mon, index) => classic
@@ -1077,10 +1095,34 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
           ${!classic && entry.lines?.length ? `<small class="nuzzle-rank-lines">${escapeHtml(entry.lines.map(boardLineLabel).join(" - "))}</small>` : ""}
         </span>
       </${tag}></li>`;
-    }).join("");
+  }
+
+  function streakRecordOverlay(record) {
+    if (!streakRecordOpen || !record?.endedOn) return "";
+    const date = `<time datetime="${escapeHtml(record.endedOn)}">${formatGameDate(record.endedOn, true)}</time>`;
+    const loss = record.loss;
+    const detail = loss?.team?.length
+      ? `<ol class="nuzzle-ranks">${boardLeaderboardRow({ ...record, username: record.usernames[0], won: false, team: loss.team, streakLabel: `Lost ${record.days}-day streak` }, true)}</ol>`
+      : '<p class="streak-record-status">No losing team is available for this streak.</p>';
+    return `<div class="result-backdrop" data-close-streak-record><section class="result-modal streak-record-modal" role="dialog" aria-modal="true" aria-labelledby="streak-record-title"><button class="result-close" type="button" aria-label="Close streak record" data-close-streak-record>×</button><header><h2 id="streak-record-title">Record streak ended</h2><p>${date}${loss?.trainer ? ` vs. ${escapeHtml(loss.trainer)}` : ""}</p></header>${detail}</section></div>`;
+  }
+
+  function streakRecordLine(record) {
+    if (!record) return "";
+    const status = record.endedOn ? `ended <time datetime="${escapeHtml(record.endedOn)}">${formatGameDate(record.endedOn, true)}</time>` : "ongoing";
+    const content = `<img src="assets/leaderboard/trophy-gold.png" alt=""><span>Longest streak ever: <strong class="streak-count">${record.days} ${record.days === 1 ? "day" : "days"}</strong> by <strong>${escapeHtml(streakHolderNames.format(record.usernames))}</strong>, ${status}</span>`;
+    return record.endedOn ? `<button type="button" class="leaderboard-record" aria-haspopup="dialog" data-open-streak-record>${content}</button>`
+      : `<p class="leaderboard-record">${content}</p>`;
+  }
+
+  function boardLeaderboard() {
+    const classic = todayState.classic;
+    const record = classic && leaderboardStreakRecord();
+    const rows = (leaderboardData?.entries || []).map((entry) => boardLeaderboardRow(entry, classic)).join("");
     return `<section class="screen nuzzle-leaderboard ${classic ? "classic-leaderboard" : "nuzzle-screen"}">${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
+      ${streakRecordLine(record)}
       <div class="leaderboard-content nuzzle-leaderboard-results">${leaderboardLoading ? "<p>Loading leaderboard…</p>" : leaderboardError ? `<p role="alert">${escapeHtml(leaderboardError)}</p>` : rows ? `<ol class="nuzzle-ranks">${rows}</ol>` : "<p>No completed battles yet today.</p>"}</div>
-      ${classic ? backButton() : `<div class="nuzzle-actions">${backButton()}</div>`}</section>${leaderboardResultOverlay()}`;
+      ${classic ? backButton() : `<div class="nuzzle-actions">${backButton()}</div>`}</section>${leaderboardResultOverlay()}${streakRecordOverlay(record)}`;
   }
 
   function saveBoardTeam() {
@@ -2137,9 +2179,9 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     }
   }
 
-  function formatGameDate(date) {
+  function formatGameDate(date, pad = false) {
     const [year, month, day] = String(date || "").split("-");
-    return `${Number(month)}/${Number(day)}/${year}`;
+    return pad ? `${month}/${day}/${year}` : `${Number(month)}/${Number(day)}/${year}`;
   }
 
   function trainerSpriteChoices(sprites, query = "", selectedId = trainerDraft.spriteId) {
@@ -4001,6 +4043,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       }
       if (route === "leaderboard" && nextRoute !== "leaderboard") {
         leaderboardScrollTop = 0;
+        streakRecordOpen = false;
         leaderboardResultId = null;
         leaderboardResult = null;
         leaderboardResultLoading = false;
@@ -4139,6 +4182,17 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       render();
       requestAnimationFrame(() => document.querySelector("[data-open-result]")?.focus({ preventScroll: true }));
     }));
+    document.querySelector("[data-open-streak-record]")?.addEventListener("click", () => {
+      streakRecordOpen = true;
+      render();
+      document.querySelector(".streak-record-modal .result-close")?.focus({ preventScroll: true });
+    });
+    document.querySelectorAll("[data-close-streak-record]").forEach((element) => element.addEventListener("click", (event) => {
+      if (event.target === element) closeStreakRecord();
+    }));
+    document.querySelectorAll(".streak-record-modal [data-leaderboard-mon]").forEach((button) => {
+      addInfoInteractions(button, () => monTip(leaderboardStreakRecord()?.loss?.team[Number(button.dataset.leaderboardMon)]), true);
+    });
     document.querySelectorAll("[data-leaderboard-result]").forEach((row) => {
       const entry = leaderboardData?.entries?.find((candidate) => candidate.battleId === row.dataset.leaderboardResult);
       if (!entry) return;
@@ -4476,6 +4530,8 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (event.key === "Escape") hideTooltip();
       if (event.key === "Escape" && leaderboardResultId) {
         closeLeaderboardResult();
+      } else if (event.key === "Escape" && streakRecordOpen) {
+        closeStreakRecord();
       } else if (event.key === "Escape" && moreCardOpen) {
         const trigger = moreCardOpen;
         moreCardOpen = null;
@@ -4662,6 +4718,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       }
     } catch {
       currentUser = null;
+    }
+    if (previewStreak && todayState.classic && currentUser && route === "home") {
+      route = "leaderboard";
+      void loadLeaderboard();
+      return;
     }
     render();
   }

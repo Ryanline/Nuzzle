@@ -44,14 +44,14 @@ function nuzzleStartingTeam(record) {
   });
 }
 
-function classicBattleTeam(record, state, pokemonDetailsFor) {
+export function classicBattleTeam(record, state, pokemonDetailsFor) {
   const sets = record.playerTeam || [];
   const ids = record.playerTeamIds || (record.partyIds ? playerTeamIds(record) : []);
   const fainted = new Set(record.result?.faintedPokemonIds || []);
   const team = sets.map((set, index) => {
     const mon = pokemonSetView(set);
-    const finalMon = state.player?.team?.find((pokemon) => pokemon.startingName === (set.name || set.species))
-      || state.player?.team?.find((pokemon) => pokemon.startingSpeciesId === mon.id || pokemon.id === mon.id);
+    const finalMon = state?.player?.team?.find((pokemon) => pokemon.startingName === (set.name || set.species))
+      || state?.player?.team?.find((pokemon) => pokemon.startingSpeciesId === mon.id || pokemon.id === mon.id);
     const currentDetails = pokemonDetailsFor?.(record.userId, ids[index]);
     const origin = set.nuzzleOrigin || currentDetails;
     const customNickname = currentDetails?.customNickname === undefined ? set.nuzzleNickname : currentDetails.customNickname;

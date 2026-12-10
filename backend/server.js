@@ -4,7 +4,7 @@ import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { BattleService, leaderboardStanding, playerTeamIds } from "./battle-service.js";
+import { BattleService, classicBattleTeam, leaderboardStanding, playerTeamIds } from "./battle-service.js";
 import { BattleStore } from "./battle-store.js";
 import { DiscordRecapScheduler } from "./discord-recap.js";
 import { AuthStore, SESSION_LIFETIME_MS } from "./auth-store.js";
@@ -17,7 +17,7 @@ import { applyLiveTrainerAdjustments } from "./live-trainer-adjustments.js";
 import { boardRulesVersion, generateBoard, nuzzleBattleTeam, nuzzleCatalog, nuzzleHeldItems, nuzzleMoveCatalog, refreshPikaCloneTile } from "./nuzzle-board.js";
 import { classicPokemonMatchups, pokemonMatchups } from "./pokemon-set-view.js";
 import { loadBoardCutover } from "./board-cutover.js";
-import { classicStartDate, classicStreakCarry } from "./classic-cutover.js";
+import { allTimeWinningStreak, classicStartDate, classicStreakCarry } from "./classic-cutover.js";
 import { gameDate } from "./game-clock.js";
 
 const require = createRequire(import.meta.url);
@@ -119,6 +119,8 @@ const cutover = boardLive
   : null;
 await boardService?.initialize();
 if (!boardPreview) await service.initialize();
+const legacyBattleRecords = boardLive ? await new BattleStore(path.join(dataDirectory, "battles")).loadAll() : [];
+const pastBattleRecords = [...legacyBattleRecords, ...Array.from(boardService?.battles.values() || [], ({ record }) => record)];
 if (classicPreview || boardLive) {
   await auth.restartWinningStreak("ryanline", "2026-12-09", (id, date) => service.dailyOutcome(id, date) === "win");
 }
@@ -452,7 +454,16 @@ async function api(request, response, pathname) {
   if (classic && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/streak"].includes(pathname)) {
     const player = requirePlayer(request);
     const { date } = await trainers.current();
-    json(response, 200, { date, entries: battles.classicLeaderboard(date, (id) => auth.identityById(id), player.id, classicPokemonDetails) });
+    const identity = (id) => auth.identityById(id);
+    const history = [...pastBattleRecords, ...Array.from(battles.battles.values(), ({ record }) => record)];
+    const best = allTimeWinningStreak(history, date, identity);
+    let longestStreak = null;
+    if (best) {
+      const { loss, ...record } = best;
+      const team = loss ? classicBattleTeam(loss, null, classicPokemonDetails) : [];
+      longestStreak = { ...record, loss: loss ? { trainer: loss.trainerName, team } : null };
+    }
+    json(response, 200, { date, longestStreak, entries: battles.classicLeaderboard(date, identity, player.id, classicPokemonDetails) });
     return true;
   }
   if (boardMode && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/daily", "/api/leaderboard/streak"].includes(pathname)) {
