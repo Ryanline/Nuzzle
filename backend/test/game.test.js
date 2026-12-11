@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdtemp, stat } from "node:fs/promises";
 import os from "node:os";
@@ -8,9 +9,99 @@ import { abilityCatalog, contentSummary, encounterPokemon, itemCatalog, pokemonB
 import { GameStore, publicContent } from "../game-store.js";
 import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
+import { classicShinyRoll } from "../../frontend/classic-shiny-charms.js";
+import { classicAchievements } from "../classic-achievements.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
+
+test("Classic shiny charms stack and account catch counts survive a wipe", async (t) => {
+  const odds = [0, 1, 4, 5, 14, 15, 40].map(classicShinyRoll);
+  assert.deepEqual(odds.map(({ shinyNumerator }) => shinyNumerator), [4, 5, 5, 6, 6, 8, 8]);
+  assert.ok(odds.every(({ shinyDenominator }) => shinyDenominator === 8192));
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-shiny-charms-"));
+  const filename = path.join(directory, "game.json");
+  let now = new Date("2026-12-10T16:00:00Z");
+  const options = { classic: true, now: () => now };
+  const store = new GameStore(filename, options);
+  await store.initialize();
+
+  const shinyRolls = [];
+  const randomInt = crypto.randomInt;
+  t.mock.method(crypto, "randomInt", (...args) => {
+    if (args.length === 1 && args[0] === 8192) {
+      shinyRolls.push(args[0]);
+      return shinyRolls.length === 1 ? 0 : 4;
+    }
+    return randomInt(...args);
+  });
+  const { date } = await store.get("player");
+  await store.revealEncounter("player", 0, date);
+  const choice = { date, starterGroupId: "gen1", starterSpeciesId: "blastoise" };
+  const first = await store.claimClassicEncounter("player", 0, choice);
+  assert.equal(first.shinyCatches, 1);
+  assert.equal(first.shinyCharmEarners[1].id, first.roster[0].id);
+  assert.equal(first.shinyCharmEarners[1].spriteId, "blastoise");
+  await store.editClassicPokemon("player", first.roster[0].id, { kind: "nickname", value: "Blue" });
+  assert.equal((await store.claimClassicEncounter("player", 0, choice)).shinyCatches, 1);
+  await store.settleBattle("player", "loss", { won: false, battleDate: date });
+
+  now = new Date("2026-12-11T16:00:00Z");
+  const restored = new GameStore(filename, options);
+  await restored.initialize();
+  const next = await restored.get("player");
+  assert.equal(next.roster.length, 0);
+  assert.equal(next.shinyCatches, 1);
+  assert.deepEqual(next.shinyCharmEarners, first.shinyCharmEarners);
+  const collection = await restored.classicCollection("player");
+  assert.equal(collection.shinies[first.roster[0].id].customNickname, "Blue");
+  assert.equal(collection.shinies[first.roster[0].id].date, date);
+  assert.equal(collection.species.blastoise, true);
+  await restored.revealEncounter("player", 0, next.date);
+  const caught = await restored.claimClassicEncounter("player", 0, {
+    date: next.date, starterGroupId: "gen2", starterSpeciesId: "feraligatr",
+  });
+  assert.equal(caught.shinyCatches, 2);
+  assert.deepEqual(shinyRolls, [8192, 8192]);
+  assert.deepEqual(caught.shinyCharmEarners, first.shinyCharmEarners);
+
+  for (const [threshold, tier, starterGroupId, starterSpeciesId] of [
+    [5, 2, "gen3", "sceptile"],
+    [15, 3, "gen4", "empoleon"],
+  ]) {
+    restored.data.classicShinyCatches.player = threshold - 1;
+    const reset = await restored.resetForTesting("player");
+    await restored.revealEncounter("player", 0, reset.date);
+    const milestone = await restored.claimClassicEncounter("player", 0, {
+      date: reset.date, starterGroupId, starterSpeciesId,
+    });
+    assert.equal(milestone.shinyCatches, threshold);
+    assert.equal(milestone.shinyCharmEarners[tier].id, milestone.roster[0].id);
+    assert.equal(milestone.shinyCharmEarners[tier].spriteId, starterSpeciesId);
+  }
+});
+
+test("Classic achievements use completed daily wins and prioritize the battle a shiny fainted in", () => {
+  const partyIds = ["shiny", "second", "third", "fourth", "fifth", "sixth"];
+  const team = ["Blastoise", "Vaporeon", "Lapras", "Gyarados", "Starmie", "Kingdra"].map((species) => ({ species, moves: ["Surf"] }));
+  const record = {
+    classic: true, itemsSettled: true, challengeDate: "2026-12-10", createdAt: "2026-12-10T12:00:00Z",
+    trainerName: "Brock", partyIds, leadId: "shiny", playerTeam: team, result: { winner: "Player", faintedPokemonIds: ["shiny"] },
+  };
+  const result = classicAchievements([
+    record,
+    { ...record, challengeDate: "2026-12-11", createdAt: "2026-12-11T12:00:00Z", trainerName: "Misty",
+      result: { winner: "Misty", faintedPokemonIds: [] } },
+    { ...record, dailyAttemptReset: true, trainerName: "Sabrina" },
+    { ...record, partyIds: ["solo"], leadId: "solo", playerTeam: [{ species: "Charizard", moves: ["Flamethrower"] }], trainerName: "Blaine" },
+  ], { species: { blastoise: true }, shinies: { shiny: { id: "shiny", species: "blastoise" } } });
+  assert.deepEqual(result.defeatedLeaders, ["Brock", "Blaine"]);
+  assert.deepEqual(result.typeWins, ["Water"]);
+  assert.deepEqual(result.caught, ["blastoise"]);
+  assert.equal(result.shinies[0].battle.kind, "Lost in battle");
+  assert.equal(result.shinies[0].battle.trainer, "Brock");
+  assert.equal(result.shinies[0].battle.team.length, 6);
+});
 
 test("older catches use the highest base odds at their saved location and region", () => {
   assert.equal(highestClassicEncounterChance("gyarados", "Route 203", "Sinnoh"), 100);

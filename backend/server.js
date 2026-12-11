@@ -19,6 +19,8 @@ import { classicPokemonMatchups, pokemonMatchups } from "./pokemon-set-view.js";
 import { loadBoardCutover } from "./board-cutover.js";
 import { allTimeWinningStreak, classicStartDate, classicStreakCarry } from "./classic-cutover.js";
 import { gameDate } from "./game-clock.js";
+import { classicCatchableSpecies } from "./classic-encounters.js";
+import { classicAchievements } from "./classic-achievements.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
@@ -693,6 +695,20 @@ async function api(request, response, pathname) {
       ? await game.quoteTrainingBuild(user.id, pokemonTrainingMatch[1], body.build)
       : await game.applyTrainingBuild(user.id, pokemonTrainingMatch[1], body.build, body.expectedCost, body.idempotencyKey);
     json(response, 200, result);
+    return true;
+  }
+  if (classic && request.method === "GET" && pathname === "/api/achievements") {
+    const player = requirePlayer(request);
+    const collection = await game.classicCollection(player.id);
+    const history = [...battles.battles.values()].map(({ record }) => record).filter(({ userId }) => userId === player.id);
+    const pokedex = [...classicCatchableSpecies()].map((id) => Dex.species.get(id))
+      .filter(({ evos }) => !evos.some((name) => Dex.species.get(name).gen <= 4))
+      .map(({ id, name, num, spriteid, types, abilities, baseStats, tags }) => ({
+        id, name, num, spriteId: spriteid || id, types, ability: abilities[0], baseStats,
+        legendary: tags?.some((tag) => tag.includes("Legendary") || tag === "Mythical") ?? false,
+      }))
+      .sort((a, b) => a.num - b.num);
+    json(response, 200, { pokedex, ...classicAchievements(history, collection, classicPokemonDetails) });
     return true;
   }
   if (request.method === "POST" && pathname === "/api/battles") {

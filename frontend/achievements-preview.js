@@ -1,0 +1,319 @@
+import { shinyCharmMilestones } from "./classic-shiny-charms.js";
+
+// Sample progress for the localhost design preview.
+const gymRegions = [
+  ["Kanto", [
+    ["Boulder", "Brock", "brock-gen1rb"], ["Cascade", "Misty", "misty-gen1rb"], ["Thunder", "Lt. Surge", "ltsurge-gen1rb"], ["Rainbow", "Erika", "erika-gen1rb"],
+    ["Soul", "Koga", "koga-gen1rb"], ["Marsh", "Sabrina", "sabrina-gen1rb"], ["Volcano", "Blaine", "blaine-gen1rb"], ["Earth", "Giovanni", "giovanni-gen1rb"],
+  ]],
+  ["Johto", [
+    ["Zephyr", "Falkner", "falkner-gen2"], ["Hive", "Bugsy", "bugsy-gen2"], ["Plain", "Whitney", "whitney-gen2"], ["Fog", "Morty", "morty-gen2"],
+    ["Storm", "Chuck", "chuck-gen2"], ["Mineral", "Jasmine", "jasmine-gen2"], ["Glacier", "Pryce", "pryce-gen2"], ["Rising", "Clair", "clair-gen2"],
+  ]],
+  ["Hoenn", [
+    ["Stone", "Roxanne", "roxanne-gen3"], ["Knuckle", "Brawly", "brawly-gen3"], ["Dynamo", "Wattson", "wattson-gen3"], ["Heat", "Flannery", "flannery-gen3"],
+    ["Balance", "Norman", "norman-gen3"], ["Feather", "Winona", "winona-gen3"], ["Mind", "Tate and Liza", "tateandliza-gen3"], ["Rain", "Juan or Wallace", "wallace-gen3rs"],
+  ]],
+  ["Sinnoh", [
+    ["Coal", "Roark", "roark"], ["Forest", "Gardenia", "gardenia"], ["Cobble", "Maylene", "maylene"], ["Fen", "Crasher Wake", "crasherwake"],
+    ["Relic", "Fantina", "fantina"], ["Mine", "Byron", "byron"], ["Icicle", "Candice", "candice"], ["Beacon", "Volkner", "volkner"],
+  ]],
+];
+
+const defeatedLeaders = new Set(["Brock", "Sabrina", "Bugsy", "Morty"]);
+const gymBadges = gymRegions.flatMap(([, entries], row) => entries.map(([name, trainer, trainerSpriteId], column) =>
+  ({ name, gym: [row, column], trainer, trainerSpriteId, detail: `Defeat ${trainer}` })));
+const typeBadges = [
+  ["Normal", "silkscarf", "Eevee"], ["Fire", "charcoal", "Flareon"], ["Water", "mysticwater", "Vaporeon"],
+  ["Electric", "magnet", "Jolteon"], ["Grass", "miracleseed", "Leafeon"], ["Ice", "nevermeltice", "Glaceon"],
+  ["Fighting", "blackbelt", "Hitmonchan"], ["Poison", "poisonbarb", "Arbok"], ["Ground", "softsand", "Dugtrio"],
+  ["Flying", "sharpbeak", "Pidgeot"], ["Psychic", "twistedspoon", "Espeon"], ["Bug", "silverpowder", "Scyther"],
+  ["Rock", "hardstone", "Golem"], ["Ghost", "spelltag", "Gengar"], ["Dragon", "dragonfang", "Dragonite"],
+  ["Dark", "blackglasses", "Umbreon"], ["Steel", "metalcoat", "Steelix"], ["Fairy", "fairyfeather", "Sylveon"],
+].map(([type, item, mascot]) => ({
+  name: `${type} expert`, item, mascot, detail: `Win a daily battle with six ${type.toLowerCase()} type Pokémon`,
+}));
+const groups = [
+  { name: "Gym badges", badges: gymBadges },
+  { name: "Type badges", badges: typeBadges },
+];
+
+const shinyCollection = [
+  {
+    id: "nightlight", species: "crobat", customNickname: "Nightlight", metLocation: "Mt. Moon", metRegion: "Kanto", metChance: 69,
+    date: "2026-12-10", moves: ["Brave Bird", "Cross Poison", "U-turn", "Roost"],
+    battle: { trainer: "Brock", date: "2026-12-10", kind: "Lost in battle", fainted: true,
+      team: ["crobat", "blastoise", "nidoking", "jolteon", "arcanine", "gengar"] },
+  },
+  {
+    id: "cherry", species: "gyarados", customNickname: "Cherry", metLocation: "Lake Valor", metRegion: "Sinnoh", metChance: 55,
+    date: "2026-12-08", moves: ["Waterfall", "Crunch", "Ice Fang", "Dragon Dance"],
+    battle: { trainer: "Misty", date: "2026-12-09", kind: "Last battle", fainted: false,
+      team: ["gyarados", "lapras", "starmie", "vaporeon", "kingdra", "blastoise"] },
+  },
+  {
+    id: "peaches", species: "crobat", customNickname: "Peaches", metLocation: "Burned Tower", metRegion: "Johto", metChance: 5,
+    date: "2026-12-06", moves: ["Brave Bird", "Cross Poison", "U-turn", "Roost"],
+  },
+];
+const sampleCaught = new Set([
+  "venusaur", "charizard", "blastoise", "butterfree", "raticate", "fearow", "raichu", "nidoking", "arcanine",
+  "golduck", "alakazam", "golem", "tentacruel", "gengar", "exeggutor", "kingler", "starmie", "gyarados",
+  "lapras", "vaporeon", "jolteon", "zapdos", "crobat", "umbreon", "kingdra", "pelipper", "abomasnow",
+]);
+const shinyCharmBadges = shinyCharmMilestones.map(({ threshold, boost }, index) => ({
+  name: `Shiny charm ${index + 1}`,
+  charm: index + 1,
+  threshold,
+  boost,
+  detail: `Catch ${["one shiny", "five shinies", "fifteen shinies"][index]}.`,
+}));
+export const sampleShinyCharmEarners = {
+  1: { name: "Crobat", spriteId: "crobat" },
+  2: { name: "Umbreon", spriteId: "umbreon" },
+  3: { name: "Vaporeon", spriteId: "vaporeon" },
+};
+const badges = [...groups.flatMap(({ badges }) => badges), ...shinyCharmBadges];
+const sprite = (id, shiny = false) => `assets/showdown/gen5${shiny ? "-shiny" : ""}/${encodeURIComponent(id)}.png`;
+
+function badgeMedal(badge, itemSprite) {
+  if (badge.gym) {
+    const [row, column] = badge.gym;
+    // Crop the enlarged section of the supplied sheet. Each cell is 68px in the source.
+    return `<span class="achievement-gym-badge" style="background-position: -${70 + column * 34}px -${row * 34}px" aria-hidden="true"></span>`;
+  }
+  if (badge.item) return `<span class="achievement-expert-badge" aria-hidden="true">${itemSprite(badge.item)}</span>`;
+  return `<img class="achievement-charm" src="assets/achievements/shiny-charm-${badge.charm}.svg" alt="">`;
+}
+
+function badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample) {
+  const earnedCharms = shinyCharmBadges.filter(({ threshold }) => shinyCatches >= threshold);
+  const normalize = (name) => String(name ?? "").toLowerCase().replace(/^gym leader\s+/, "").replace(/[^a-z]/g, "");
+  const earnedLeaders = new Set([...(sample ? defeatedLeaders : progress.defeatedLeaders)].map(normalize));
+  const earnedTypes = new Set(sample ? typeBadges.map(({ name }) => name.split(" ")[0]) : progress.typeWins);
+  const hasGymBadge = ({ trainer }) => earnedLeaders.has(normalize(trainer))
+    || (trainer === "Juan or Wallace" && ["juan", "wallace"].some((name) => earnedLeaders.has(name)))
+    || (trainer === "Tate and Liza" && ["tateliza", "lizaandtate", "lizatate"].some((name) => earnedLeaders.has(name)));
+  let visibleGroups = [
+    { ...groups[0], badges: gymBadges.filter(hasGymBadge) },
+    { ...groups[1], badges: typeBadges.filter(({ name }) => earnedTypes.has(name.split(" ")[0])) },
+    { name: "Shiny charms", badges: earnedCharms },
+  ];
+  if (badgeSample === "none") visibleGroups = [];
+  if (badgeSample === "gym") visibleGroups = [{ name: "Gym badges", badges: gymBadges.slice(0, 1) }];
+  const nonemptyGroups = visibleGroups.filter(({ badges }) => badges.length);
+  if (!nonemptyGroups.length) return '<p class="achievement-empty">No badges</p>';
+  return nonemptyGroups.map(({ name, badges: groupBadges }) => `<section class="achievement-group">
+    <h3>${name}</h3>
+    <div class="achievement-grid">${groupBadges.map((badge) => `
+      <button type="button" class="achievement-tile" data-achievement-badge="${badges.indexOf(badge)}" aria-haspopup="dialog">
+        ${badgeMedal(badge, itemSprite)}<strong>${badge.name}${badge.gym ? "<br>badge" : ""}</strong>
+      </button>`).join("")}</div>
+  </section>`).join("");
+}
+
+function pokedexPanel() {
+  return `<div class="achievement-tools">
+    <input type="search" aria-label="Search Pokédex" placeholder="Search Pokédex" data-dex-search>
+    <select aria-label="Pokédex filter" data-dex-filter>
+      <option value="all">All Pokémon</option><option value="caught">Caught</option><option value="uncaught">Uncaught</option><option value="legendary">Legendary</option><option value="shiny">Shiny</option>
+    </select>
+  </div><ul class="achievement-dex-grid" data-dex-results></ul><p class="achievement-empty" data-dex-empty hidden>No Pokémon match.</p>`;
+}
+
+export function achievementsPreview({ header, back, itemSprite, shinyCatches = 0, badgeSample, progress, sample, error }) {
+  if (!progress) {
+    return `<section class="screen achievements-screen">${header}<div class="achievements-content">
+      <h2 class="achievements-title">Achievements</h2><div class="achievement-scroll"><p class="achievement-empty">${error ? "Could not load achievements." : "Loading achievements…"}</p></div>${back}
+    </div></section>`;
+  }
+  const sections = [["badges", "Badges", badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample)], ["pokedex", "Pokédex", pokedexPanel()]];
+  return `<section class="screen achievements-screen">${header}
+    <div class="achievements-content">
+      <h2 class="achievements-title">Achievements</h2>
+      <div class="achievement-sections" role="group" aria-label="Achievement sections">${sections.map(([id, name], index) => `
+        <button type="button" data-achievement-section="${id}" aria-controls="achievements-${id}" aria-pressed="${index === 0}">${name}</button>`).join("")}</div>
+      <div class="achievement-pager"><div class="achievement-track">${sections.map(([id, , content], index) => `
+        <div class="achievement-scroll" id="achievements-${id}"${index ? ' inert aria-hidden="true"' : ""}>${content}</div>`).join("")}</div></div>
+      ${back}
+    </div>
+    <dialog class="achievement-dialog" aria-labelledby="achievement-dialog-title">
+      <form method="dialog"><button class="result-close" aria-label="Close details">×</button></form>
+      <div data-achievement-dialog-content></div>
+    </dialog>
+  </section>`;
+}
+
+export function bindAchievementsPreview(app, { progress, sample, monTip, pokemonMetLabel, pokemonDisplayName, formatGameDate, escapeHtml, itemSprite, shinyCharmEarners }) {
+  const screen = app.querySelector(".achievements-screen");
+  if (!screen || !progress) return;
+  const { pokedex } = progress;
+  const pager = screen.querySelector(".achievement-pager");
+  const track = screen.querySelector(".achievement-track");
+  const sections = [...screen.querySelectorAll("[data-achievement-section]")];
+  const panels = sections.map((tab) => screen.querySelector(`#${tab.getAttribute("aria-controls")}`));
+  let current = 0;
+  const positionTrack = (offset = 0) => {
+    track.style.transform = `translate3d(calc(${current * -100}% + ${offset}px), 0, 0)`;
+  };
+  const selectSection = (index) => {
+    if (!sections[index]) return;
+    current = index;
+    sections.forEach((tab, position) => {
+      tab.setAttribute("aria-pressed", position === index);
+      panels[position].inert = position !== index;
+      panels[position].setAttribute("aria-hidden", position !== index);
+    });
+    track.classList.remove("dragging");
+    positionTrack();
+  };
+  sections.forEach((button, index) => {
+    let tabTap;
+    button.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") tabTap = { x: event.clientX, y: event.clientY };
+    });
+    button.addEventListener("pointerup", (event) => {
+      if (tabTap && Math.hypot(event.clientX - tabTap.x, event.clientY - tabTap.y) < 10) selectSection(index);
+      tabTap = null;
+    });
+    button.addEventListener("pointercancel", () => { tabTap = null; });
+    button.addEventListener("click", () => selectSection(index));
+  });
+  let swipe;
+  let suppressClickUntil = 0;
+  let openDexEntry;
+  pager.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary) return;
+    suppressClickUntil = 0;
+    if (event.pointerType === "mouse" || event.target.closest("input, select")) return;
+    swipe = { id: event.pointerId, x: event.clientX, y: event.clientY, target: event.target };
+  });
+  pager.addEventListener("pointermove", (event) => {
+    if (swipe?.id !== event.pointerId) return;
+    const dx = event.clientX - swipe.x;
+    const dy = event.clientY - swipe.y;
+    if (!swipe.dragging) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
+      swipe.dragging = true;
+      track.classList.add("dragging");
+      pager.setPointerCapture(event.pointerId);
+    }
+    const beyondEdge = !sections[current - Math.sign(dx)];
+    positionTrack(beyondEdge ? dx * .18 : Math.max(-pager.clientWidth, Math.min(dx, pager.clientWidth)));
+  });
+  const finishSwipe = (event) => {
+    if (swipe?.id !== event.pointerId) return;
+    const { target, x, y, dragging } = swipe;
+    const dx = event.clientX - x;
+    const dy = event.clientY - y;
+    swipe = null;
+    if (event.type === "pointerup" && !dragging && Math.hypot(dx, dy) < 10) {
+      openDexEntry?.(target);
+      return;
+    }
+    if (dragging) suppressClickUntil = performance.now() + 250;
+    const direction = event.type === "pointerup" && dragging && Math.abs(dx) >= 42 ? Math.sign(dx) : 0;
+    const next = current - direction;
+    selectSection(sections[next] ? next : current);
+  };
+  pager.addEventListener("pointercancel", finishSwipe);
+  pager.addEventListener("pointerup", finishSwipe);
+  pager.addEventListener("click", (event) => {
+    if (event.detail && performance.now() < suppressClickUntil) event.stopImmediatePropagation();
+  }, true);
+
+  const dexSearch = screen.querySelector("[data-dex-search]");
+  const dexFilter = screen.querySelector("[data-dex-filter]");
+  const dexResults = screen.querySelector("[data-dex-results]");
+  const searchText = (value) => value.toLowerCase().trim();
+  const catalog = new Map(pokedex.map((entry) => [entry.id, entry]));
+  const shiniesBySpecies = new Map();
+  const caughtSpecies = sample ? sampleCaught : new Set(progress.caught);
+  for (const entry of sample ? shinyCollection : progress.shinies) {
+    const pokemon = catalog.get(entry.species);
+    if (!pokemon) continue;
+    const specimens = shiniesBySpecies.get(entry.species) || [];
+    specimens.push({ ...pokemon, ...entry, shiny: true, item: "None" });
+    shiniesBySpecies.set(entry.species, specimens);
+  }
+  const filterDex = () => {
+    panels[1].scrollTop = 0;
+    const query = searchText(dexSearch.value);
+    const matches = pokedex.filter(({ id, name, legendary }) => {
+      const shiny = shiniesBySpecies.has(id);
+      const status = shiny || caughtSpecies.has(id) ? "caught" : "uncaught";
+      const matchesQuery = searchText(name).includes(query) || shiniesBySpecies.get(id)?.some(({ customNickname }) => searchText(customNickname || "").includes(query));
+      const filter = dexFilter.value;
+      return matchesQuery && (filter === "all" || filter === status || (filter === "shiny" && shiny) || (filter === "legendary" && legendary));
+    });
+    dexResults.innerHTML = matches.map(({ id, spriteId, name }) => {
+      const shiny = shiniesBySpecies.has(id);
+      const caught = shiny || caughtSpecies.has(id);
+      const img = `<img class="sprite" src="${sprite(spriteId, shiny)}" alt="${shiny ? "" : escapeHtml(name)}" loading="lazy">`;
+      return `<li class="${caught ? "caught" : "uncaught"}">${shiny
+        ? `<button type="button" data-dex-entry="${escapeHtml(id)}" aria-haspopup="dialog" aria-label="Inspect shiny ${escapeHtml(name)}">${img}</button>`
+        : img}</li>`;
+    }).join("");
+    screen.querySelector("[data-dex-empty]").hidden = matches.length > 0;
+  };
+  dexSearch.addEventListener("input", filterDex);
+  dexFilter.addEventListener("change", filterDex);
+  filterDex();
+
+  const dialog = screen.querySelector("dialog");
+  const dialogContent = dialog.querySelector("[data-achievement-dialog-content]");
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+  });
+  screen.querySelectorAll("[data-achievement-badge]").forEach((button) => button.addEventListener("click", () => {
+    const badge = badges[Number(button.dataset.achievementBadge)];
+    const earner = shinyCharmEarners?.[badge.charm];
+    const portrait = badge.gym ? `<img class="achievement-detail-sprite" src="assets/showdown/trainers/${badge.trainerSpriteId}.png" alt="${badge.trainer}">`
+      : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascot.toLowerCase())}" alt="${badge.mascot}">`
+      : earner ? `<img class="achievement-detail-sprite" src="${sprite(earner.spriteId, true)}" alt="Shiny ${escapeHtml(earner.name)}">` : "";
+    dialog.classList.remove("achievement-lineup-dialog");
+    dialogContent.innerHTML = `${badgeMedal(badge, itemSprite)}<h3 id="achievement-dialog-title">${badge.name}${badge.gym ? " badge" : ""}</h3>
+      <p>${badge.detail}${badge.charm ? `<br>+${badge.boost}% shiny odds` : ""}</p>${portrait}`;
+    dialog.showModal();
+  }));
+
+  const nameOf = (mon) => pokemonDisplayName(mon.name, mon.customNickname);
+  function showShinyDetails(specimens, selected = 0) {
+    const mon = specimens[selected];
+    const battle = mon.battle;
+    const lineup = battle?.team.map((entry, index) => {
+      if (typeof entry === "string") return index === 0 ? mon : { ...catalog.get(entry), item: "None", moves: [] };
+      return index === 0 ? { ...entry, ...mon, moves: entry.moves, item: entry.item } : entry;
+    }) || [];
+    const catchDate = mon.date ? ` - <time datetime="${escapeHtml(mon.date)}">${formatGameDate(mon.date)}</time>` : "";
+    dialog.classList.add("achievement-lineup-dialog");
+    dialogContent.innerHTML = `<h3 id="achievement-dialog-title">${escapeHtml(nameOf(mon))}</h3>
+      <p>Met: ${escapeHtml(pokemonMetLabel(mon))}${catchDate}</p>
+      ${specimens.length > 1 ? `<div class="achievement-sections achievement-specimens" aria-label="Shiny catches">${specimens.map((entry, index) => `
+        <button type="button" data-specimen="${index}" aria-pressed="${selected === index}">${escapeHtml(entry.customNickname)}</button>`).join("")}</div>` : ""}
+      ${battle ? `<p>${escapeHtml(battle.kind)} - ${escapeHtml(battle.trainer)} - <time datetime="${escapeHtml(battle.date)}">${formatGameDate(battle.date)}</time></p>
+      <div class="leaderboard-team achievement-lineup" aria-label="Battle lineup">${lineup.map((member, index) => `
+        <button type="button" class="leaderboard-mon${index === 0 && battle.fainted ? " leaderboard-fainted" : ""}" data-lineup-mon="${index}" aria-pressed="${index === 0}"
+          aria-label="Inspect ${escapeHtml(nameOf(member))}${index === 0 && battle.fainted ? ", fainted" : ""}"><img class="sprite" src="${sprite(member.spriteId, member.shiny)}" alt=""></button>`).join("")}</div>` : ""}
+      <div class="achievement-mon-details" data-shiny-details>${monTip(lineup[0] || { ...mon, moves: mon.moves || [] })}</div>`;
+    dialogContent.querySelectorAll("[data-specimen]").forEach((button) => button.addEventListener("click", () => {
+      showShinyDetails(specimens, Number(button.dataset.specimen));
+      dialogContent.querySelector('[data-specimen][aria-pressed="true"]')?.focus();
+    }));
+    const lineupButtons = [...dialogContent.querySelectorAll("[data-lineup-mon]")];
+    lineupButtons.forEach((button, index) => button.addEventListener("click", () => {
+      lineupButtons.forEach((member) => member.setAttribute("aria-pressed", member === button));
+      dialogContent.querySelector("[data-shiny-details]").innerHTML = monTip(lineup[index]);
+    }));
+  }
+  openDexEntry = (target) => {
+    const id = target.closest("[data-dex-entry]")?.dataset.dexEntry;
+    const specimens = shiniesBySpecies.get(id);
+    if (!specimens?.length || dialog.open) return;
+    showShinyDetails(specimens);
+    dialog.showModal();
+  };
+  dexResults.addEventListener("click", (event) => openDexEntry(event.target));
+}

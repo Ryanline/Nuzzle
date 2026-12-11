@@ -19,8 +19,9 @@ import { generateEncounterMoves } from "./movesets.js";
 import { boostsEvasion } from "./move-rules.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
 import { isClassicSpecies } from "./classic-rules.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicShinyDenominator, classicStarterGroups, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicStarterGroups, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
 import { nuzzleHeldItems, nuzzleLearnset } from "./nuzzle-board.js";
+import { classicShinyRoll, shinyCharmMilestones } from "../frontend/classic-shiny-charms.js";
 
 const require = createRequire(import.meta.url);
 const { Dex, toID } = require("pokemon-showdown");
@@ -97,7 +98,7 @@ function defaultMoves(speciesId) {
   return generateEncounterMoves(speciesId);
 }
 
-function createPokemon(speciesData, { shinyDenominator = 4096, build } = {}) {
+function createPokemon(speciesData, { shinyDenominator = 4096, shinyNumerator = 1, build } = {}) {
   const ability = build ? build.ability : randomChoice(speciesData.ordinaryAbilities);
   return {
     id: speciesData.id,
@@ -109,7 +110,7 @@ function createPokemon(speciesData, { shinyDenominator = 4096, build } = {}) {
     level: 100,
     ability,
     gender: randomGender(speciesData),
-    shiny: crypto.randomInt(shinyDenominator) === 0,
+    shiny: crypto.randomInt(shinyDenominator) < shinyNumerator,
     heldItemId: speciesData.id === "snorlax" ? "leftovers" : null,
     moves: build ? [...build.moves] : defaultMoves(speciesData.id),
   };
@@ -274,9 +275,10 @@ function planClassicDailyLocations(run) {
   });
 }
 
-function catchClassicPokemon(run, encounter, speciesId, metChance) {
+function catchClassicPokemon(run, data, encounter, speciesId, metChance) {
+  const shinyCatches = data.classicShinyCatches;
   const pokemon = createPokemon(pokemonById.get(speciesId), {
-    shinyDenominator: classicShinyDenominator,
+    ...classicShinyRoll(shinyCatches[run.userId]),
     build: classicEncounterBuild(speciesId),
   });
   Object.assign(pokemon, { id: crypto.randomBytes(16).toString("hex"), heldItemId: null, ...classicMetLocation(encounter), metChance });
@@ -284,6 +286,31 @@ function catchClassicPokemon(run, encounter, speciesId, metChance) {
   run.roster.push(pokemon);
   run.classicCaughtSpecies.push(speciesId);
   planClassicDailyLocations(run);
+  rememberClassicCatch(data.classicCollections[run.userId], pokemon, run.daily.date);
+  if (pokemon.shiny) {
+    const count = ++shinyCatches[run.userId];
+    const tier = shinyCharmMilestones.findIndex(({ threshold }) => count === threshold) + 1;
+    if (tier) {
+      const earners = data.classicShinyCharmEarners[run.userId] ||= {};
+      earners[tier] = { id: pokemon.id, name: pokemon.name, spriteId: pokemon.spriteId };
+    }
+  }
+}
+
+function rememberClassicCatch(collection, pokemon, date) {
+  collection.species[pokemon.speciesId] = true;
+  if (!pokemon.shiny) return;
+  const existing = collection.shinies[pokemon.id];
+  collection.shinies[pokemon.id] = {
+    id: pokemon.id,
+    name: pokemon.name,
+    species: pokemon.speciesId,
+    spriteId: pokemon.spriteId,
+    shiny: true,
+    ...pokemonEncounterOrigin(pokemon),
+    customNickname: pokemon.nickname ?? existing?.customNickname ?? null,
+    date: existing?.date ?? date ?? null,
+  };
 }
 
 function classicMetLocation(encounter) {
@@ -682,6 +709,36 @@ export class GameStore {
       let run = this.data.runs[userId];
       if (this.classic) {
         run ||= this.data.runs[userId] = newRun(userId, date);
+        this.data.classicShinyCatches ||= {};
+        this.data.classicShinyCharmEarners ||= {};
+        this.data.classicCollections ||= {};
+        if (!this.data.classicCollections[userId]) {
+          const collection = { species: {}, shinies: {} };
+          const collectRun = (saved) => {
+            for (const species of saved.classicCaughtSpecies || []) collection.species[species] = true;
+            for (const pokemon of saved.roster || []) rememberClassicCatch(collection, pokemon);
+            for (const encounter of saved.daily?.encounters || []) {
+              if (!encounter.claimed) continue;
+              for (const pokemon of encounter.pokemon) rememberClassicCatch(collection, pokemon, saved.daily.date);
+            }
+          };
+          const archives = await readdir(this.archiveDirectory).catch((error) => {
+            if (error.code === "ENOENT") return [];
+            throw error;
+          });
+          const archiveKey = `--${String(userId).replace(/[^a-z0-9-]/gi, "_")}--`;
+          for (const name of archives.filter((name) => name.includes(archiveKey) && name.endsWith(".json.gz")).sort()) {
+            try {
+              const archive = JSON.parse((await gunzipAsync(await readFile(path.join(this.archiveDirectory, name)))).toString("utf8"));
+              if (archive.run?.userId === userId && archive.run.classicCaughtSpecies) collectRun(archive.run);
+            } catch (error) {
+              console.error("Could not recover Classic catch history from archive:", error);
+            }
+          }
+          collectRun(run);
+          this.data.classicCollections[userId] = collection;
+          this.data.classicShinyCatches[userId] = Math.max(this.data.classicShinyCatches[userId] ?? 0, Object.keys(collection.shinies).length);
+        }
         if (run.classicWipedOn && run.classicWipedOn < date) run = this.data.runs[userId] = nextClassicRun(run, date);
         run.classicCaughtSpecies = [...classicSeen(run)];
         run.classicVisitedLocations ||= [...new Set(run.daily?.encounters.flatMap(({ locationId }) => locationId ? [locationId] : []))];
@@ -761,7 +818,12 @@ export class GameStore {
     return {
       runId: run.id,
       date: run.daily.date,
-      ...(this.classic ? { wiped: Boolean(run.classicWipedOn), maxEncounterRows: classicMaxEncounterRows } : {}),
+      ...(this.classic ? {
+        wiped: Boolean(run.classicWipedOn),
+        maxEncounterRows: classicMaxEncounterRows,
+        shinyCatches: this.data.classicShinyCatches?.[run.userId] ?? 0,
+        shinyCharmEarners: this.data.classicShinyCharmEarners?.[run.userId] ?? {},
+      } : {}),
       ...(!this.classic ? { money: run.money, inventory: { ...run.inventory }, purchasedUnique: [...run.purchasedUnique] } : {}),
       roster: run.roster.map((pokemon) => ({
         ...pokemonView(pokemon),
@@ -785,6 +847,10 @@ export class GameStore {
 
   async get(userId) {
     return this.mutate(userId, (run) => this.publicState(run));
+  }
+
+  async classicCollection(userId) {
+    return this.mutate(userId, () => structuredClone(this.data.classicCollections[userId]));
   }
 
   classicPokemonDetails(userId, pokemonId) {
@@ -842,7 +908,7 @@ export class GameStore {
       } else if (action === "back" && starterGroupId === "gen1" && encounter.starterPreview === "gen1") {
         encounter.starterPreview = null;
         encounter.kantoBacks = (encounter.kantoBacks || 0) + 1;
-        if (encounter.kantoBacks === 7) catchClassicPokemon(run, encounter, "pikachu");
+        if (encounter.kantoBacks === 7) catchClassicPokemon(run, this.data, encounter, "pikachu");
       } else {
         encounter.starterPreview = null;
         encounter.kantoBacks = 0;
@@ -906,7 +972,7 @@ export class GameStore {
         run.roster = run.roster.filter(({ id }) => id !== farewellPokemonId);
         run.teamIds = run.teamIds.filter((id) => id !== farewellPokemonId);
       }
-      catchClassicPokemon(run, encounter, selected, metChance);
+      catchClassicPokemon(run, this.data, encounter, selected, metChance);
       return this.publicState(run);
     });
   }
@@ -933,6 +999,8 @@ export class GameStore {
         }
         if (nickname) pokemon.nickname = nickname;
         else delete pokemon.nickname;
+        const shiny = this.data.classicCollections[userId].shinies[pokemon.id];
+        if (shiny) shiny.customNickname = nickname || null;
       } else if (kind === "ability") {
         const ability = [...species.ordinaryAbilities, species.hiddenAbility].find((name) => name && toID(name) === value);
         if (!ability) gameError(`That ability is unavailable to ${species.name}.`);

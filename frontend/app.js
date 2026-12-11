@@ -1,4 +1,5 @@
 import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js";
+import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners } from "./achievements-preview.js";
 
 (function () {
   "use strict";
@@ -41,6 +42,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   const previewParams = new URLSearchParams(location.search);
   const placeTrainer = localPreview && previewParams.has("place-trainer");
   const previewStreak = localPreview && previewParams.has("preview-streak");
+  const previewAchievements = localPreview && previewParams.has("preview-achievements");
+  const previewBadgeSample = previewParams.get("preview-badges");
+  const previewShinyCatchCount = previewParams.get("preview-shiny-catches");
+  let achievementData = null;
+  let achievementError = false;
   const trainerPlacementKey = "nuzzleTrainerPlacement";
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest("[data-trainer-pokemon], [data-battler-tip], [data-leaderboard-mon], [data-result-mon], [data-reference-mon]")) hideTooltip();
@@ -824,6 +830,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
         <button class="gloss-button yellow" data-route="pc">Pokémon</button>
         <button class="gloss-button green" data-route="encounters">Encounters</button>
         <button class="gloss-button blue" data-route="leaderboard">Leaderboard</button>
+        <button class="gloss-button purple" data-route="achievements">Achievements</button>
         <button class="gloss-button slate" data-route="settings">More</button>
       </nav>`;
     }
@@ -1939,6 +1946,11 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     return `<span class="item-icon ${iconClass}" aria-hidden="true">${sprite}</span>`;
   }
 
+  function achievementItemSprite(id) {
+    const item = shopItems.find((item) => item.id === id);
+    return Number.isInteger(item?.spriteNumber) ? heldItemSprite(item) : "";
+  }
+
   function itemHolders(itemId, excludingPokemonId = null) {
     return Object.values(mons).filter((pokemon) => pokemon.id !== excludingPokemonId && pokemon.heldItemId === itemId);
   }
@@ -2335,12 +2347,38 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     }
     hideTooltip();
     const screens = { home, lead, battle, pc, bag, encounters: () => encountersScreen(!app.querySelector(".encounter-stage")), mart, builder: boardBuilder, leaderboard: todayState.classic || todayState.board ? boardLeaderboard : leaderboardScreen, settings: settingsScreen, config: configScreen };
+    const achievementProgress = achievementData?.userId === currentUser?.id ? achievementData?.progress : null;
+    const sampleCharms = previewAchievements && /^\d+$/.test(previewShinyCatchCount ?? "");
+    if (todayState.classic) {
+      screens.achievements = () => achievementsPreview({
+        header: header(), back: backButton(), itemSprite: achievementItemSprite,
+        badgeSample: previewAchievements ? previewBadgeSample : null,
+        shinyCatches: sampleCharms ? Number(previewShinyCatchCount) : (gameState?.shinyCatches ?? 0),
+        progress: achievementProgress, sample: previewAchievements, error: achievementError,
+      });
+    }
     app.innerHTML = `${screens[route] ? screens[route]() : simpleScreen(route)}${welcomeCard()}`;
     bind();
+    if (route === "achievements") bindAchievementsPreview(app, {
+      progress: achievementProgress, sample: previewAchievements, monTip, pokemonMetLabel, pokemonDisplayName, formatGameDate, escapeHtml, itemSprite: achievementItemSprite,
+      shinyCharmEarners: sampleCharms ? sampleShinyCharmEarners : gameState?.shinyCharmEarners,
+    });
     if (todayState.board) bindBoard();
     if (pendingBattleAnimation && route === "battle") requestAnimationFrame(playPendingBattleAnimation);
     leaderboardScrollCaptureLocked = false;
     updateCountdown();
+  }
+
+  async function loadAchievements() {
+    const userId = currentUser?.id;
+    achievementError = false;
+    try {
+      const progress = await apiRequest("/api/achievements");
+      if (userId === currentUser?.id) achievementData = { userId, progress };
+    } catch {
+      if (userId === currentUser?.id) achievementError = true;
+    }
+    if (route === "achievements" && userId === currentUser?.id) render();
   }
 
   function pokemonDisplayName(speciesName, nickname) {
@@ -4085,6 +4123,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (opensFinishedResult && battleState.winner === "Player") void refreshVictoryStanding();
       if (route === "config" && !adminConfig) void loadAdminConfig();
       if (route === "leaderboard") void loadLeaderboard();
+      if (route === "achievements") void loadAchievements();
     }));
     document.querySelectorAll("[data-open-more-card]").forEach((button) => button.addEventListener("click", () => {
       moreCardOpen = button.dataset.openMoreCard;
@@ -4724,12 +4763,12 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (!todayState.board) await loadContent();
       const result = await apiRequest("/api/auth/me");
       currentUser = result.user;
-      welcomeOpen = Boolean(currentUser && !currentUser.welcomeSeen);
+      welcomeOpen = Boolean(currentUser && !currentUser.welcomeSeen && !previewAchievements);
       welcomeError = "";
       loadTrainerDraft();
       if (currentUser) {
         await loadGame();
-        await resumeBattle(false);
+        if (!previewAchievements) await resumeBattle(false);
       }
     } catch {
       currentUser = null;

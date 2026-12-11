@@ -14,7 +14,6 @@ import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
 const { Dex } = createRequire(import.meta.url)("pokemon-showdown");
 
 export const classicRosterLimit = 24;
-export const classicShinyDenominator = 2048;
 export const classicStarterGroups = [
   { id: "gen1", label: "Gen 1", region: "Kanto", species: ["venusaur", "charizard", "blastoise"] },
   { id: "gen2", label: "Gen 2", region: "Johto", species: ["meganium", "typhlosion", "feraligatr"] },
@@ -251,6 +250,15 @@ const locationPools = new Map(locations.map(({ id, methods }) => [
   id, new Set(methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))),
 ]));
 const locationSpecies = new Set([...locationPools.values()].flatMap((pool) => [...pool]));
+export function classicCatchableSpecies() {
+  return new Set([
+    ...locationSpecies,
+    ...legendaryByLocation.values(),
+    ...classicStarterGroups.flatMap(({ species }) => species),
+    "pikachu", // The Kanto starter preview can award Pikachu.
+  ]);
+}
+
 export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ id, methods }) =>
   methods.map(({ spawns }) => spawns.length + Number(legendaryByLocation.has(id)))));
 const encounterBuilds = new Map();
