@@ -214,6 +214,23 @@ test("battle state exposes substitutes, screens, hazards, and weather for visual
   assert.ok(state.log.some((entry) => entry.text === "Mew made a substitute!"));
 });
 
+test("Classic battle reference identifies exactly which opponent slot fainted", async () => {
+  const { service } = await serviceFixture();
+  const initial = await service.create({
+    partyIds: ["mew"],
+    leadId: "mew",
+    playerTeam: [{ species: "Mew", level: 100, moves: ["Psychic"] }],
+    opponentTeam: [
+      { name: "First Magikarp", species: "Magikarp", level: 1, moves: ["Splash"] },
+      { name: "Second Magikarp", species: "Magikarp", level: 1, moves: ["Splash"] },
+    ],
+    classic: true,
+  });
+  const faintedIndex = initial.opponent.active.startingName === "First Magikarp" ? 0 : 1;
+  const after = await service.get(initial.id).choose({ type: "move", slot: 1 }, initial.rqid);
+  assert.deepEqual(after.reference.opponent.map(({ fainted }) => fainted), [faintedIndex === 0, faintedIndex === 1]);
+});
+
 test("a slower move animates into an empty slot after Explosion without dealing damage", async (t) => {
   const { service } = await serviceFixture();
   t.mock.method(BattleController.prototype, "legalSwitchSlots", () => []);

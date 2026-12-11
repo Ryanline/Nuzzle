@@ -1557,7 +1557,10 @@ export class BattleController {
         team: opponentTeam,
       },
       ...(this.record.classic ? { reference: {
-        opponent: (this.record.opponentTeam || []).map(pokemonSetView),
+        opponent: battle.p2.team.map((set) => ({
+          ...pokemonSetView(set),
+          fainted: battle.p2.pokemon.some((pokemon) => pokemon.set === set && pokemon.fainted),
+        })),
         player: (this.record.partyIds || []).flatMap((id) => {
           const set = this.record.playerTeam?.[playerTeamIds(this.record).indexOf(id)];
           return set ? [pokemonSetView(set)] : [];

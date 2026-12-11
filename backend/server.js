@@ -459,9 +459,18 @@ async function api(request, response, pathname) {
     const best = allTimeWinningStreak(history, date, identity);
     let longestStreak = null;
     if (best) {
-      const { loss, ...record } = best;
+      const { loss, lastWin, ...record } = best;
       const team = loss ? classicBattleTeam(loss, null, classicPokemonDetails) : [];
-      longestStreak = { ...record, loss: loss ? { trainer: loss.trainerName, team } : null };
+      longestStreak = {
+        ...record,
+        loss: loss ? { trainer: loss.trainerName, team } : null,
+        missedDay: Object.hasOwn(best, "lastWin"),
+        lastWin: lastWin ? {
+          date: lastWin.challengeDate,
+          trainer: lastWin.trainerName,
+          team: classicBattleTeam(lastWin, null, classicPokemonDetails),
+        } : null,
+      };
     }
     json(response, 200, { date, longestStreak, entries: battles.classicLeaderboard(date, identity, player.id, classicPokemonDetails) });
     return true;

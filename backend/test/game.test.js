@@ -69,13 +69,14 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   const party = state.roster.slice(0, 6).map(({ id }) => id);
   const bench = state.roster.slice(6).map(({ id }) => id);
   await store.setTeam("player", party.slice(0, 5));
-  await assert.rejects(store.battleTeam("player", party.slice(0, 5), party[0]), /exactly six/);
+  await assert.rejects(store.battleTeam("player", party.slice(0, 5), party[0]), /Finish today's encounters/);
   assert.equal((await store.setTeam("player", party)).battleUnlocked, false);
   await assert.rejects(store.battleTeam("player", party, party[0]), /Finish today's encounters/);
   state = await catchFrom(11);
   bench.push(state.roster.at(-1).id);
   assert.equal(state.battleUnlocked, true);
   assert.equal(new Set(state.roster.map(({ speciesId }) => speciesId)).size, 12);
+  await assert.rejects(store.battleTeam("player", party.slice(0, 5), party[0]), /exactly six/);
   assert.equal((await store.battleTeam("player", party, party[2])).length, 6);
   const edited = await store.editClassicPokemon("player", party[0], { kind: "item", value: "eviolite" });
   assert.equal(edited.roster[0].heldItemId, "eviolite");
@@ -135,32 +136,38 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   assert.notEqual(recovered.encounters[1].locations[0].id, "sinjoh-ruins");
 });
 
-test("short Classic rosters get enough encounters to reach eight without rerolling today's offers", async () => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-recovery-"));
-  const filename = path.join(directory, "game.json");
+test("a short Classic team must finish its encounters and bring every remaining Pokémon", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-short-team-"));
   let now = new Date("2026-12-09T16:00:00Z");
-  const options = { classic: true, now: () => now };
-  const store = new GameStore(filename, options);
+  const store = new GameStore(path.join(directory, "game.json"), { classic: true, now: () => now });
   await store.initialize();
   const { date } = await store.get("player");
   await store.revealEncounter("player", 0, date);
   await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "blastoise" });
-
   now = new Date("2026-12-10T16:00:00Z");
-  const nextDay = await store.get("player");
-  assert.equal(nextDay.roster.length + nextDay.encounters.length, 8);
-  // Save an existing, partially revealed day with the old three-slot allocation.
-  const oldOffer = (await store.revealEncounter("player", 0, nextDay.date)).encounters[0];
-  store.data.runs.player.daily.encounters.length = 3;
-  await store.save();
-
-  const restored = new GameStore(filename, options);
-  await restored.initialize();
-  assert.equal(restored.data.runs.player.daily.encounters.length, 7);
-  const state = await restored.get("player");
-  assert.deepEqual(state.encounters[0], oldOffer);
-  assert.deepEqual(state.roster, nextDay.roster);
-  assert.deepEqual(await restored.get("player"), state);
+  const daily = await store.get("player");
+  assert.equal(daily.encounters.length, 3);
+  const starterId = daily.roster[0].id;
+  await store.setTeam("player", [starterId]);
+  await assert.rejects(store.battleTeam("player", [starterId], starterId), /Finish today's encounters/);
+  let state = daily;
+  for (let slot = 0; slot < daily.encounters.length; slot++) {
+    const revealed = await store.revealEncounter("player", slot, daily.date);
+    const [location] = revealed.encounters[slot].locations;
+    state = await store.claimClassicEncounter("player", slot, {
+      date: daily.date, locationId: location.id, methodId: location.methods[0].id,
+    });
+  }
+  const party = state.roster.map(({ id }) => id);
+  assert.equal(party.length, 4);
+  assert.equal(state.battleTeamSize, party.length);
+  assert.equal(state.battleUnlocked, false);
+  await assert.rejects(store.battleTeam("player", [starterId], starterId), /Bring every Pokémon/);
+  assert.equal((await store.setTeam("player", party)).battleUnlocked, true);
+  assert.equal((await store.battleTeam("player", party, starterId)).length, 4);
+  state = await store.settleBattle("player", "battle", { faintedPokemonIds: party.slice(1), won: true, battleDate: daily.date });
+  assert.equal(state.roster.length, 1);
+  assert.equal((await store.get("player")).encounters.length, 3);
 });
 
 test("a classic loss wipes the run and resets location history the next day", async () => {

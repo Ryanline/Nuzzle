@@ -38,6 +38,8 @@ test("classic cutover carries the final board streak and displays its length on 
   assert.equal(service.currentStreak("guest", classicStartDate), 1);
   assert.equal(service.currentStreak("alice", "2026-12-10"), 0);
   assert.equal(service.currentStreak("guest", "2026-12-10"), 0);
+  assert.equal(service.currentStreak("bob", "2026-12-10"), 2);
+  assert.equal(service.currentStreak("bob", "2026-12-11"), 0);
 });
 
 test("restarting a winning streak keeps the completed daily attempt", async () => {
@@ -65,7 +67,7 @@ test("the all-time record joins wins across modes and dates the day the streak b
   const holder = { usernames: ["Player"] };
   const loss = win("2026-12-10", { result: { winner: "Brock" } });
   assert.deepEqual(read(wins), { ...holder, days: 3, endedOn: null, loss: null });
-  assert.deepEqual(read(wins, "2026-12-11"), { ...holder, days: 3, endedOn: "2026-12-10", loss: null, avatarSpriteId: null });
+  assert.deepEqual(read(wins, "2026-12-11"), { ...holder, days: 3, endedOn: "2026-12-10", loss: null, lastWin: wins[2], avatarSpriteId: null });
   assert.deepEqual(read([...wins, loss]), { ...holder, days: 3, endedOn: "2026-12-10", loss, avatarSpriteId: null });
   assert.equal(read([...wins, win("2026-12-11"), loss], "2026-12-11").loss, loss);
   assert.deepEqual(read(wins, "2026-12-10", () => ({ username: "Player", streakStartDate: "2026-12-09" })),
@@ -90,5 +92,5 @@ test("ongoing ties share the record until all holders lose, then only a longer s
     { days: 3, usernames: ["Challenger"], endedOn: null, loss: null });
   const matchedBeforeLoss = [...wins, firstLoss, lastLoss, laterTie[0], record("Challenger", "11", "Player", 13)];
   assert.deepEqual(read("11", matchedBeforeLoss), { days: 2, usernames: ["Challenger"], endedOn: null, loss: null });
-  assert.deepEqual(read("12", [...wins, firstLoss]), { ...ended, loss: null });
+  assert.deepEqual(read("12", [...wins, firstLoss]), { ...ended, loss: null, lastWin: wins[3] });
 });

@@ -186,63 +186,32 @@ function ensureLegacyDaily(run, date) {
   if (opening) run.starterGuarantee = false;
 }
 
-function classicLocationEncounter(optional = false) {
-  return { kind: "classic-location", locationIds: classicLocationChoices(), revealed: false, claimed: false, pokemon: [], ...(optional ? { optional } : {}) };
-}
-
-function classicEncounterCapacity(run) {
-  const seen = classicSeen(run);
-  const visited = new Set(run.classicVisitedLocations
-    ?? run.daily?.encounters.map(({ locationId }) => locationId));
-  return {
-    species: remainingClassicSpecies(seen),
-    locations: classicLocationChoices({ shuffle: false }).filter((id) => !visited.has(id)
-      && hasAvailableLocation(classicLocation(id), seen)).length,
-  };
-}
-
-function topUpClassicEncounters(run, rosterSize = run.roster.length) {
-  if (rosterSize >= 6) return false;
-  const pending = run.daily.encounters.filter(({ claimed }) => !claimed);
-  const shortfall = 8 - rosterSize - pending.length;
-  if (shortfall <= 0) return false;
-
-  const wildPending = pending.filter(({ kind }) => kind === "classic-location");
-  const unreserved = wildPending.filter(({ locationId }) => !locationId).length;
-  const { species, locations } = classicEncounterCapacity(run);
-  const added = Math.min(shortfall, species - wildPending.length, locations - unreserved);
-  for (let slot = 0; slot < added; slot++) run.daily.encounters.push(classicLocationEncounter());
-  return added > 0;
-}
-
 function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
   const sameDate = run.daily?.date === date;
-  const keepCurrent = sameDate && (run.daily.locationVersion === 2
-    || (run.daily.locationVersion === 1 && (run.daily.encounters.length || startingRosterSize < classicRosterLimit)));
-  if (keepCurrent) {
-    topUpClassicEncounters(run, startingRosterSize);
-    return;
-  }
-
+  if (sameDate && (run.daily.locationVersion === 2
+    || (run.daily.locationVersion === 1 && (run.daily.encounters.length || startingRosterSize < classicRosterLimit)))) return;
   const oldEncounters = sameDate ? run.daily.encounters : [];
   const previousStarter = run.daily?.encounters[0];
   const opening = !run.daily || oldEncounters[0]?.kind === "opening"
     || (previousStarter?.kind === "classic-starter" && !previousStarter.claimed);
   const optional = !opening && startingRosterSize >= classicRosterLimit;
   const alreadyClaimed = oldEncounters.filter(({ claimed }) => claimed).length;
-  const { species, locations } = classicEncounterCapacity(run);
-  const recoverySlots = startingRosterSize < 6 ? 8 - startingRosterSize : 0;
+  const seen = classicSeen(run);
+  const wildSpeciesRemaining = remainingClassicSpecies(seen);
+  const visited = new Set(run.classicVisitedLocations);
+  const locationsRemaining = classicLocationChoices({ shuffle: false }).filter((id) => !visited.has(id)
+    && hasAvailableLocation(classicLocation(id), seen)).length;
   const starterPending = opening && !oldEncounters[0]?.claimed;
   const newCount = Math.min(
-    Math.max(0, (opening ? 12 : Math.max(3, recoverySlots)) - alreadyClaimed),
+    Math.max(0, (opening ? 12 : 3) - alreadyClaimed),
     optional ? 3 : Math.max(0, classicRosterLimit - startingRosterSize),
-    species + Number(starterPending),
-    locations + Number(starterPending),
+    wildSpeciesRemaining + Number(starterPending),
+    locationsRemaining + Number(starterPending),
   );
   const encounters = Array.from({ length: alreadyClaimed + newCount }, (_, slot) => {
     if (oldEncounters[slot]?.claimed) return oldEncounters[slot];
     if (opening && slot === 0) return { kind: "classic-starter", revealed: false, claimed: false, pokemon: [] };
-    return classicLocationEncounter(optional);
+    return { kind: "classic-location", locationIds: classicLocationChoices(), revealed: false, claimed: false, pokemon: [], ...(optional ? { optional } : {}) };
   });
   run.daily = { date, locationVersion: 2, encounters };
 }
@@ -582,7 +551,6 @@ export class GameStore {
     this.data.version = 3;
     this.data.runs ||= {};
     this.data.sharedDailyEncounters ||= {};
-    const date = gameDate(this.now(), this.timeZone);
     let changed = false;
     for (const daily of Object.values(this.data.sharedDailyEncounters)) {
       for (const { pokemon } of daily.encounters) {
@@ -595,9 +563,6 @@ export class GameStore {
       const builds = new Set([...run.roster, ...(run.daily?.encounters || []).flatMap(({ pokemon }) => pokemon)]);
       for (const pokemon of builds) changed = removeEvasionMoves(pokemon, this.classic) || changed;
       if (this.classic) {
-        if (!run.classicWipedOn && run.daily?.date === date && [1, 2].includes(run.daily.locationVersion)) {
-          changed = topUpClassicEncounters(run) || changed;
-        }
         const roster = new Map(run.roster.map((pokemon) => [pokemon.id, pokemon]));
         for (const encounter of run.daily?.encounters || []) {
           if (!encounter.claimed) continue;
@@ -616,7 +581,7 @@ export class GameStore {
       }
     }
     if (changed) await this.save();
-    await this.supportStore?.snapshot(date, { game: this.data });
+    await this.supportStore?.snapshot(gameDate(this.now(), this.timeZone), { game: this.data });
   }
 
   setDailyOutcomeLookup(dailyOutcome) {
@@ -801,7 +766,11 @@ export class GameStore {
       })),
       teamIds: [...run.teamIds],
       encounters,
-      battleUnlocked: this.classic ? run.teamIds.length === 6 && run.daily.encounters.every(({ claimed, optional }) => claimed || optional) : run.teamIds.length > 0,
+      ...(this.classic ? { battleTeamSize: Math.min(run.roster.length, 6) } : {}),
+      battleUnlocked: this.classic
+        ? run.teamIds.length > 0 && run.teamIds.length === Math.min(run.roster.length, 6)
+          && run.daily.encounters.every(({ claimed, optional }) => claimed || optional)
+        : run.teamIds.length > 0,
       sharedDailyBoxesActive: !this.classic && run.daily.date >= sharedDailyBoxStartDate,
       runLifecycle: null,
     };
@@ -1260,13 +1229,13 @@ export class GameStore {
 
   async battleTeam(userId, partyIds, leadId) {
     return this.mutate(userId, (run) => {
-      if (this.classic && (!Array.isArray(partyIds) || partyIds.length !== 6 || new Set(partyIds).size !== 6)) {
-        gameError("Choose exactly six different Pokémon.");
-      }
       if (this.classic && !run.daily.encounters.every(({ claimed, optional }) => claimed || optional)) {
         gameError("Finish today's encounters before battling.", 409);
       }
       if (!Array.isArray(partyIds) || partyIds.length < 1 || partyIds.length > 6 || new Set(partyIds).size !== partyIds.length) gameError("Choose between one and six different Pokémon.");
+      if (this.classic && partyIds.length !== Math.min(run.roster.length, 6)) {
+        gameError(run.roster.length >= 6 ? "Choose exactly six different Pokémon." : "Bring every Pokémon you have left.");
+      }
       if (partyIds.some((id) => !run.teamIds.includes(id))) gameError("The battle party must use your current team.");
       if (!partyIds.includes(leadId)) gameError("The selected lead must be in the party.");
       const ordered = [leadId, ...partyIds.filter((id) => id !== leadId)];

@@ -984,8 +984,9 @@ button.encounter-card:active .encounter-mark img { transform: translateY(1px) sc
 .leaderboard-team { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .leaderboard-mon { display: grid; min-width: 0; height: 52px; grid-template-rows: minmax(0, 1fr) 14px; overflow: hidden; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
 .leaderboard-mon img { width: 42px; max-width: 100%; height: 36px; }
-.leaderboard-mon.leaderboard-fainted { border-color: #cd9298; background: #f7e4e6; }
-html[data-theme="dark"] .leaderboard-mon.leaderboard-fainted { border-color: #925e66; background: #51353c; }
+.leaderboard-mon.leaderboard-fainted, .battle-reference-dialog .party-slot.reference-fainted { border-color: #cd9298; background: #f7e4e6; }
+html[data-theme="dark"] .leaderboard-mon.leaderboard-fainted,
+html[data-theme="dark"] .battle-reference-dialog .party-slot.reference-fainted { border-color: #925e66; background: #51353c; }
 .leaderboard-row[data-leaderboard-result] { cursor: pointer; }
 .leaderboard-result-name { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .leaderboard-bst { color: var(--muted); font-size: 11px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }

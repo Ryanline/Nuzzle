@@ -815,7 +815,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     if (todayState.classic) {
       const remaining = encounters.some(({ claimed, optional }) => !claimed && !optional);
       const canBattle = dailyBattleUsed || gameState?.battleUnlocked;
-      const battleHint = remaining ? "Finish today's encounters first" : "Build a team of six in Pokémon";
+      const required = gameState?.battleTeamSize;
+      const battleHint = remaining ? "Finish today's encounters first" : required && required < 6
+        ? "Add all your remaining Pokémon to your team"
+        : "Build a team of six in Pokémon";
       return `<nav class="${className} classic-home-actions" aria-label="Game sections">
         <button class="gloss-button red" data-route="${dailyBattleUsed && !placeTrainer ? "battle" : "lead"}" ${canBattle || placeTrainer ? "" : `disabled title="${battleHint}"`}>Battle</button>
         <button class="gloss-button yellow" data-route="pc">Pokémon</button>
@@ -855,7 +858,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
 
   function welcomeCard() {
     if (!welcomeOpen || !currentUser) return "";
-    if (todayState.classic) return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Pick Pokémon from encounters, build a team of six in your PC, and beat the daily trainer to grow your win streak.</p><p>Your Pokémon carry over to tomorrow. Anyone who faints in battle is permanently lost.</p><button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>Let’s go</button>${welcomeError ? `<p role="alert">${escapeHtml(welcomeError)}</p>` : ""}</section></div>`;
+    if (todayState.classic) return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Finish your daily encounters and bring six Pokémon to battle. If you have fewer than six, bring everyone you have left.</p><p>Beat the trainer each day to keep your streak going. Your Pokémon carry over, but anyone who faints in battle is permanently lost.</p><button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>Let’s go</button>${welcomeError ? `<p role="alert">${escapeHtml(welcomeError)}</p>` : ""}</section></div>`;
     if (todayState.board) return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Build a team of six Pokémon and beat the daily trainer. Each Pokémon can fill one tile of a row, column, or diagonal. A winning team earns credit for every line it fills.</p><button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>Let's go</button>${welcomeError ? `<p role="alert">${escapeHtml(welcomeError)}</p>` : ""}</section></div>`;
     return `<div class="auth-backdrop welcome-backdrop"><section class="auth-card welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcome-title"><h2 id="welcome-title">Welcome to Nuzzle!</h2><p>Nuzzle is a daily puzzle game built around simulated Nuzlocke battles. Everyone receives the same twelve encounters, chooses one Pokémon from each trio, and prepares a team for the daily Trainer.</p><p>Your box and ₽50,000 preparation budget reset at midnight Eastern. Complete your battle to unlock the leaderboard and compare solutions.</p>${welcomeError ? `<p class="auth-error" role="alert">${escapeHtml(welcomeError)}</p>` : ""}<button class="auth-primary" type="button" data-dismiss-welcome ${welcomeLoading ? "disabled" : ""}>${welcomeLoading ? "Please wait…" : "Let’s go"}</button></section></div>`;
   }
@@ -1100,11 +1103,18 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
   function streakRecordOverlay(record) {
     if (!streakRecordOpen || !record?.endedOn) return "";
     const date = `<time datetime="${escapeHtml(record.endedOn)}">${formatGameDate(record.endedOn, true)}</time>`;
-    const loss = record.loss;
-    const detail = loss?.team?.length
-      ? `<ol class="nuzzle-ranks">${boardLeaderboardRow({ ...record, username: record.usernames[0], won: false, team: loss.team, streakLabel: `Lost ${record.days}-day streak` }, true)}</ol>`
-      : '<p class="streak-record-status">No losing team is available for this streak.</p>';
-    return `<div class="result-backdrop" data-close-streak-record><section class="result-modal streak-record-modal" role="dialog" aria-modal="true" aria-labelledby="streak-record-title"><button class="result-close" type="button" aria-label="Close streak record" data-close-streak-record>×</button><header><h2 id="streak-record-title">Record streak ended</h2><p>${date}${loss?.trainer ? ` vs. ${escapeHtml(loss.trainer)}` : ""}</p></header>${detail}</section></div>`;
+    const battle = record.loss || record.lastWin;
+    const lastWin = record.lastWin;
+    const trainer = battle?.trainer ? ` vs. ${escapeHtml(battle.trainer)}` : "";
+    const lastWinDate = lastWin ? `<time datetime="${escapeHtml(lastWin.date)}">${formatGameDate(lastWin.date, true)}</time>` : "";
+    const reason = record.missedDay ? `Missed battle on ${date}` : `${date}${record.loss ? trainer : ""}`;
+    const detail = battle?.team?.length
+      ? `${lastWin ? `<p class="streak-record-status">Last win on ${lastWinDate}${trainer}</p>` : ""}<ol class="nuzzle-ranks">${boardLeaderboardRow({
+        ...record, username: record.usernames[0], won: Boolean(lastWin), team: battle.team,
+        streakLabel: lastWin ? `${record.days}-day streak` : `Lost ${record.days}-day streak`,
+      }, true)}</ol>`
+      : '<p class="streak-record-status">No battle team is available for this streak.</p>';
+    return `<div class="result-backdrop" data-close-streak-record><section class="result-modal streak-record-modal" role="dialog" aria-modal="true" aria-labelledby="streak-record-title"><button class="result-close" type="button" aria-label="Close streak record" data-close-streak-record>×</button><header><h2 id="streak-record-title">Record streak ended</h2><p>${reason}</p></header>${detail}</section></div>`;
   }
 
   function streakRecordLine(record) {
@@ -1433,9 +1443,10 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
     const reference = state.reference;
     const rows = [[state.opponent.name, "opponent"], ["My team", "player"]].map(([title, side]) => {
       const pokemon = reference[side];
-      return `<section class="pc-section trainer-reference-section"><div class="pc-section-head"><h2>${escapeHtml(title)}</h2><span>${pokemon.length}/6</span></div><div class="party-strip">${Array.from({ length: 6 }, (_, index) => {
+      const count = side === "opponent" ? `${pokemon.filter((mon) => !mon.fainted).length}/${pokemon.length} left` : `${pokemon.length}/6`;
+      return `<section class="pc-section trainer-reference-section"><div class="pc-section-head"><h2>${escapeHtml(title)}</h2><span>${count}</span></div><div class="party-strip">${Array.from({ length: 6 }, (_, index) => {
         const mon = pokemon[index];
-        return mon ? `<button class="party-slot" type="button" data-reference-mon="${side}:${index}" aria-label="Inspect ${escapeHtml(mon.name)}"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt=""><span>${escapeHtml(mon.name)}</span></button>`
+        return mon ? `<button class="party-slot${mon.fainted ? " reference-fainted" : ""}" type="button" data-reference-mon="${side}:${index}" aria-label="Inspect ${escapeHtml(mon.name)}${mon.fainted ? ", fainted" : ""}"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt=""><span>${escapeHtml(mon.name)}</span></button>`
           : '<div class="party-slot empty"></div>';
       }).join("")}</div></section>`;
     }).join("");
@@ -2123,7 +2134,7 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       cards.schedule.content = "<p>A new board and trainer arrive every day at midnight Eastern time.</p>";
     }
     if (todayState.classic) {
-      cards["how-to-play"].content = `<ol class="more-card-steps"><li>Find your encounters</li><li>Build a team</li><li>Battle the daily trainer</li><li>A win continues your streak and a loss wipes your run. But you can always try again tomorrow!</li></ol>`;
+      cards["how-to-play"].content = `<ol class="more-card-steps"><li>Finish your daily encounters.</li><li>Build a team of six, or bring every Pokémon you have if fewer than six remain.</li><li>Beat the daily trainer to extend your streak. A missed day ends your streak, and a loss also wipes your run.</li></ol>`;
       cards.nuzlocke.content = `<p>A <a href="https://bulbapedia.bulbagarden.net/wiki/Nuzlocke_Challenge" target="_blank" rel="noopener noreferrer"><strong>Nuzlocke</strong></a> is a fan-created way to make Pokémon more challenging through limited encounters and perma-death on a faint.</p><p>In Nuzzle, everyone gets daily encounters and one attempt against a daily trainer battle. Beware because Pokémon that faint will be lost forever! Winning continues your run streak. Losses cause a wipe - but you can always try again tomorrow!</p><p>The leaderboard ranks by win/loss and streak length.</p>`;
       cards.schedule.content = `<dl class="battle-schedule"><div><dt>Monday</dt><dd>Regular trainers and team grunts</dd></div><div><dt>Tuesday</dt><dd>Gym leaders</dd></div><div><dt>Wednesday</dt><dd>Ace trainers, team admins/bosses</dd></div><div><dt>Thursday</dt><dd>Rival battles</dd></div><div><dt>Friday</dt><dd>Elite 4 members</dd></div><div><dt>Saturday</dt><dd>Champions</dd></div><div><dt>Sunday</dt><dd>Theme teams</dd></div></dl>`;
     }
@@ -4193,7 +4204,9 @@ import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from ".
       if (event.target === element) closeStreakRecord();
     }));
     document.querySelectorAll(".streak-record-modal [data-leaderboard-mon]").forEach((button) => {
-      addInfoInteractions(button, () => monTip(leaderboardStreakRecord()?.loss?.team[Number(button.dataset.leaderboardMon)]), true);
+      const record = leaderboardStreakRecord();
+      const battle = record?.loss || record?.lastWin;
+      addInfoInteractions(button, () => monTip(battle?.team[Number(button.dataset.leaderboardMon)]), true);
     });
     document.querySelectorAll("[data-leaderboard-result]").forEach((row) => {
       const entry = leaderboardData?.entries?.find((candidate) => candidate.battleId === row.dataset.leaderboardResult);

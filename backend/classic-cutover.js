@@ -51,6 +51,7 @@ export function allTimeWinningStreak(records, date, identityById) {
     const resetDate = user.streakStartDate >= classicStartDate ? user.streakStartDate : null;
     let streak = 0;
     let lastWin = null;
+    let lastWinningBattle = null;
     const endStreak = () => {
       const nextDay = nextGameDate(lastWin);
       const endingAttempt = days.get(nextDay)?.attempt;
@@ -58,7 +59,9 @@ export function allTimeWinningStreak(records, date, identityById) {
       if (nextDay > date || (nextDay === date && !endingAttempt?.result && !reset)) return;
       const loss = !reset && endingAttempt?.result?.winner && endingAttempt.result.winner !== "Player" ? endingAttempt : null;
       const time = reset ? "" : endingAttempt?.result ? endingAttempt.completedAt || endingAttempt.createdAt || "" : "\uffff";
-      events.push({ id, day: nextDay, time, days: 0, username: user.username, loss, avatarSpriteId: user.avatarSpriteId ?? null });
+      const missedDay = !reset && !endingAttempt?.result;
+      events.push({ id, day: nextDay, time, days: 0, username: user.username, loss,
+        ...(missedDay ? { lastWin: lastWinningBattle } : {}), avatarSpriteId: user.avatarSpriteId ?? null });
     };
     for (const day of [...days.keys()].sort()) {
       const { attempt, forgiven } = days.get(day);
@@ -67,9 +70,11 @@ export function allTimeWinningStreak(records, date, identityById) {
       if (lastWin && (day !== nextGameDate(lastWin) || day === resetDate)) {
         endStreak();
         streak = 0;
+        lastWinningBattle = null;
       }
       streak++;
       lastWin = day;
+      if (attempt) lastWinningBattle = attempt;
       events.push({ id, day, time: attempt?.completedAt || attempt?.createdAt || "", days: streak, username: user.username });
     }
     if (lastWin) endStreak();
@@ -91,7 +96,8 @@ export function allTimeWinningStreak(records, date, identityById) {
     } else if (!event.days && holders.has(event.id)) {
       const username = holders.get(event.id);
       holders.delete(event.id);
-      if (!holders.size) ended = { usernames: [username], endedOn: event.day, avatarSpriteId: event.avatarSpriteId, loss: event.loss };
+      if (!holders.size) ended = { usernames: [username], endedOn: event.day, avatarSpriteId: event.avatarSpriteId,
+        loss: event.loss, ...(Object.hasOwn(event, "lastWin") ? { lastWin: event.lastWin } : {}) };
     }
   }
   if (!days) return null;
