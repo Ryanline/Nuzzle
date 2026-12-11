@@ -1526,15 +1526,14 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
   }
 
   function sameResultPokemon(profile, pokemon) {
-    const normalized = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-    return normalized(profile?.id) === normalized(pokemon?.id)
-      || normalized(profile?.name) === normalized(pokemon?.name)
-      || normalized(profile?.nickname) === normalized(pokemon?.name);
+    if (Number.isInteger(profile?.teamSlot) || Number.isInteger(pokemon?.teamSlot)) return profile?.teamSlot === pokemon?.teamSlot;
+    const name = toId(profile?.nickname || profile?.name);
+    return Boolean(name && name === toId(pokemon?.startingName || pokemon?.nickname || pokemon?.name));
   }
 
   function resultPokemon(profile, tone, players = []) {
     if (!profile) return `<span class="result-credit ${tone} text-only">indirect</span>`;
-    const index = players.findIndex((mon) => toId(mon.nickname || mon.name) === toId(profile.nickname || profile.name));
+    const index = profile.side === "player" ? players.findIndex((mon) => sameResultPokemon(profile, mon)) : -1;
     const tag = index < 0 ? "span" : "button";
     return `<${tag} class="result-credit ${tone}" ${index < 0 ? "" : `type="button" data-result-mon="player:${index}" aria-label="Inspect ${escapeHtml(profile.nickname || profile.name)}"`}><img class="sprite" src="${sprite(profile.id, false, profile.spriteId, profile.shiny)}" alt=""><b>${escapeHtml(profile.nickname || profile.name)}</b></${tag}>`;
   }
@@ -1560,10 +1559,10 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     const knockouts = state.knockouts || [];
     const players = leaderboard && todayState.classic ? state.player.team : [];
     const cards = state.opponent.team.map((pokemon, index) => {
-      const defeatedBy = knockouts.filter((entry) => entry.defeated?.side === "opponent" && sameResultPokemon(entry.defeated, pokemon));
-      const defeatedPlayer = knockouts.filter((entry) => entry.credited?.side === "opponent" && sameResultPokemon(entry.credited, pokemon));
-      const greenCredits = defeatedBy.length
-        ? defeatedBy.map((entry) => resultPokemon(entry.credited?.side === "player" ? entry.credited : null, "ko-by", players)).join("")
+      const defeatedBy = knockouts.findLast((entry) => entry.defeated?.side === "opponent" && sameResultPokemon(entry.defeated, pokemon));
+      const defeatedPlayer = knockouts.filter((entry) => entry.defeated?.side === "player" && entry.credited?.side === "opponent" && sameResultPokemon(entry.credited, pokemon));
+      const greenCredits = defeatedBy
+        ? resultPokemon(defeatedBy.credited, "ko-by", players)
         : `<span class="result-credit empty">${pokemon.fainted ? "no direct KO" : "survived"}</span>`;
       const redCredits = defeatedPlayer.length
         ? defeatedPlayer.map((entry) => resultPokemon(entry.defeated, "ko-earned", players)).join("")
@@ -1584,7 +1583,7 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
       : "";
     const owner = leaderboard ? `${username}${username.toLowerCase().endsWith("s") ? "’" : "’s"}` : "your";
     const closeAttribute = leaderboard ? "data-close-leaderboard-result" : "data-close-result";
-    return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title"><button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button><header><span>${leaderboard ? "leaderboard battle result" : "daily battle result"}</span><h2 id="result-title">${heading}</h2><p>${escapeHtml(subheading)}</p></header>${standing}${rosterResult}${players.length ? `<div class="leaderboard-team result-player-team" aria-label="${escapeHtml(username)}'s team">${players.map((mon, index) => `<button class="leaderboard-mon${mon.fainted ? " leaderboard-fainted" : ""}" type="button" data-result-mon="player:${index}" aria-label="Inspect ${escapeHtml(mon.name)}"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt=""></button>`).join("")}</div>` : ""}<div class="result-legend"><span class="green-key">▲ ${escapeHtml(owner)} Pokémon that KO'd it</span><span class="red-key">▼ ${escapeHtml(owner)} Pokémon it KO'd</span></div><div class="result-grid">${cards}</div></section></div>`;
+    return `<div class="result-backdrop" ${closeAttribute}><section class="result-modal ${victory ? "victory" : "defeat"}" role="dialog" aria-modal="true" aria-labelledby="result-title"><button class="result-close" type="button" aria-label="Close result" ${closeAttribute}>×</button><header><span>${leaderboard ? "leaderboard battle result" : "daily battle result"}</span><h2 id="result-title">${heading}</h2><p>${escapeHtml(subheading)}</p></header>${standing}${rosterResult}${players.length ? `<div class="leaderboard-team result-player-team" aria-label="${escapeHtml(username)}'s team">${players.map((mon, index) => `<button class="leaderboard-mon${mon.fainted ? " leaderboard-fainted" : ""}" type="button" data-result-mon="player:${index}" aria-label="Inspect ${escapeHtml(mon.name)}"><img class="sprite" src="${sprite(mon.id, false, mon.spriteId, mon.shiny)}" alt=""></button>`).join("")}</div>` : ""}<div class="result-legend"><span class="green-key">▲ Pokémon that KO'd it</span><span class="red-key">▼ ${escapeHtml(owner)} Pokémon it KO'd</span></div><div class="result-grid">${cards}</div></section></div>`;
   }
 
   function nuzzleResultBoard(state, line) {

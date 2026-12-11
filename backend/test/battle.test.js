@@ -652,6 +652,71 @@ test("Toxic Spikes KOs remain credited to a setter that is no longer active", ()
   assert.equal(knockout?.credited?.side, "player");
 });
 
+async function scriptedKnockoutBattle(playerTeam, opponentTeam, opponentChoices = []) {
+  const controller = new BattleController({
+    playerTeam, opponentTeam, trainerName: "Trainer",
+    partyIds: playerTeam.map((_, index) => `player-${index}`), leadId: "player-0",
+    choices: { p1: [], p2: [...opponentChoices] },
+  }, async () => {});
+  await controller.start();
+  return controller;
+}
+
+const chooseKnockoutMove = (battle, slot = 1) => battle.choose({ type: "move", slot }, battle.state().rqid);
+
+test("the simulator credits recoil, Life Orb, Rough Skin, Rocky Helmet, sandstorm, Memento and Destiny Bond", async (t) => {
+  const splash = { species: "Blissey", moves: ["Splash"] };
+  for (const [name, player, opponent, expected] of [
+    ["recoil", { species: "Flareon", moves: ["Flare Blitz"] }, splash, "flareon"],
+    ["Life Orb", { species: "Flareon", item: "Life Orb", moves: ["Ember"] }, splash, "flareon"],
+    ["Rough Skin", { species: "Flareon", moves: ["Tackle"] }, { species: "Garchomp", ability: "Rough Skin", moves: ["Splash"] }, "garchomp"],
+    ["Rocky Helmet", { species: "Flareon", moves: ["Tackle"] }, { ...splash, item: "Rocky Helmet" }, "blissey"],
+    ["sandstorm", { species: "Dragonite", moves: ["Sandstorm"] }, splash, "dragonite"],
+    ["Memento", { species: "Mew", moves: ["Memento"] }, splash, "mew"],
+    ["Destiny Bond", { species: "Mew", moves: ["Destiny Bond"] }, { species: "Magikarp", moves: ["Tackle"] }, "magikarp"],
+  ]) {
+    await t.test(name, async () => {
+      const battle = await scriptedKnockoutBattle([player], [opponent], ["move 1"]);
+      battle.stream.battle.p1.active[0].hp = 1;
+      const state = await chooseKnockoutMove(battle);
+      assert.equal(state.knockouts.find(({ defeated }) => defeated.side === "player")?.credited?.id, expected);
+      if (name === "Destiny Bond") {
+        assert.equal(state.knockouts.find(({ defeated }) => defeated.side === "opponent")?.credited?.id, "mew");
+      }
+    });
+  }
+});
+
+test("duplicate opponents retain separate final-hit credits and hazard setters keep their credit after switching", async (t) => {
+  for (const hazard of ["Stealth Rock", "Toxic Spikes"]) {
+    await t.test(hazard, async () => {
+      const duplicate = { species: "Magikarp", moves: ["Splash"] };
+      const battle = await scriptedKnockoutBattle([
+        { species: "Roserade", moves: [hazard] },
+        { species: "Zapdos", moves: ["Thunderbolt"] },
+      ], [duplicate, duplicate], ["move 1", "switch 2", "switch 2", "move 1"]);
+      await chooseKnockoutMove(battle);
+      battle.stream.battle.p2.pokemon[1].hp = 1;
+      const switched = await battle.choose({ type: "switch", slot: 2 }, battle.state().rqid);
+      assert.deepEqual(switched.knockouts.map(({ defeated, credited }) => [defeated.teamSlot, credited?.id]), [[1, "roserade"]]);
+      const ended = await chooseKnockoutMove(battle);
+      assert.deepEqual(ended.knockouts.map(({ defeated, credited }) => [defeated.teamSlot, credited?.id]), [[1, "roserade"], [0, "zapdos"]]);
+    });
+  }
+});
+
+test("a direct final hit takes precedence over the older Salt Cure effect", async () => {
+  const battle = await scriptedKnockoutBattle([
+    { species: "Garganacl", moves: ["Salt Cure"] },
+    { species: "Mew", moves: ["Salt Cure"] },
+  ], [{ species: "Blissey", moves: ["Splash"] }], ["move 1", "move 1", "move 1"]);
+  await chooseKnockoutMove(battle);
+  await battle.choose({ type: "switch", slot: 2 }, battle.state().rqid);
+  battle.stream.battle.p2.active[0].hp = 1;
+  const ended = await chooseKnockoutMove(battle);
+  assert.equal(ended.knockouts[0].credited.id, "mew");
+});
+
 test("daily leaderboard ranks winners by casualties and then completion time", async () => {
   const { service } = await serviceFixture();
   const pokemon = (id, fainted) => ({ id, name: id, spriteId: id, fainted });

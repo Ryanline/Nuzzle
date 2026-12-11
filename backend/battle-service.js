@@ -57,7 +57,7 @@ export function classicBattleTeam(record, state, pokemonDetailsFor) {
     const customNickname = currentDetails?.customNickname === undefined ? set.nuzzleNickname : currentDetails.customNickname;
     const metRegion = origin?.metRegion ?? currentDetails?.metRegion ?? classicLocationRegion(origin?.metLocation);
     const metChance = origin?.metChance ?? currentDetails?.metChance;
-    return { ...mon, nickname: set.name || mon.name, metLocation: origin?.metLocation || "Unknown",
+    return { ...mon, teamSlot: index, nickname: set.name || mon.name, metLocation: origin?.metLocation || "Unknown",
       metRegion, metChance, customNickname, matchups: classicPokemonMatchups(mon),
       metBaseChance: Number.isFinite(metChance) ? undefined : highestClassicEncounterChance(mon.id, origin?.metLocation, metRegion),
       fainted: record.result?.faintedPokemonIds && ids[index] ? fainted.has(ids[index]) : Boolean(finalMon?.fainted) };
@@ -517,6 +517,7 @@ function pokemonView(pokemon) {
   const percent = pokemon.hp > 0 ? Math.max(1, roundedPercent) : 0;
   const species = pokemon.species;
   return {
+    teamSlot: pokemon.side.team.indexOf(pokemon.set),
     id: species?.id || toID(species?.name || pokemon.name),
     name: species?.name || pokemon.name,
     spriteId: species?.spriteid || species?.id || toID(species?.name || pokemon.name),
@@ -537,6 +538,19 @@ function pokemonView(pokemon) {
     active: pokemon.isActive,
     fainted: pokemon.fainted,
     substitute: Boolean(pokemon.volatiles?.substitute),
+  };
+}
+
+function simulatorKoProfile(pokemon) {
+  const species = pokemon.species;
+  return {
+    side: pokemon.side.id === "p2" ? "opponent" : "player",
+    teamSlot: pokemon.side.team.indexOf(pokemon.set),
+    nickname: pokemon.name,
+    id: species.id,
+    name: species.name,
+    spriteId: species.spriteid || species.id,
+    shiny: Boolean(pokemon.set.shiny),
   };
 }
 
@@ -567,6 +581,7 @@ export class BattleController {
     this.logSequence = 0;
     this.health = new Map();
     this.activeProfiles = new Map();
+    this.simulatorFaints = [];
     this.lastMove = null;
     this.accuracyMisses = 0;
     this.pendingKnockouts = new Map();
@@ -591,13 +606,54 @@ export class BattleController {
     const playerTeam = Teams.pack(this.record.playerTeam || buildPlayerTeam(this.record.partyIds, this.record.leadId));
     const opponentTeam = Teams.pack(this.record.opponentTeam || buildBrockTeam());
     const trainerName = this.record.trainerName || "Brock";
+    await this.streams.omniscient.write(`>start ${JSON.stringify({ formatid: FORMAT, seed: this.record.seed })}`);
+    this.trackSimulatorFaints();
     await this.streams.omniscient.write([
-      `>start ${JSON.stringify({ formatid: FORMAT, seed: this.record.seed })}`,
       `>player p1 ${JSON.stringify({ name: "Player", team: playerTeam })}`,
       `>player p2 ${JSON.stringify({ name: trainerName, team: opponentTeam })}`,
     ].join("\n"));
     await this.waitForState(0);
     return this;
+  }
+
+  trackSimulatorFaints() {
+    const battle = this.stream.battle;
+    const faints = this.simulatorFaints;
+    const sources = new WeakMap();
+    const toxicSpikesSources = new WeakMap();
+    const originalEvent = battle.singleEvent;
+    battle.singleEvent = function (event, effect, state, target, source, sourceEffect, ...rest) {
+      if (event === "Start" && state && sourceEffect?.id === "toxicspikes" && target?.side) {
+        const setter = target.side.sideConditions.toxicspikes?.source;
+        if (setter) toxicSpikesSources.set(state, setter);
+      }
+      return originalEvent.call(this, event, effect, state, target, source, sourceEffect, ...rest);
+    };
+
+    // Showdown's protocol prints the active slot and name, which are shared by
+    // duplicate team members. Capture the actual Pokémon and source instead.
+    battle.faintQueue.push = function (...entries) {
+      for (const { target, source, effect } of entries) {
+        const id = effect?.id;
+        const status = id && ["brn", "psn", "tox"].includes(id) ? target.statusState : null;
+        const special = !effect && battle.effect?.id === "destinybond" ? battle.effectState.target
+          : !effect && battle.effect?.id === "perishsong" ? battle.effectState.source : null;
+        const weather = id && id === battle.field.weather ? battle.field.weatherState.source : null;
+        const credited = effect?.effectType === "Move" ? source : special || (status && (toxicSpikesSources.get(status) || status.source))
+          || weather || target.side.sideConditions[id]?.source || target.volatiles[id]?.source || source;
+        sources.set(target, credited?.side ? simulatorKoProfile(credited) : null);
+      }
+      return Array.prototype.push.apply(this, entries);
+    };
+    const originalAdd = battle.add;
+    battle.add = function (type, ...args) {
+      const [pokemon] = args;
+      if (type === "faint") {
+        faints.push({ defeated: simulatorKoProfile(pokemon), credited: sources.get(pokemon) ?? null });
+        sources.delete(pokemon);
+      }
+      return originalAdd.call(this, type, ...args);
+    };
   }
 
   async consumePlayer(side) {
@@ -821,12 +877,13 @@ export class BattleController {
       return;
     }
     if (type !== "faint") return;
-    const defeated = this.profileFor(subject);
-    const credited = this.pendingKnockouts.has(subject)
+    const simulatorFaint = this.simulatorFaints.shift();
+    const defeated = simulatorFaint?.defeated ?? this.profileFor(subject);
+    const credited = simulatorFaint ? simulatorFaint.credited : this.pendingKnockouts.has(subject)
       ? this.pendingKnockouts.get(subject)
       : this.lastMove?.targetReference === subject ? this.lastMove.attacker : null;
     this.pendingKnockouts.delete(subject);
-    if (this.knockouts.some((entry) => entry.turn === this.logTurn && entry.defeated.side === defeated.side && entry.defeated.nickname === defeated.nickname)) return;
+    if (!simulatorFaint && this.knockouts.some((entry) => entry.turn === this.logTurn && entry.defeated.side === defeated.side && entry.defeated.nickname === defeated.nickname)) return;
     this.knockouts.push({ turn: this.logTurn, defeated, credited: credited || null });
     const ai = this.aiState();
     if (defeated.side === "player" && ai.pendingDestiny) ai.pendingDestiny = null;
@@ -1628,6 +1685,7 @@ export class BattleService {
     const identity = identityById(battle.record.userId);
     if (!identity) return null;
     const pokemon = (profile) => profile ? {
+      ...(Number.isInteger(profile.teamSlot) ? { teamSlot: profile.teamSlot } : {}),
       side: profile.side,
       id: profile.id,
       name: profile.name,
