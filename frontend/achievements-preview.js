@@ -94,20 +94,17 @@ function badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample) {
   const hasGymBadge = ({ trainer }) => earnedLeaders.has(normalize(trainer))
     || (trainer === "Juan or Wallace" && ["juan", "wallace"].some((name) => earnedLeaders.has(name)))
     || (trainer === "Tate and Liza" && ["tateliza", "lizaandtate", "lizatate"].some((name) => earnedLeaders.has(name)));
-  let visibleGroups = [
-    { ...groups[0], badges: gymBadges.filter(hasGymBadge) },
-    { ...groups[1], badges: typeBadges.filter(({ name }) => earnedTypes.has(name.split(" ")[0])) },
-    { name: "Shiny charms", badges: earnedCharms },
-  ];
-  if (badgeSample === "none") visibleGroups = [];
-  if (badgeSample === "gym") visibleGroups = [{ name: "Gym badges", badges: gymBadges.slice(0, 1) }];
-  const nonemptyGroups = visibleGroups.filter(({ badges }) => badges.length);
-  if (!nonemptyGroups.length) return '<p class="achievement-empty">No badges</p>';
-  return nonemptyGroups.map(({ name, badges: groupBadges }) => `<section class="achievement-group">
+  const earnedBadges = new Set(badgeSample === "none" ? [] : badgeSample === "gym" ? gymBadges.slice(0, 1) : [
+    ...gymBadges.filter(hasGymBadge),
+    ...typeBadges.filter(({ name }) => earnedTypes.has(name.split(" ")[0])),
+    ...earnedCharms,
+  ]);
+  return [...groups, { name: "Shiny charms", badges: shinyCharmBadges }].map(({ name, badges: groupBadges }) => `<section class="achievement-group">
     <h3>${name}</h3>
     <div class="achievement-grid">${groupBadges.map((badge) => `
-      <button type="button" class="achievement-tile" data-achievement-badge="${badges.indexOf(badge)}" aria-haspopup="dialog">
+      <button type="button" class="achievement-tile${earnedBadges.has(badge) ? "" : " unearned"}" data-achievement-badge="${badges.indexOf(badge)}" aria-haspopup="dialog">
         ${badgeMedal(badge, itemSprite)}<strong>${badge.name}${badge.gym ? "<br>badge" : ""}</strong>
+        <span class="visually-hidden">${earnedBadges.has(badge) ? "Earned" : "Unearned"}</span>
       </button>`).join("")}</div>
   </section>`).join("");
 }
@@ -269,7 +266,7 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
   });
   screen.querySelectorAll("[data-achievement-badge]").forEach((button) => button.addEventListener("click", () => {
     const badge = badges[Number(button.dataset.achievementBadge)];
-    const earner = shinyCharmEarners?.[badge.charm];
+    const earner = button.classList.contains("unearned") ? null : shinyCharmEarners?.[badge.charm];
     const portrait = badge.gym ? `<img class="achievement-detail-sprite" src="assets/showdown/trainers/${badge.trainerSpriteId}.png" alt="${badge.trainer}">`
       : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascot.toLowerCase())}" alt="${badge.mascot}">`
       : earner ? `<img class="achievement-detail-sprite" src="${sprite(earner.spriteId, true)}" alt="Shiny ${escapeHtml(earner.name)}">` : "";
