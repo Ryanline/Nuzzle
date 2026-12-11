@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { abilityCatalog, contentSummary, encounterPokemon, itemCatalog, pokemonById, pokemonCatalog } from "../content.js";
 import { GameStore, publicContent } from "../game-store.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, highestClassicEncounterChance, rollClassicLocation } from "../classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
 
 const require = createRequire(import.meta.url);
@@ -17,6 +17,58 @@ test("older catches use the highest base odds at their saved location and region
   assert.equal(highestClassicEncounterChance("politoed", "Ilex Forest", "Johto"), 46.5);
   assert.equal(highestClassicEncounterChance("politoed", "Ilex Forest", "Hoenn"), undefined);
   assert.equal(highestClassicEncounterChance("blastoise", "Starter"), undefined);
+});
+
+test("each legendary has an exact one-percent roll in every eligible method at its location", () => {
+  const placements = {
+    "power-plant": "zapdos", "mt-ember": "moltres", "seafoam-islands": "articuno",
+    "vermilion-harbor": "mew", "ilex-forest": "celebi", "meteor-falls": "jirachi",
+    "burned-tower": "entei", "bell-tower": "raikou", "route-25": "suicune",
+    "lake-acuity": "uxie", "lake-verity": "mesprit", "lake-valor": "azelf",
+  };
+  for (const [id, legendary] of Object.entries(placements)) {
+    const location = classicLocation(id);
+    const methods = availableLocationMethods(location, new Set());
+    assert.equal(methods.length, location.methods.length);
+    for (const method of methods) {
+      assert.equal(method.spawns.find(({ speciesId }) => speciesId === legendary)?.chance, 1);
+      assert.ok(Math.abs(method.spawns.reduce((sum, { chance }) => sum + chance, 0) - 100) < 1e-9);
+      assert.equal(rollClassicLocation(method, 0.9999), legendary);
+      assert.notEqual(rollClassicLocation(method, 1), legendary);
+      assert.notEqual(rollClassicLocation(method, 99.9999), legendary);
+    }
+    assert.equal(highestClassicEncounterChance(legendary, location.name, location.region), 1);
+  }
+
+  const seafoam = classicLocation("seafoam-islands");
+  const oldRod = (seen) => availableLocationMethods(seafoam, new Set(seen)).find(({ label }) => label === "B4F - Old Rod");
+  const odds = (method) => Object.fromEntries(method.spawns.map(({ speciesId, chance }) => [speciesId, chance]));
+  assert.deepEqual(odds(oldRod([])), { gyarados: 99, articuno: 1 });
+  assert.deepEqual(odds(oldRod(["articuno"])), { gyarados: 100 });
+  assert.equal(oldRod(["gyarados"]), undefined);
+  const regulars = new Set(seafoam.methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId)));
+  assert.equal(hasAvailableLocation(seafoam, regulars), false);
+  assert.deepEqual(availableLocationMethods(seafoam, regulars), []);
+  const valor = availableLocationMethods(classicLocation("lake-valor"), new Set());
+  assert.equal(odds(valor.find(({ label }) => label === "Tall grass")).bibarel, 34.5);
+  assert.equal(odds(valor.find(({ label }) => label === "Tall grass")).staraptor, 34.5);
+});
+
+test("Classic lineups reject any set that can exhaust a location's regular pool", () => {
+  const seenExcept = (...eligible) => new Set(pokemonCatalog.map(({ id }) => id).filter((id) => !eligible.includes(id)));
+  const seen = seenExcept("gyarados", "tentacruel", "golduck", "seaking");
+  const candidates = ["sootopolis-city", "vermilion-harbor", "lake-valor"];
+  assert.equal(planClassicLocations({ candidates: candidates.slice(0, 2), seen, count: 2 }).length, 2);
+  assert.equal(planClassicLocations({ candidates, seen, count: 3 }).length, 2);
+  assert.equal(planClassicLocations({
+    candidates: candidates.slice(0, 2), seen: seenExcept("gyarados", "golduck"), count: 2,
+  }).length, 1);
+  assert.deepEqual(planClassicLocations({
+    candidates: ["power-plant"], seen: seenExcept("zapdos"), count: 1,
+  }), []);
+  assert.deepEqual(planClassicLocations({
+    candidates: ["bell-tower", "burned-tower", "pokemon-tower"], seen: seenExcept("raticate", "gengar"), count: 2,
+  }), ["burned-tower", "pokemon-tower"]);
 });
 
 test("classic encounters, six-member teams, and permanent losses survive rollover", async () => {
@@ -267,8 +319,16 @@ test("the first wild encounter is randomized on a fresh run and an older save", 
     const { date } = await store.get(player);
     await store.revealEncounter(player, 0, date);
     await store.claimClassicEncounter(player, 0, { date, starterGroupId: "gen1" });
-    if (index) store.data.runs[player].daily.encounters[1].locationIds = ["mt-moon"];
+    const slot = store.data.runs[player].daily.encounters[1];
+    if (index) {
+      delete slot.plannedLocationId;
+      slot.locationIds = ["mt-moon"];
+    }
+    const plan = (await store.get(player)).encounters[1];
+    assert.equal(plan.locationName, undefined);
+    const planned = slot.plannedLocationId;
     const state = await store.revealEncounter(player, 1, date);
+    assert.equal(state.encounters[1].locations[0].id, planned);
     firstWildLocations.add(state.encounters[1].locations[0].id);
   }
   assert.ok(firstWildLocations.size > 1);

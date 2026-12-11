@@ -208,7 +208,21 @@ for (const { name, region, methods } of locationById.values()) {
   }
 }
 
-const legendaryEncounterExceptions = new Set(["articuno", "zapdos", "moltres", "celebi", "mesprit", "azelf", "uxie", "shaymin", "phione"]);
+const legendaryByLocation = new Map(Object.entries({
+  "power-plant": "zapdos",
+  "mt-ember": "moltres",
+  "seafoam-islands": "articuno",
+  "vermilion-harbor": "mew",
+  "ilex-forest": "celebi",
+  "meteor-falls": "jirachi",
+  "burned-tower": "entei",
+  "bell-tower": "raikou",
+  "route-25": "suicune",
+  "lake-acuity": "uxie",
+  "lake-verity": "mesprit",
+  "lake-valor": "azelf",
+}));
+const legendaryEncounterExceptions = new Set(["shaymin", "phione"]);
 const locations = [...locationById.values()].filter((location) => {
   location.methods = location.methods.filter((method) => {
     method.spawns = method.spawns.filter(({ speciesId }) => legendaryEncounterExceptions.has(speciesId)
@@ -223,14 +237,22 @@ export function classicLocationRegion(name) {
 }
 
 export function highestClassicEncounterChance(speciesId, name, region) {
+  for (const [id, legendary] of legendaryByLocation) {
+    const location = locationById.get(id);
+    if (legendary === speciesId && location.name === name && (!region || location.region === region)) return 1;
+  }
   const regions = oddsByLocationName.get(name);
   if (!regions) return undefined;
   if (region) return regions.get(region)?.get(speciesId);
   const chances = [...regions.values()].flatMap((odds) => odds.has(speciesId) ? [odds.get(speciesId)] : []);
   return chances.length ? Math.max(...chances) : undefined;
 }
-const locationSpecies = new Set(locations.flatMap(({ methods }) => methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))));
-export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ methods }) => methods.map(({ spawns }) => spawns.length)));
+const locationPools = new Map(locations.map(({ id, methods }) => [
+  id, new Set(methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))),
+]));
+const locationSpecies = new Set([...locationPools.values()].flatMap((pool) => [...pool]));
+export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ id, methods }) =>
+  methods.map(({ spawns }) => spawns.length + Number(legendaryByLocation.has(id)))));
 const encounterBuilds = new Map();
 
 export function remainingClassicSpecies(seen) {
@@ -263,25 +285,109 @@ export function classicLocationChoices({ shuffle = true } = {}) {
 }
 
 export function hasAvailableLocation(location, seen) {
-  return Boolean(location?.methods.some(({ spawns }) => spawns.some(({ speciesId }) => !seen.has(speciesId))));
+  return Boolean(locationPools.get(location?.id)?.values().some((species) => !seen.has(species)));
+}
+
+function canExhaustPool(pool, otherPools) {
+  if (pool.size > otherPools.length) return false;
+  // Match each target species to a different location that could yield it.
+  const matches = new Map();
+  const assign = (species, visited) => {
+    for (const other of otherPools) {
+      if (visited.has(other) || !other.has(species)) continue;
+      visited.add(other);
+      if (!matches.has(other) || assign(matches.get(other), visited)) {
+        matches.set(other, species);
+        return true;
+      }
+    }
+    return false;
+  };
+  return [...pool].every((species) => assign(species, new Set()));
+}
+
+export function planClassicLocations({ candidates, revealed = [], seen, starter = [], count }) {
+  if (!count) return [];
+  const poolFor = (id) => new Set([...(locationPools.get(id) || [])].filter((species) => !seen.has(species)));
+  const fixed = revealed.map((id) => ({ id, pool: poolFor(id) }));
+  const starterPool = new Set(starter);
+  const otherPools = (entries, target) => [
+    ...entries.filter((entry) => entry !== target).map(({ pool }) => pool),
+    ...(starterPool.size ? [starterPool] : []),
+  ];
+  // Older saves can already have an unsafe group of revealed locations. Keep
+  // those offers, but don't let them make any new or previously safe offer unsafe.
+  const legacyUnsafe = new Set(fixed.filter(({ pool }, index) => canExhaustPool(pool, otherPools(fixed, fixed[index]))));
+  const safe = (entries) => entries.every((entry) =>
+    legacyUnsafe.has(entry) || !canExhaustPool(entry.pool, otherPools(entries, entry)));
+  const remaining = candidates.map((id) => ({ id, pool: poolFor(id) })).filter(({ pool }) => pool.size);
+  const selected = [];
+  for (const entry of remaining) {
+    if (!safe([...fixed, ...selected, entry])) continue;
+    selected.push(entry);
+    if (selected.length === count) return selected.map(({ id }) => id);
+  }
+
+  // A greedy choice can block a larger lineup. Try alternatives, collapsing
+  // equivalent pools to the maximum number that could safely coexist.
+  const copiesByPool = new Map();
+  const alternatives = remaining.filter(({ pool }) => {
+    const key = [...pool].sort().join(",");
+    const copies = copiesByPool.get(key) || 0;
+    copiesByPool.set(key, copies + 1);
+    return copies < Math.min(pool.size, count);
+  }).sort((a, b) => b.pool.size - a.pool.size);
+  let best = selected;
+  const search = (chosen, options) => {
+    if (chosen.length > best.length) best = chosen;
+    if (best.length === count) return;
+    for (let index = 0; index < options.length && chosen.length + options.length - index > best.length; index++) {
+      const next = [...chosen, options[index]];
+      const lineup = [...fixed, ...next];
+      if (!safe(lineup)) continue;
+      search(next, options.slice(index + 1).filter((candidate) => safe([...lineup, candidate])));
+      if (best.length === count) return;
+    }
+  };
+  search([], alternatives);
+  return best.map(({ id }) => id);
 }
 
 export function availableLocationMethods(location, seen) {
+  const legendary = legendaryByLocation.get(location.id);
+  const hasLegendary = Boolean(legendary && !seen.has(legendary));
   return location.methods.flatMap(({ spawns, ...method }) => {
-    const available = spawns.filter(({ speciesId }) => !seen.has(speciesId)).sort((a, b) => b.chance - a.chance);
+    const available = spawns.filter(({ speciesId }) => !seen.has(speciesId));
     if (!available.length) return [];
+    if (hasLegendary) {
+      const highest = Math.max(...spawns.map(({ chance }) => chance));
+      const deduction = 1 / spawns.filter(({ chance }) => chance === highest).length;
+      for (let index = 0; index < available.length; index++) {
+        const spawn = available[index];
+        if (spawn.chance === highest) available[index] = { ...spawn, chance: spawn.chance - deduction };
+      }
+    }
     const total = available.reduce((sum, { chance }) => sum + chance, 0);
-    return [{ ...method, spawns: available.map(({ speciesId, chance }) => ({
-      ...classicEncounterBuild(speciesId), chance: chance / total * 100,
-    })) }];
+    const odds = available.map(({ speciesId, chance }) => ({
+      ...classicEncounterBuild(speciesId), chance: chance / total * (hasLegendary ? 99 : 100),
+    }));
+    if (hasLegendary) odds.push({ ...classicEncounterBuild(legendary), chance: 1 });
+    odds.sort((a, b) => b.chance - a.chance);
+    return [{ ...method, spawns: odds, ...(hasLegendary ? { legendary } : {}) }];
   });
 }
 
-export function rollClassicLocation({ spawns }, roll = randomInt(1_000_000) / 10_000) {
+export function rollClassicLocation({ spawns, legendary }, roll = randomInt(1_000_000) / 10_000) {
+  // Reserve exactly the first 1% of rolls for the legendary, independent of
+  // floating-point rounding and the number of remaining regular species.
+  if (legendary && roll >= 0 && roll < 1) return legendary;
+  if (legendary) roll -= 1;
   for (const { speciesId, chance } of spawns) {
+    if (speciesId === legendary) continue;
     if (roll < chance) return speciesId;
     roll -= chance;
   }
-  if (spawns.length && roll < 1e-9) return spawns.at(-1).speciesId;
+  const lastRegular = spawns.findLast(({ speciesId }) => speciesId !== legendary);
+  if (lastRegular && roll < 1e-9) return lastRegular.speciesId;
   throw new RangeError("Encounter roll is outside the location's odds.");
 }
