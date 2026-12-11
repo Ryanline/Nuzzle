@@ -135,6 +135,34 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   assert.notEqual(recovered.encounters[1].locations[0].id, "sinjoh-ruins");
 });
 
+test("short Classic rosters get enough encounters to reach eight without rerolling today's offers", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-recovery-"));
+  const filename = path.join(directory, "game.json");
+  let now = new Date("2026-12-09T16:00:00Z");
+  const options = { classic: true, now: () => now };
+  const store = new GameStore(filename, options);
+  await store.initialize();
+  const { date } = await store.get("player");
+  await store.revealEncounter("player", 0, date);
+  await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "blastoise" });
+
+  now = new Date("2026-12-10T16:00:00Z");
+  const nextDay = await store.get("player");
+  assert.equal(nextDay.roster.length + nextDay.encounters.length, 8);
+  // Save an existing, partially revealed day with the old three-slot allocation.
+  const oldOffer = (await store.revealEncounter("player", 0, nextDay.date)).encounters[0];
+  store.data.runs.player.daily.encounters.length = 3;
+  await store.save();
+
+  const restored = new GameStore(filename, options);
+  await restored.initialize();
+  assert.equal(restored.data.runs.player.daily.encounters.length, 7);
+  const state = await restored.get("player");
+  assert.deepEqual(state.encounters[0], oldOffer);
+  assert.deepEqual(state.roster, nextDay.roster);
+  assert.deepEqual(await restored.get("player"), state);
+});
+
 test("a classic loss wipes the run and resets location history the next day", async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-classic-wipe-"));
   const filename = path.join(directory, "game.json");
