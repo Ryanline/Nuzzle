@@ -47,6 +47,9 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
   const previewShinyCatchCount = previewParams.get("preview-shiny-catches");
   let achievementData = null;
   let achievementError = false;
+  const previewBattlePath = localPreview && (previewParams.has("preview-battle") ? "/api/preview/battle"
+    : previewParams.has("preview-barriers") ? "/api/preview/barriers"
+      : previewParams.has("preview-hazards") ? "/api/preview/hazards" : null);
   const trainerPlacementKey = "nuzzleTrainerPlacement";
   document.addEventListener("pointerdown", (event) => {
     if (!event.target.closest("[data-trainer-pokemon], [data-battler-tip], [data-leaderboard-mon], [data-result-mon], [data-reference-mon]")) hideTooltip();
@@ -142,8 +145,8 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
   let battleLogFollow = true;
   let battleLogScrollTop = 0;
   let battleLogHasNew = false;
-  let battleLogInitialized = false;
-  let battleLogRenderedIds = new Set();
+  let battleLogThrough = null;
+  let animatingBattleControls = null;
   let battleAnimating = false;
   let pendingBattleAnimation = null;
   let battleAnimationRun = 0;
@@ -692,30 +695,27 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     if (previousState?.id !== nextState.id || previousState.rqid !== nextState.rqid || nextState.ended) battleSelection = null;
     if (nextState.ended) battleReferenceOpen = false;
     if (battleState?.id && battleState.id !== nextState?.id) {
-      battleLogInitialized = false;
-      battleLogRenderedIds = new Set();
+      battleLogFollow = true;
+      battleLogHasNew = false;
       lastShowdownAnimation = "";
       lastShowdownEngine = "";
       lastShowdownHandoffError = "";
     }
     const previousId = battleState?.log?.at(-1)?.id || 0;
-    const nextId = nextState?.log?.at(-1)?.id || 0;
-    if (!battleLogFollow && nextId > previousId) battleLogHasNew = true;
     const justEnded = Boolean(battleState && battleState.id === nextState?.id && !battleState.ended && nextState?.ended);
     const sameBattle = previousState?.id && previousState.id === nextState?.id;
-    const animationEntries = sameBattle
-      ? (nextState.log || []).filter((entry) => entry.id > previousId && entry.animation)
-      : [
-          nextState.opponent?.active && { side: "opponent", animation: { kind: "switch", name: nextState.opponent.active.name } },
-          nextState.player?.active && { side: "player", animation: { kind: "switch", name: nextState.player.active.name } },
-        ].filter(Boolean);
-    pendingBattleAnimation = animationEntries.length ? {
+    const replayIntro = !sameBattle && nextState.turn === 1 && !nextState.ended;
+    const newLog = (nextState.log || []).filter((entry) => entry.id > (sameBattle ? previousId : 0));
+    const animate = (sameBattle || replayIntro) && newLog.some((entry) => entry.animation);
+    battleLogThrough = animate ? (sameBattle ? previousId : 0) : null;
+    if (!animate && sameBattle && !battleLogFollow && newLog.some((entry) => entry.category !== "turn")) battleLogHasNew = true;
+    pendingBattleAnimation = animate ? {
       battleId: nextState.id,
-      entries: animationEntries,
+      entries: newLog,
       visualState: {
-        player: structuredClone(sameBattle ? previousState.player?.active : nextState.player?.active),
-        opponent: structuredClone(sameBattle ? previousState.opponent?.active : nextState.opponent?.active),
-        effects: structuredClone(sameBattle ? previousState.effects : nextState.effects),
+        player: structuredClone(sameBattle ? previousState.player?.active : null),
+        opponent: structuredClone(sameBattle ? previousState.opponent?.active : null),
+        effects: structuredClone(sameBattle ? previousState.effects : {}),
       },
       rosters: {
         player: structuredClone(nextState.player?.team || []),
@@ -727,6 +727,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       },
     } : null;
     battleAnimating = Boolean(pendingBattleAnimation);
+    animatingBattleControls = battleAnimating ? (sameBattle ? previousState : { ...nextState, moves: [] }) : null;
     battleState = nextState;
     if (justEnded) {
       resultOverlayOpen = !pendingBattleAnimation;
@@ -777,7 +778,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
         method: "POST",
         body: JSON.stringify({ rqid: battleState.rqid, action }),
       }));
-      if (battleState.ended) await loadGame();
+      if (battleState.ended && !previewBattlePath) await loadGame();
     } catch (error) {
       battleError = error.message;
     } finally {
@@ -792,13 +793,14 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       battleAnimationRun++;
       pendingBattleAnimation = null;
       battleAnimating = false;
+      battleLogThrough = null;
     }
     battleLoading = true;
     battleError = "";
     render();
     try {
       acceptBattleState(await apiRequest(`/api/battles/${battleState.id}/forfeit`, { method: "POST" }));
-      if (battleState.ended) await loadGame();
+      if (battleState.ended && !previewBattlePath) await loadGame();
     } catch (error) {
       battleError = error.message;
     } finally {
@@ -815,13 +817,14 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
 
   function header() {
     const homeHeader = route === "home";
+    const screenTitle = route === "battle" && previewBattlePath ? battleState?.opponent.name || "Battle practice" : title();
     const [year, month, day] = String(todayState.date).split("-");
     const accountLabel = currentUser ? `Account for ${currentUser.username}` : "Log in or create an account";
     const accountContent = currentUser ? avatarContent(currentUser) : '<span class="account-head"></span><span class="account-shoulders"></span>';
     const themeIcons = '<svg class="theme-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"></path></svg><svg class="theme-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 15.3A8.5 8.5 0 0 1 8.7 3.6 8.5 8.5 0 1 0 20.4 15.3Z"></path></svg>';
     const titleBlock = homeHeader
       ? `<div class="header-title-group"><h1 class="screen-title">Daily ${title(false)}</h1><p class="screen-meta"><time datetime="${todayState.date}">${Number(month)}/${Number(day)}/${year}</time><span aria-hidden="true"> - </span>next trainer in <b data-rollover-countdown>${countdownText()}</b></p></div>`
-      : `<h1 class="screen-title">${title()}</h1>`;
+      : `<h1 class="screen-title">${escapeHtml(screenTitle)}</h1>`;
     return `<header class="screen-header${homeHeader ? " home-header" : ""}">${titleBlock}<div class="header-tools"><button class="theme-toggle" type="button" role="switch" aria-checked="${theme === "dark"}" aria-label="Use ${theme === "dark" ? "light" : "dark"} mode" data-toggle-theme><i>${themeIcons}</i></button><button class="account-button${currentUser ? " signed-in" : ""}" type="button" aria-label="${accountLabel}" data-open-account><span class="account-glyph">${accountContent}</span></button></div></header>${authOpen ? authCard() : ""}`;
   }
 
@@ -1495,6 +1498,10 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     toxicspikes: ["poisoncaltrop", "poisoncaltrop"],
     stickyweb: ["web"],
   };
+  const battleBarriers = new Set(["lightscreen", "reflect", "protect", "auroraveil"]);
+  const battleBackdropMoves = new Set(["raindance", "sunnyday", "sandstorm", "hail", "snowscape", "trickroom", "electricterrain", "grassyterrain", "mistyterrain", "psychicterrain"]);
+  const battleChargeClasses = { vanish: "is-vanished", airborne: "is-airborne", burrowed: "is-burrowed" };
+  const chargedBattleSprite = ".is-vanished, .is-airborne, .is-burrowed";
 
   function battleHazard(side, id, layers) {
     const sprites = battleHazardSprites[id];
@@ -1502,23 +1509,29 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     return `<i class="battle-hazard ${side} ${id}" data-field-effect="${side}-${id}" data-layers="${layers}" aria-hidden="true">${visibleSprites.map((sprite) => `<img src="assets/showdown/fx/${sprite}.png" alt="">`).join("")}</i>`;
   }
 
+  function battleScreen(side, id) {
+    return `<i class="battle-screen-effect ${side} ${id}" data-field-effect="${side}-${id}" aria-hidden="true"></i>`;
+  }
+
   function battleSideEffects(side, conditions = {}) {
     const screens = ["reflect", "lightscreen", "auroraveil", "safeguard"].filter((id) => conditions[id]);
     const hazards = Object.keys(battleHazardSprites).filter((id) => conditions[id]);
-    return `${screens.map((id) => `<i class="battle-screen-effect ${side} ${id}" data-field-effect="${side}-${id}" aria-hidden="true"></i>`).join("")}
+    return `${screens.map((id) => battleScreen(side, id)).join("")}
       ${hazards.map((id) => battleHazard(side, id, conditions[id].layers || 1)).join("")}
       ${conditions.tailwind ? `<i class="battle-tailwind ${side}" data-field-effect="${side}-tailwind" aria-hidden="true"></i>` : ""}`;
   }
 
+  function battleBackdrop(scope, id) {
+    if (scope === "pseudoWeather") return '<i class="battle-trick-room" data-field-effect="pseudoWeather-trickroom"></i>';
+    return `<i class="battle-${scope} ${scope}-${id}" data-field-effect="${scope}-${id}"></i>`;
+  }
+
   function battleFieldEffects(effects = {}) {
-    const weather = toId(effects.weather);
-    const terrain = toId(effects.terrain);
-    const pseudoWeather = effects.pseudoWeather || [];
     return `<div class="battle-field-state" aria-hidden="true">
-      ${terrain ? `<i class="battle-terrain terrain-${terrain}" data-field-effect="terrain-${terrain}"></i>` : ""}
-      ${pseudoWeather.includes("trickroom") ? '<i class="battle-trick-room" data-field-effect="trickroom"></i>' : ""}
+      ${effects.weather ? battleBackdrop("weather", effects.weather) : ""}
+      ${effects.terrain ? battleBackdrop("terrain", effects.terrain) : ""}
+      ${effects.pseudoWeather?.includes("trickroom") ? battleBackdrop("pseudoWeather", "trickroom") : ""}
       ${battleSideEffects("opponent", effects.opponent)}${battleSideEffects("player", effects.player)}
-      ${weather ? `<i class="battle-weather weather-${weather}" data-field-effect="weather-${weather}"></i>` : ""}
     </div>`;
   }
 
@@ -1555,6 +1568,53 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     return battleDialog("Switch Pokémon", `<div class="switch-preview"><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""><div>${monTip(pokemon)}</div></div><div class="home-actions"><button class="gloss-button green" type="button" data-confirm-battle-action>Confirm switch</button></div>`, "battle-switch-dialog");
   }
 
+  function battleLogRow(entry) {
+    const content = entry.category === "field-counters"
+      ? `<ul class="battle-log-counters" aria-label="Field effects after turn ${entry.turn}">${entry.counters.map((counter) => `<li${counter.turns === 1 ? ' class="next-turn"' : ""} data-battle-counter="${escapeHtml(counter.id)}">${escapeHtml(counter.text)}</li>`).join("")}</ul>`
+      : entry.category === "turn"
+      ? `<div class="battle-log-turn" role="separator">${escapeHtml(entry.text)}</div>`
+      : `<p class="battle-log-entry ${entry.side} category-${entry.category}">${escapeHtml(entry.text)}</p>`;
+    return `<div class="battle-log-row" data-log-entry-id="${entry.id}"><div>${content}</div></div>`;
+  }
+
+  function appendBattleLogEntry(entry) {
+    battleLogThrough = entry.id;
+    if (entry.category === "turn" && entry.id === battleState.log.at(-1)?.id) return;
+    for (const log of app.querySelectorAll(".battle-log-body")) {
+      const stack = log.querySelector(".battle-log-stack");
+      if (!stack.querySelector(`[data-log-entry-id="${entry.id}"]`)) {
+        stack.querySelector(".battle-log-empty")?.remove();
+        stack.insertAdjacentHTML("beforeend", battleLogRow(entry));
+      }
+      if (battleLogFollow) log.scrollTop = log.scrollHeight;
+    }
+    if (!battleLogFollow) {
+      battleLogHasNew = true;
+      app.querySelector("[data-battle-log-new]").hidden = false;
+    }
+  }
+
+  function battleSpriteClasses(pokemon) {
+    const charge = battleChargeClasses[pokemon.charge];
+    return `sprite active-sprite${charge ? ` ${charge}` : ""}${pokemon.fainted || pokemon.percent === 0 ? " is-fainted" : ""}`;
+  }
+
+  function battleAttackControls(controls) {
+    if (controls.forcedSwitch || controls.ended || !controls.moves.length) return "";
+    const classic = todayState.classic;
+    const buttons = controls.moves.map((move) => `<button class="move-button type-${move.type.toLowerCase()}" type="button" data-battle-move="${move.slot}" ${classic ? 'aria-haspopup="dialog"' : `data-battle-move-tip="${move.slot}"`} ${move.disabled || battleLoading || battleAnimating ? "disabled" : ""}><strong>${escapeHtml(move.name)}</strong><span>${escapeHtml(move.type)}</span>${Number.isInteger(move.pp) && Number.isInteger(move.maxPp) ? `<small>${move.pp}/${move.maxPp}</small>` : ""}</button>`).join("");
+    return `<h2 class="section-label attack">Attack</h2><div class="move-grid">${buttons}</div>`;
+  }
+
+  function showIncomingBattleMoves(pokemon) {
+    const controls = animatingBattleControls;
+    if (!controls) return;
+    const isFinalActive = battleState.player.active?.teamSlot === pokemon.teamSlot && battleState.moves.length;
+    animatingBattleControls = { ...controls, forcedSwitch: false, moves: isFinalActive ? battleState.moves : pokemon.movePreviews || [] };
+    const attacks = app.querySelector("[data-battle-attacks]");
+    if (attacks) attacks.innerHTML = battleAttackControls(animatingBattleControls);
+  }
+
   function battle() {
     if (!battleState) return `<section class="screen battle-screen">${header()}<div class="battle-unavailable"><h2>Battle unavailable</h2><p>${escapeHtml(battleError || "Start a battle from the lead-selection screen.")}</p>${todayState.classic ? "" : '<button class="gloss-button purple" data-route="lead">Back</button>'}</div>${todayState.classic ? backButton() : ""}</section>`;
     const visualState = battleAnimating ? pendingBattleAnimation?.visualState : null;
@@ -1562,45 +1622,36 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const enemy = visualState ? visualState.opponent : battleState.opponent.active;
     const effects = visualState?.effects || battleState.effects || {};
     const logEntries = battleState.log || (battleState.events || []).map((text, index) => ({ id: index + 1, side: "system", category: "event", text }));
-    const visibleLogEntries = logEntries.at(-1)?.category === "turn" ? logEntries.slice(0, -1) : logEntries;
-    const latestAnnouncement = [...logEntries].reverse().find((entry) => entry.category !== "turn")?.text || "";
-    let newEntryIndex = 0;
-    const logHtml = visibleLogEntries.map((entry) => {
-      const isNew = battleLogInitialized && !battleLogRenderedIds.has(entry.id);
-      const delay = isNew ? Math.min(newEntryIndex++, 7) * 38 : 0;
-      battleLogRenderedIds.add(entry.id);
-      const content = entry.category === "turn"
-        ? `<div class="battle-log-turn" role="separator">${escapeHtml(entry.text)}</div>`
-        : `<p class="battle-log-entry ${entry.side} category-${entry.category}">${escapeHtml(entry.text)}</p>`;
-      return `<div class="battle-log-row${isNew ? " is-new" : ""}" data-log-entry-id="${entry.id}" style="--log-delay:${delay}ms"><div>${content}</div></div>`;
-    }).join("");
-    battleLogInitialized = true;
+    const lastEntry = logEntries.at(-1);
+    const visibleLogEntries = logEntries.filter((entry) =>
+      !(entry === lastEntry && entry.category === "turn") && (battleLogThrough === null || entry.id <= battleLogThrough));
+    const logHtml = visibleLogEntries.map(battleLogRow).join("");
+    const controls = battleAnimating ? animatingBattleControls : battleState;
     const classic = todayState.classic;
-    const movesHtml = battleState.moves.map((move) => `<button class="move-button type-${move.type.toLowerCase()}" type="button" data-battle-move="${move.slot}" ${classic ? 'aria-haspopup="dialog"' : `data-battle-move-tip="${move.slot}"`} ${move.disabled || battleLoading || battleAnimating || battleState.ended ? "disabled" : ""}><strong>${escapeHtml(move.name)}</strong><span>${escapeHtml(move.type)}</span><small>${move.pp}/${move.maxPp}</small></button>`).join("");
-    const switchesHtml = battleState.player.team.map((pokemon) => `<button class="switch-choice ${pokemon.active ? "selected" : ""} ${pokemon.fainted ? "fainted" : ""}" type="button" data-battle-switch="${pokemon.slot}" ${!pokemon.canSwitch || battleLoading || battleAnimating || battleState.ended ? "disabled" : ""}><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""/><span>${escapeHtml(pokemon.name)}</span><small>${pokemon.fainted ? "fainted" : `${pokemon.percent}%`}</small><i class="switch-hp ${healthTone(pokemon.percent)}" aria-hidden="true"><b style="width:${pokemon.fainted ? 0 : pokemon.percent}%"></b></i></button>`).join("");
-    const prompt = battleState.ended
+    const switchesHtml = controls.player.team.map((pokemon) => `<button class="switch-choice ${pokemon.active ? "selected" : ""} ${pokemon.fainted ? "fainted" : ""}" type="button" data-battle-switch="${pokemon.slot}" ${!pokemon.canSwitch || battleLoading || battleAnimating || controls.ended ? "disabled" : ""}><img class="sprite" src="${sprite(pokemon.id, false, pokemon.spriteId, pokemon.shiny)}" alt=""/><span>${escapeHtml(pokemon.name)}</span><small>${pokemon.fainted ? "fainted" : `${pokemon.percent}%`}</small><i class="switch-hp ${healthTone(pokemon.percent)}" aria-hidden="true"><b style="width:${pokemon.fainted ? 0 : pokemon.percent}%"></b></i></button>`).join("");
+    const prompt = battleAnimating || battleLoading || controls.waiting
+      ? "Resolving the turn…"
+      : controls.ended
       ? `<strong>${battleState.winner === "Player" ? "You won!" : battleState.winner ? `${escapeHtml(battleState.winner)} won.` : "Battle over."}</strong>`
-      : battleState.forcedSwitch
+      : controls.forcedSwitch
         ? "Choose your next Pokémon."
-        : battleLoading || battleAnimating || battleState.waiting
-          ? "Resolving the turn…"
-          : `What will <strong>${escapeHtml(player?.name)}</strong> do?`;
+        : `What will <strong>${escapeHtml(player?.name)}</strong> do?`;
     const log = `<div class="battle-log-stack">${logHtml || '<p class="battle-log-empty">The battle is starting…</p>'}</div>`;
     const logBody = (track) => `<div class="battle-log-body" ${track ? "data-battle-log" : ""} role="log" aria-label="Battle events" tabindex="0">${log}</div>`;
     const overlay = classic && (battleLogExpanded ? battleDialog("Battle log", logBody(true), "battle-log-dialog")
-      : battleReferenceOpen && !battleState.ended ? battleReference(battleState)
+      : battleReferenceOpen && !controls.ended ? battleReference(controls)
       : !battleState.ended ? battleConfirmation(battleState) : "");
-    return `<section class="screen battle-screen">${header()}<div class="arena battle-arena${battleAnimating ? " is-animating" : ""}" aria-label="Grassy battlefield"${lastShowdownAnimation ? ` data-showdown-animation="${escapeHtml(lastShowdownAnimation)}"` : ""}${lastShowdownEngine ? ` data-showdown-engine="${escapeHtml(lastShowdownEngine)}"` : ""}${lastShowdownHandoffError ? ` data-showdown-handoff-error="${escapeHtml(lastShowdownHandoffError)}"` : ""}>
+    return `<section class="screen battle-screen">${header()}<div class="arena battle-arena${battleAnimating ? " is-animating" : ""}" aria-label="Battlefield"${lastShowdownAnimation ? ` data-showdown-animation="${escapeHtml(lastShowdownAnimation)}"` : ""}${lastShowdownEngine ? ` data-showdown-engine="${escapeHtml(lastShowdownEngine)}"` : ""}${lastShowdownHandoffError ? ` data-showdown-handoff-error="${escapeHtml(lastShowdownHandoffError)}"` : ""}>
       ${battleFieldEffects(effects)}
       <div class="battle-fx-layer" aria-hidden="true"></div>
       <div class="battle-platform enemy" aria-hidden="true"></div><div class="battle-platform player" aria-hidden="true"></div>
-      ${enemy ? `<div class="battler-slot enemy${enemy.substitute ? " has-substitute" : ""}" data-pokemon="${escapeHtml(enemy.id)}"><img class="sprite active-sprite" data-battler-tip="opponent" tabindex="0" src="${battleSpriteSource(enemy, "opponent")}" alt="${escapeHtml(enemy.name)}" /></div>${battleSubstitute("opponent", enemy.substitute)}<section class="battle-hud enemy" aria-label="Opponent ${escapeHtml(enemy.name)}"><div class="battle-hud-title"><strong>${escapeHtml(enemy.name)}</strong><span>Lv. ${enemy.level}</span></div><div class="hp-bar ${healthTone(enemy.percent)}"><i style="width:${enemy.percent}%"></i></div><div class="battle-hud-detail"><span>HP</span><small>${enemy.percent}%</small>${enemy.status ? `<b>${escapeHtml(enemy.status.toUpperCase())}</b>` : ""}</div></section>` : ""}
-      ${player ? `<div class="battler-slot player${player.substitute ? " has-substitute" : ""}" data-pokemon="${escapeHtml(player.id)}"><img class="sprite active-sprite" data-battler-tip="player" tabindex="0" src="${battleSpriteSource(player, "player")}" alt="${escapeHtml(player.name)}" /></div>${battleSubstitute("player", player.substitute)}<section class="battle-hud player" aria-label="Your ${escapeHtml(player.name)}"><div class="battle-hud-title"><strong>${escapeHtml(player.name)}</strong><span>Lv. ${player.level}</span></div><div class="hp-bar ${healthTone(player.percent)}"><i style="width:${player.percent}%"></i></div><div class="battle-hud-detail"><span>HP</span><small>${player.percent}%</small>${player.status ? `<b>${escapeHtml(player.status.toUpperCase())}</b>` : ""}</div></section>` : ""}
-    </div><div class="battle-panel${battleLogExpanded && !classic ? " log-expanded" : ""}"><section class="battle-log-card${battleLogExpanded && !classic ? " expanded" : ""}" aria-labelledby="battle-log-title"><header><h2 id="battle-log-title">Battle log</h2><div>${battleLogHasNew ? '<button type="button" data-battle-log-new>New events</button>' : ""}<button type="button" data-toggle-battle-log aria-expanded="${battleLogExpanded}">${battleLogExpanded && !classic ? "Collapse" : "Expand"}</button></div></header>${logBody(!classic || !battleLogExpanded)}</section><span class="visually-hidden" role="status" aria-live="polite">${escapeHtml(latestAnnouncement)}</span>
-      <div class="battle-command-area" ${battleLogExpanded && !classic ? 'inert aria-hidden="true"' : ""}><p class="prompt">${prompt} <small>Turn ${battleState.turn}</small></p>${battleState.forcedSwitch || battleState.ended ? "" : `<h2 class="section-label attack">Attack</h2><div class="move-grid">${movesHtml}</div>`}
+      ${enemy ? `<div class="battler-slot enemy${enemy.substitute ? " has-substitute" : ""}" data-pokemon="${escapeHtml(enemy.id)}"><img class="${battleSpriteClasses(enemy)}" data-battle-nickname="${escapeHtml(enemy.startingName || enemy.name)}" data-battler-tip="opponent" tabindex="0" src="${battleSpriteSource(enemy, "opponent")}" alt="${escapeHtml(enemy.name)}" /></div>${battleSubstitute("opponent", enemy.substitute)}<section class="battle-hud enemy" aria-label="Opponent ${escapeHtml(enemy.name)}"><div class="battle-hud-title"><strong>${escapeHtml(enemy.name)}</strong><span>Lv. ${enemy.level}</span></div><div class="hp-bar ${healthTone(enemy.percent)}"><i style="width:${enemy.percent}%"></i></div><div class="battle-hud-detail"><span>HP</span><small>${enemy.percent}%</small>${enemy.status ? `<b>${escapeHtml(enemy.status.toUpperCase())}</b>` : ""}</div></section>` : ""}
+      ${player ? `<div class="battler-slot player${player.substitute ? " has-substitute" : ""}" data-pokemon="${escapeHtml(player.id)}"><img class="${battleSpriteClasses(player)}" data-battle-nickname="${escapeHtml(player.startingName || player.name)}" data-battler-tip="player" tabindex="0" src="${battleSpriteSource(player, "player")}" alt="${escapeHtml(player.name)}" /></div>${battleSubstitute("player", player.substitute)}<section class="battle-hud player" aria-label="Your ${escapeHtml(player.name)}"><div class="battle-hud-title"><strong>${escapeHtml(player.name)}</strong><span>Lv. ${player.level}</span></div><div class="hp-bar ${healthTone(player.percent)}"><i style="width:${player.percent}%"></i></div><div class="battle-hud-detail"><span>HP</span><small>${player.percent}%</small>${player.status ? `<b>${escapeHtml(player.status.toUpperCase())}</b>` : ""}</div></section>` : ""}
+    </div><div class="battle-panel${battleLogExpanded && !classic ? " log-expanded" : ""}"><section class="battle-log-card${battleLogExpanded && !classic ? " expanded" : ""}" aria-labelledby="battle-log-title"><header><h2 id="battle-log-title">Battle log</h2><div><button type="button" data-battle-log-new ${battleLogHasNew ? "" : "hidden"}>New events</button><button type="button" data-toggle-battle-log aria-expanded="${battleLogExpanded}">${battleLogExpanded && !classic ? "Collapse" : "Expand"}</button></div></header>${logBody(!classic || !battleLogExpanded)}</section>
+      <div class="battle-command-area" ${battleLogExpanded && !classic ? 'inert aria-hidden="true"' : ""}><p class="prompt">${prompt} <small>Turn ${controls.turn}</small></p><div data-battle-attacks>${battleAttackControls(controls)}</div>
       <h2 class="section-label">Switch</h2><div class="switch-grid">${switchesHtml}</div>${battleError ? `<p class="battle-error" role="alert">${escapeHtml(battleError)}</p>` : ""}</div>
-      ${classic ? "" : battleState.ended ? '<div class="battle-result-actions"><button class="gloss-button green" type="button" data-open-result>Result</button><button class="gloss-button purple" data-route="home">Return home</button></div>' : '<button class="gloss-button red give-up" data-forfeit-battle>Give up</button>'}</div>
-      ${classic ? `<div class="classic-battle-controls">${battleState.ended ? '<button class="gloss-button green classic-battle-button" type="button" data-open-result>Result</button>'
+      ${classic ? "" : controls.ended ? '<div class="battle-result-actions"><button class="gloss-button green" type="button" data-open-result>Result</button><button class="gloss-button purple" data-route="home">Return home</button></div>' : '<button class="gloss-button red give-up" data-forfeit-battle>Give up</button>'}</div>
+      ${classic ? `<div class="classic-battle-controls">${controls.ended ? '<button class="gloss-button green classic-battle-button" type="button" data-open-result>Result</button>'
         : '<button class="gloss-button orange classic-battle-button" type="button" data-open-reference aria-haspopup="dialog">Reference</button><button class="gloss-button red classic-battle-button" type="button" data-forfeit-battle>Give up</button>'}${backButton()}</div>` : ""}
       ${battleState.ended && resultOverlayOpen ? battleResultOverlay() : ""}
       ${overlay || ""}
@@ -1658,9 +1709,12 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const subheading = leaderboard
       ? `${username} vs. ${state.opponent.name} - Nuzzle #${challengeNumber}`
       : state.forfeited ? `You forfeited against ${state.opponent.name}.` : `${state.opponent.name} - Nuzzle #${challengeNumber}`;
-    const standing = !leaderboard && victory ? victoryStandingCard() : "";
+    const practice = !leaderboard && Boolean(previewBattlePath);
+    const standing = !leaderboard && !practice && victory ? victoryStandingCard() : "";
     const fainted = todayState.classic ? state.player.team.filter((pokemon) => pokemon.fainted).map((pokemon) => pokemon.name) : [];
-    const rosterResult = todayState.classic
+    const rosterResult = practice
+      ? (fainted.length ? `<p class="classic-roster-result">Fainted: ${escapeHtml(fainted.join(", "))}</p>` : "")
+      : todayState.classic
       ? `<p class="classic-roster-result">${victory ? fainted.length ? `Permanently lost: ${escapeHtml(fainted.join(", "))}` : "No Pokémon permanently lost." : "Run wiped. A fresh run starts the next day."}</p>`
       : "";
     const owner = leaderboard ? `${username}${username.toLowerCase().endsWith("s") ? "’" : "’s"}` : "your";
@@ -2406,13 +2460,17 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
   }
 
   function render(options) {
-    // A render replaces the arena. An animation already playing on that arena
-    // cannot finish there, so draw the current battle state immediately.
-    if (battleAnimating && !pendingBattleAnimation && route === "battle") {
+    if (route !== "battle" && battleAnimating) {
       battleAnimationRun++;
+      pendingBattleAnimation = null;
       battleAnimating = false;
-      if (battleState.ended) resultOverlayOpen = true;
+      battleLogThrough = null;
+      animatingBattleControls = null;
+      if (battleState?.ended) resultOverlayOpen = true;
     }
+    const liveArena = route === "battle" && (options?.keepBattleArena || (battleAnimating && !pendingBattleAnimation))
+      ? app.querySelector(".battle-arena")
+      : null;
     const pcBox = route === "pc" && app.querySelector(".classic-pc-stage .pc-box");
     if (pcBox) pcBoxScrollTop = pcBox.scrollTop;
     const trainerQueue = route === "config" && app.querySelector("[data-trainer-queue]");
@@ -2449,6 +2507,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       });
     }
     app.innerHTML = `${screens[route] ? screens[route]() : simpleScreen(route)}${welcomeCard()}`;
+    if (liveArena) app.querySelector(".battle-arena")?.replaceWith(liveArena);
     bind();
     const classicRanking = app.querySelector("[data-classic-ranking]");
     if (classicRanking) bindClassicRanking(classicRanking);
@@ -2511,7 +2570,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
   }
 
 
+  const boundBattlerTips = new WeakSet();
+
   function bindBattlerTip(image, side) {
+    if (boundBattlerTips.has(image)) return;
+    boundBattlerTips.add(image);
     addInfoInteractions(image, () => battleAnimating ? "" : monTip(battleState?.[side].active), true);
   }
 
@@ -2604,7 +2667,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
 
   function battleSpriteFor(side, name = "") {
     const image = document.querySelector(`.battler-slot.${side === "player" ? "player" : "enemy"} .active-sprite`);
-    if (!image || (name && toId(image.alt) !== toId(name))) return null;
+    if (!image || (name && ![image.alt, image.dataset.battleNickname].some((label) => toId(label) === toId(name)))) return null;
     return image;
   }
 
@@ -2631,10 +2694,13 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       arena.append(slot);
     }
     slot.classList.remove("is-aligned");
+    slot.classList.toggle("has-substitute", Boolean(pokemon.substitute));
+    if (!pokemon.substitute) arena.querySelector(`[data-battle-substitute="${side}"]`)?.remove();
     slot.dataset.pokemon = pokemon.id;
     const image = document.createElement("img");
-    image.className = "sprite active-sprite";
+    image.className = battleSpriteClasses(pokemon);
     image.dataset.battlerTip = side;
+    image.dataset.battleNickname = pokemon.startingName || pokemon.name;
     image.tabIndex = 0;
     bindBattlerTip(image, side);
     image.src = battleSpriteSource(pokemon, side);
@@ -2674,8 +2740,10 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       badge?.remove();
     }
     if (image) {
-      if (pokemon.percent > 0) image.style.removeProperty("opacity");
-      else image.style.opacity = "0";
+      for (const [charge, className] of Object.entries(battleChargeClasses)) {
+        image.classList.toggle(className, pokemon.charge === charge);
+      }
+      image.classList.toggle("is-fainted", pokemon.fainted || pokemon.percent === 0);
     }
   }
 
@@ -2765,6 +2833,36 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     }));
   }
 
+  async function animateBarrierChange(side, effect, active, arena) {
+    const field = arena.querySelector(".battle-field-state");
+    let barrier = field?.querySelector(`[data-field-effect="${side}-${effect}"]`);
+    if (!field || Boolean(barrier) === active) return;
+    if (active) {
+      field.insertAdjacentHTML("beforeend", battleScreen(side, effect));
+      barrier = field.lastElementChild;
+    }
+    const frames = active ? [{ opacity: .35, scale: ".24 .78" }, { opacity: 1, scale: "1" }] : [{ opacity: 1 }, { opacity: 0 }];
+    await animateBattleElement(barrier, frames, { duration: active ? 320 : 220 });
+    if (!active) barrier.remove();
+  }
+
+  async function animateBackdropChange(arena, { scope, effect, active }) {
+    const field = arena.querySelector(".battle-field-state");
+    const previous = [...field.querySelectorAll(`[data-field-effect^="${scope}-"]`)].filter((element) =>
+      scope !== "pseudoWeather" || element.dataset.fieldEffect === `${scope}-${effect}`);
+    const key = `${scope}-${effect}`;
+    let entrance;
+    if (active && !previous.some((element) => element.dataset.fieldEffect === key)) {
+      field.insertAdjacentHTML(scope === "weather" ? "afterbegin" : "beforeend", battleBackdrop(scope, effect));
+      entrance = animateBattleElement(field.querySelector(`[data-field-effect="${key}"]`), [{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+    }
+    const exits = previous.filter((element) => !active || element.dataset.fieldEffect !== key).map(async (element) => {
+      await animateBattleElement(element, [{ opacity: 1 }, { opacity: 0 }], { duration: 300 });
+      element.remove();
+    });
+    await Promise.all([entrance, ...exits]);
+  }
+
   function addBattleEffect(arena, className, point) {
     const effect = document.createElement("i");
     effect.className = `battle-fx ${className}`;
@@ -2837,7 +2935,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       this.state = { ...end };
       this.scene.maxEnd = Math.max(this.scene.maxEnd, this.queueTime);
       this.scene.schedule(delay, () => {
-        if (!this.element?.isConnected) return;
+        if (!this.element?.isConnected || this.element.matches(chargedBattleSprite)) return;
         const startFrame = showdownSpriteTransform(start, this.z, this.scene.arena);
         const endFrame = showdownSpriteTransform(end, this.z, this.scene.arena);
         const keyframes = [startFrame];
@@ -3038,8 +3136,9 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     };
     const attackerSide = entry.side === "opponent" ? "opponent" : "player";
     const defenderSide = attackerSide === "player" ? "opponent" : "player";
+    const defenderCharging = defenderElement.matches(chargedBattleSprite);
     const attacker = makeSprite(attackerElement, attackerSide, "attacker");
-    const defender = makeSprite(defenderElement, defenderSide, "defender", Boolean(entry.animation.noTarget));
+    const defender = makeSprite(defenderElement, defenderSide, "defender", defenderCharging || Boolean(entry.animation.noTarget));
     const playerSprite = attackerSide === "player" ? attacker : defender;
     scene.battle.mySide = { x: playerSprite.x, y: playerSprite.y, z: playerSprite.z };
     const attackerVisibility = attackerElement.style.visibility;
@@ -3048,6 +3147,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       await Promise.all([attacker.$el[0], defender.$el[0]].map((image) => image.decode?.().catch(() => {})));
       await new Promise((resolve) => requestAnimationFrame(resolve));
       const handoffError = [[attackerElement, attacker.$el[0]], [defenderElement, defender.$el[0]]].reduce((largest, [source, clone]) => {
+        if (source === defenderElement && defenderCharging) return largest;
         const sourceRect = source.getBoundingClientRect();
         const cloneRect = clone.getBoundingClientRect();
         return Math.max(largest, ...["left", "top", "width", "height"].map((key) => Math.abs(sourceRect[key] - cloneRect[key])));
@@ -3058,7 +3158,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       stage.style.visibility = "visible";
       backdrop.style.visibility = "visible";
       attackerElement.style.visibility = "hidden";
-      defenderElement.style.visibility = "hidden";
+      if (!defenderCharging) defenderElement.style.visibility = "hidden";
       window.BattleMoveAnims[entry.animation.moveId].anim(scene, [attacker, defender]);
       const queues = [attacker.$el.promise(), defender.$el.promise(), scene.$fx.children().promise(), scene.$bgEffect.children().promise()];
       if (scene.timeOffset || scene.minDelay) scene.$delay.delay(Math.max(scene.timeOffset, scene.minDelay));
@@ -3193,14 +3293,46 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     if (!animation) return;
     const side = entry.side === "opponent" ? "opponent" : "player";
     let spriteElement = battleSpriteFor(side, animation.name);
+    if (animation.kind === "charge") {
+      if (!spriteElement) return;
+      const from = getComputedStyle(spriteElement);
+      const transform = animation.charge === "vanish" ? `translateX(${side === "player" ? -14 : 14}px)`
+        : animation.charge === "airborne" ? "translateY(calc(-1 * var(--battle-charge-offset)))" : "translateY(var(--battle-charge-offset))";
+      await animateBattleElement(spriteElement, [
+        { opacity: from.opacity, transform: from.transform },
+        { opacity: .3, transform },
+      ], { duration: 360 });
+      spriteElement.classList.add(battleChargeClasses[animation.charge]);
+      return;
+    }
     if (animation.kind === "move") {
-      if (Object.hasOwn(battleHazardSprites, animation.moveId)) return;
+      if (animation.endsCharge && spriteElement) {
+        const verticalCharge = spriteElement.matches(".is-airborne, .is-burrowed");
+        const fromTransform = getComputedStyle(spriteElement).transform;
+        spriteElement.classList.remove(...Object.values(battleChargeClasses));
+        if (verticalCharge) {
+          const landed = getComputedStyle(spriteElement);
+          await animateBattleElement(spriteElement, [
+            { opacity: .3, transform: fromTransform },
+            { opacity: landed.opacity, transform: landed.transform },
+          ], { duration: 180 });
+        }
+      }
+      if (Object.hasOwn(battleHazardSprites, animation.moveId) || battleBarriers.has(animation.moveId) || battleBackdropMoves.has(animation.moveId)) return;
       await animateMoveEntry(entry, arena);
       return;
     }
     if (animation.kind === "field") {
       if (animation.scope === "side" && Object.hasOwn(battleHazardSprites, animation.effect)) {
         await animateHazardChange(entry, arena);
+        return;
+      }
+      if (animation.scope === "side" && battleBarriers.has(animation.effect)) {
+        await animateBarrierChange(side, animation.effect, animation.active, arena);
+        return;
+      }
+      if (animation.scope === "weather" || animation.scope === "terrain" || animation.effect === "trickroom") {
+        await animateBackdropChange(arena, animation);
         return;
       }
       await animateBattleElement(arena, [
@@ -3239,12 +3371,28 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       return;
     }
     if (animation.kind === "switch") {
-      if (!spriteElement) {
-        const pokemon = sequence.rosters[side].find((candidate) => toId(candidate.name) === toId(animation.name));
-        spriteElement = await setBattleSideVisual(side, pokemon);
-        if (pokemon) percents[side] = pokemon.percent;
+      arena.querySelector(`[data-field-effect="${side}-protect"]`)?.remove();
+      const roster = sequence.rosters[side];
+      const matchesNickname = (candidate) => toId(candidate.startingName) === toId(animation.name);
+      const pokemon = roster.find((candidate) => matchesNickname(candidate) && candidate.id === animation.speciesId)
+        || roster.find(matchesNickname)
+        || roster.find((candidate) => candidate.id === animation.speciesId || toId(candidate.name) === toId(animation.name));
+      if (pokemon) {
+        const percent = animation.percent ?? pokemon.percent;
+        percents[side] = percent;
+        spriteElement = await setBattleSideVisual(side, {
+          ...pokemon, percent,
+          id: animation.speciesId || pokemon.id,
+          name: animation.speciesName || pokemon.name,
+          spriteId: animation.spriteId || pokemon.spriteId,
+          level: animation.level ?? pokemon.level,
+          status: animation.status ?? pokemon.status,
+          shiny: animation.shiny ?? pokemon.shiny,
+          fainted: false, charge: null, substitute: false,
+        });
       }
       if (!spriteElement) return;
+      if (side === "player" && pokemon && spriteElement.isConnected) showIncomingBattleMoves(pokemon);
       const direction = side === "player" ? -1 : 1;
       await animateBattleElement(spriteElement, [
         { opacity: 0, transform: `translateX(${direction * 34}px) scale(.35)` },
@@ -3260,11 +3408,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       percents[side] = animation.percent;
       updateBattleHudPercent(side, animation.percent);
       const shake = animateBattleElement(spriteElement, [
-        { transform: "translateX(0)", filter: "brightness(1)" },
-        { transform: "translateX(-7px)", filter: "brightness(2.2)", offset: .22 },
-        { transform: "translateX(7px)", filter: "brightness(.65)", offset: .48 },
-        { transform: "translateX(-4px)", filter: "brightness(1.7)", offset: .72 },
-        { transform: "translateX(0)", filter: "brightness(1)" },
+        { translate: "0", filter: "brightness(1)" },
+        { translate: "-7px", filter: "brightness(2.2)", offset: .22 },
+        { translate: "7px", filter: "brightness(.65)", offset: .48 },
+        { translate: "-4px", filter: "brightness(1.7)", offset: .72 },
+        { translate: "0", filter: "brightness(1)" },
       ], { duration: 310 });
       const hp = animateBattleElement(bar, [{ width: `${from}%` }, { width: `${animation.percent}%` }], { duration: 430, easing: "ease-in-out" });
       await Promise.all([shake, hp]);
@@ -3287,8 +3435,12 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     }
     if (animation.kind === "faint") {
       if (!spriteElement) return;
-      await animateBattleElement(spriteElement, [{ opacity: 1, transform: "translateY(0) scale(1)" }, { opacity: 0, transform: "translateY(28px) scale(.72)" }], { duration: 500, easing: "ease-in" });
-      spriteElement.style.opacity = "0";
+      percents[side] = 0;
+      updateBattleHudPercent(side, 0);
+      const from = getComputedStyle(spriteElement);
+      await animateBattleElement(spriteElement, [{ opacity: from.opacity, transform: from.transform }, { opacity: 0, transform: "translateY(28px) scale(.72)" }], { duration: 500, easing: "ease-in" });
+      spriteElement.classList.add("is-fainted");
+      arena.querySelector(`[data-field-effect="${side}-protect"]`)?.remove();
       return;
     }
     const point = battleEffectPoint(spriteElement, arena);
@@ -3319,6 +3471,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const arena = document.querySelector(".battle-arena");
     if (!arena || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       battleAnimating = false;
+      battleLogThrough = null;
       if (battleState?.ended) resultOverlayOpen = true;
       render();
       return;
@@ -3331,8 +3484,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const percents = { ...sequence.previousPercents };
     for (const entry of sequence.entries) {
       if (run !== battleAnimationRun || !arena.isConnected) return;
-      await animateBattleEntry(entry, arena, percents, sequence);
-      await battleAnimationDelay(45);
+      appendBattleLogEntry(entry);
+      if (entry.animation) {
+        await animateBattleEntry(entry, arena, percents, sequence);
+        await battleAnimationDelay(45);
+      }
     }
     if (run !== battleAnimationRun) return;
     await Promise.all([
@@ -3340,25 +3496,15 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       syncBattleSideToState("opponent", battleState.opponent.active),
     ]);
     if (run !== battleAnimationRun || !arena.isConnected) return;
+    await Promise.all(["player", "opponent"].map((side) => animateBarrierChange(side, "protect", false, arena)));
+    if (run !== battleAnimationRun || !arena.isConnected) return;
     syncPersistentBattleVisuals();
     battleAnimating = false;
+    battleLogThrough = null;
+    animatingBattleControls = null;
     arena.classList.remove("is-animating");
-    if (battleState?.ended) {
-      resultOverlayOpen = true;
-      if (route === "battle" && battleState?.id === sequence.battleId) render();
-      return;
-    }
-    if (route !== "battle" || battleState?.id !== sequence.battleId) return;
-    document.querySelectorAll("[data-battle-move]").forEach((button) => {
-      const move = battleState.moves.find((candidate) => candidate.slot === Number(button.dataset.battleMove));
-      button.disabled = Boolean(move?.disabled);
-    });
-    document.querySelectorAll("[data-battle-switch]").forEach((button) => {
-      const pokemon = battleState.player.team.find((candidate) => candidate.slot === Number(button.dataset.battleSwitch));
-      button.disabled = !pokemon?.canSwitch;
-    });
-    const prompt = document.querySelector(".battle-command-area .prompt");
-    if (prompt) prompt.innerHTML = `${battleState.forcedSwitch ? "Choose your next Pokémon." : `What will <strong>${escapeHtml(battleState.player.active?.name)}</strong> do?`} <small>Turn ${battleState.turn}</small>`;
+    if (battleState.ended) resultOverlayOpen = true;
+    render({ keepBattleArena: true });
   }
 
   function showTooltip(target, html, popup = tooltip) {
@@ -4417,21 +4563,14 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       battleLog.addEventListener("scroll", () => {
         battleLogScrollTop = battleLog.scrollTop;
         battleLogFollow = battleLog.scrollHeight - battleLog.scrollTop - battleLog.clientHeight < 24;
-        if (battleLogFollow) battleLogHasNew = false;
+        if (battleLogFollow) {
+          battleLogHasNew = false;
+          const newEvents = app.querySelector("[data-battle-log-new]");
+          if (newEvents) newEvents.hidden = true;
+        }
       }, { passive: true });
       requestAnimationFrame(() => {
         battleLog.scrollTop = battleLogFollow ? battleLog.scrollHeight : battleLogScrollTop;
-        const newRows = battleLog.querySelectorAll(".battle-log-row.is-new");
-        if (battleLogFollow && newRows.length) {
-          const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 260 + Math.min(newRows.length - 1, 7) * 38;
-          const started = performance.now();
-          const followAnimation = (now) => {
-            if (!battleLogFollow) return;
-            battleLog.scrollTop = battleLog.scrollHeight;
-            if (now - started < duration) requestAnimationFrame(followAnimation);
-          };
-          requestAnimationFrame(followAnimation);
-        }
       });
     }
     document.querySelector("[data-battle-log-new]")?.addEventListener("click", () => {
@@ -4903,6 +5042,16 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       if (!todayState.board) await loadContent();
       const result = await apiRequest("/api/auth/me");
       currentUser = result.user;
+      if (previewBattlePath) {
+        route = "battle";
+        try {
+          acceptBattleState(await apiRequest(previewBattlePath, { method: "POST" }));
+        } catch (error) {
+          battleError = error.message;
+        }
+        render();
+        return;
+      }
       welcomeOpen = Boolean(currentUser && !currentUser.welcomeSeen && !previewAchievements);
       welcomeError = "";
       loadTrainerDraft();

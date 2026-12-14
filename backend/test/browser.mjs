@@ -1216,12 +1216,20 @@ const nativeDepthCheck = page.waitForFunction(() => {
   const defender = document.querySelector(".showdown-native-defender");
   const effects = document.querySelector(".showdown-native-fx");
   if (!attacker || !defender || !effects) return false;
-  return Number(getComputedStyle(attacker).zIndex) > Number(getComputedStyle(defender).zIndex)
-    && Number(getComputedStyle(effects).zIndex) > Number(getComputedStyle(attacker).zIndex);
+  if (Number(getComputedStyle(attacker).zIndex) <= Number(getComputedStyle(defender).zIndex)
+    || Number(getComputedStyle(effects).zIndex) <= Number(getComputedStyle(attacker).zIndex)) return false;
+  const rows = [...document.querySelectorAll(".battle-log-row")];
+  return { moveVisible: rows.some((row) => row.textContent.includes(" used ")), lastId: Number(rows.at(-1)?.dataset.logEntryId) };
 });
 await page.click('[data-battle-move="1"]');
-if (!(await turnResponse).ok()) throw new Error("The battle choice request failed.");
-await nativeDepthCheck;
+const resolvedTurn = await turnResponse;
+if (!resolvedTurn.ok()) throw new Error("The battle choice request failed.");
+const { log: resolvedLog } = await resolvedTurn.json();
+const logDuringMove = await (await nativeDepthCheck).jsonValue();
+const lastActionId = resolvedLog.filter((entry) => entry.category !== "turn").at(-1).id;
+if (!logDuringMove.moveVisible || logDuringMove.lastId >= lastActionId) {
+  throw new Error("The battle log did not reveal the current move before the remaining events.");
+}
 await page.waitForFunction(() => !document.querySelector(".prompt")?.textContent.includes("Resolving"));
 if ((await page.locator(".prompt").textContent())?.includes("Choose your next")) {
   const switchResponse = page.waitForResponse((response) => response.url().includes("/choices") && response.request().method() === "POST");
@@ -1235,8 +1243,6 @@ const showdownHandoffError = Number(await page.locator(".battle-arena").getAttri
 if (!Number.isFinite(showdownHandoffError) || showdownHandoffError > 1) throw new Error(`The idle and animated Pokémon sprites did not share a seamless bounding box (${showdownHandoffError}px).`);
 if (await page.locator(".battle-log-entry", { hasText: "used" }).count() < 1) throw new Error("The battle log omitted every completed move.");
 if (await page.locator(".battle-log-turn", { hasText: "Turn 2" }).count()) throw new Error("The empty upcoming turn consumed battle-log space.");
-if (await page.locator(".battle-log-row.is-new").count() < 1) throw new Error("New battle-log entries were not marked for animation.");
-if (await page.locator(".battle-log-row.is-new").first().evaluate((element) => getComputedStyle(element).animationName) !== "battle-log-reveal") throw new Error("New battle-log entries did not receive the reveal animation.");
 const collapsedHeight = await page.locator(".battle-log-card").evaluate((element) => element.clientHeight);
 await page.click("[data-toggle-battle-log]");
 const expandedHeight = await page.locator(".battle-log-card").evaluate((element) => element.clientHeight);

@@ -113,6 +113,45 @@ test("the battle log announces substitute creation and fading", () => {
   });
 });
 
+test("two-turn attacks show a wind-up only when the simulator actually charges", () => {
+  const context = { logTurn: 1, health: new Map(), record: {} };
+  for (const [move, charge] of [["Fly", "airborne"], ["Bounce", "airborne"], ["Dig", "burrowed"], ["Dive", "burrowed"], ["Phantom Force", "vanish"], ["Shadow Force", "vanish"]]) {
+    const use = `|move|p1a: User|${move}`;
+    const prepare = `|-prepare|p1a: User|${move}`;
+    assert.equal(eventEntry(`${use}||[still]`, context).animation, undefined);
+    assert.deepEqual(eventEntry(prepare, context).animation, { kind: "charge", name: "User", charge });
+    assert.equal(eventEntry(`${use}|p2a: Target|[from] lockedmove`, context).animation.endsCharge, true);
+    assert.equal(eventEntry(`${use}|p2a: Target`, context).animation.kind, "move");
+    assert.equal(eventEntry(prepare, context), null);
+  }
+});
+
+test("locked moves expose the current PP and only spend it on the first turn", async () => {
+  const { service } = await serviceFixture();
+  const initial = await service.create({
+    partyIds: ["mew"],
+    leadId: "mew",
+    playerTeam: [{ species: "Mew", moves: ["Protect", "Dig"] }],
+    opponentTeam: [{ species: "Pidgeot", moves: ["Splash"] }],
+  });
+  const battle = service.get(initial.id);
+  const charged = await battle.choose({ type: "move", slot: 2 }, initial.rqid);
+  assert.equal(charged.player.active.charge, "burrowed");
+  assert.equal(charged.moves[0].pp, initial.moves[1].pp - 1);
+  assert.equal(charged.moves[0].maxPp, initial.moves[1].maxPp);
+  const finished = await battle.choose({ type: "move", slot: 1 }, charged.rqid);
+  assert.equal(finished.player.active.charge, null);
+  assert.equal(finished.moves[1].pp, charged.moves[0].pp);
+});
+
+test("Protect becomes visible when the simulator establishes protection", () => {
+  const context = { logTurn: 3, health: new Map(), record: {} };
+  const entry = eventEntry("|-singleturn|p2a: Raichu|Protect", context);
+  assert.equal(entry.side, "opponent");
+  assert.deepEqual(entry.animation, { kind: "field", scope: "side", effect: "protect", active: true });
+  assert.equal(eventEntry("|-singleturn|p2a: Raichu|Roost", context), null);
+});
+
 test("moves aimed at a fainted slot retain their animation without gaining a target", () => {
   const context = { logTurn: 4, health: new Map(), record: {} };
   assert.deepEqual(eventEntry("|move|p1a: Shuckle|Tackle|p2: Gourgeist|[notarget]", context), {
@@ -227,6 +266,30 @@ test("battle state exposes substitutes, screens, hazards, and weather for visual
   assert.ok(state.effects.player.reflect);
   assert.ok(state.effects.opponent.stealthrock);
   assert.ok(state.log.some((entry) => entry.text === "Mew made a substitute!"));
+  assert.deepEqual(state.log.findLast((entry) => entry.category === "field-counters").counters, [
+    { id: "raindance", side: null, turns: 4, text: "Rain (4 turns)" },
+    { id: "reflect", side: "player", turns: 2, text: "Reflect (2 turns)" },
+  ]);
+});
+
+test("completed turns log field timers and warn which side a delayed move will hit", async () => {
+  const { service } = await serviceFixture();
+  let state = await service.create({
+    partyIds: ["mew"],
+    leadId: "mew",
+    playerTeam: [{ species: "Mew", moves: ["Sunny Day", "Future Sight", "Splash"] }],
+    opponentTeam: [{ species: "Wobbuffet", moves: ["Future Sight"] }],
+  });
+  const battle = service.get(state.id);
+  for (const slot of [1, 2, 3, 3]) state = await battle.choose({ type: "move", slot }, state.rqid);
+  const summaries = state.log.filter((entry) => entry.category === "field-counters");
+  assert.deepEqual(summaries.map(({ turn }) => turn), [1, 2, 3, 4]);
+  for (const summary of summaries) {
+    assert.equal(state.log.find((entry) => entry.id === summary.id + 1).text, `Turn ${summary.turn + 1}`);
+  }
+  assert.ok(summaries[1].counters.some(({ text }) => text === "Future Sight (hitting YOU next turn!)"));
+  assert.ok(summaries[2].counters.some(({ text }) => text === "Future Sight (hitting OPPONENT next turn!)"));
+  assert.equal(summaries[3].counters[0].text, "Sun (ending next turn!)");
 });
 
 test("Classic battle reference identifies exactly which opponent slot fainted", async () => {

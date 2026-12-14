@@ -12,6 +12,14 @@ const require = createRequire(import.meta.url);
 const { BattleStream, Dex, Teams, getPlayerStreams, toID } = require("pokemon-showdown");
 
 const FORMAT = "gen9customgame";
+const chargeVisuals = {
+  phantomforce: "vanish",
+  shadowforce: "vanish",
+  fly: "airborne",
+  bounce: "airborne",
+  dig: "burrowed",
+  dive: "burrowed",
+};
 function battleTeamSnapshot(team) {
   return structuredClone(team).map((set) => {
     if (canLearnHiddenPower(Dex.species.get(set.species))) {
@@ -414,9 +422,33 @@ export function eventEntry(line, context) {
     case "move": {
       const move = Dex.moves.get(detail);
       const noTarget = extra === "[notarget]" || annotations.includes("[notarget]");
+      const charge = chargeVisuals[move.id];
+      const windingUp = charge && [extra, ...annotations].includes("[still]");
       text = `${name} used ${detail}!`;
-      animation = { kind: "move", name, moveId: move.id, type: move.type, category: move.category, ...(noTarget ? { noTarget: true } : {}) };
+      context.visualCharge = windingUp ? { subject, moveId: move.id } : null;
+      if (!windingUp) {
+        animation = {
+          kind: "move", name, moveId: move.id, type: move.type, category: move.category,
+          ...(noTarget ? { noTarget: true } : {}), ...(charge ? { endsCharge: true } : {}),
+        };
+      }
       context.pendingNoTargetFailure = noTarget ? subject : null;
+      break;
+    }
+    case "-prepare": {
+      const moveId = toID(detail);
+      if (context.visualCharge?.moveId !== moveId || context.visualCharge.subject !== subject) break;
+      context.visualCharge = null;
+      const charge = chargeVisuals[moveId];
+      const action = charge === "vanish" ? "vanished" : charge === "airborne" ? "flew up high" : moveId === "dig" ? "dug underground" : "dove underwater";
+      text = `${name} ${action}!`;
+      animation = { kind: "charge", name, charge };
+      break;
+    }
+    case "-singleturn": {
+      if (toID(detail) !== "protect") break;
+      text = `${name} protected itself!`;
+      animation = { kind: "field", scope: "side", effect: "protect", active: true };
       break;
     }
     case "switch":
@@ -425,7 +457,14 @@ export function eventEntry(line, context) {
       if (percent != null) context.health.set(subject, percent);
       text = type === "drag" ? `${name} was dragged into battle.` : `${name} entered the battle.`;
       category = "switch";
-      animation = { kind: "switch", name };
+      const species = Dex.species.get(detail.split(",", 1)[0]);
+      animation = {
+        kind: "switch", name, speciesId: species.id, percent,
+        speciesName: species.name, spriteId: species.spriteid,
+        level: Number(detail.match(/(?:^|, )L(\d+)/)?.[1] || 100),
+        status: extra?.match(/\b(brn|par|psn|tox|slp|frz)\b/)?.[0] || "",
+        shiny: detail.includes(", shiny"),
+      };
       break;
     }
     case "faint":
@@ -494,18 +533,25 @@ export function eventEntry(line, context) {
       text = `${name}'s ${detail.toUpperCase()} fell${Number(extra) > 1 ? " sharply" : ""}.`;
       animation = { kind: "boost", name, direction: "down" };
       break;
-    case "-weather":
-      text = detail === "none" ? "The weather cleared." : `${effectName(detail)} began.`;
-      animation = { kind: "field", scope: "weather", effect: toID(detail), active: detail !== "none" };
+    case "-weather": {
+      if ([detail, extra, ...annotations].includes("[upkeep]")) break;
+      const effect = toID(subject);
+      const active = effect !== "none";
+      const weather = { raindance: "Rain", sunnyday: "Sunlight", snowscape: "Snow" }[effect] || Dex.conditions.get(subject).name;
+      text = active ? `${weather} began.` : "The weather cleared.";
+      animation = { kind: "field", scope: "weather", effect, active };
       break;
+    }
     case "-fieldstart":
-      text = `${effectName(detail)} took effect.`;
-      animation = { kind: "field", scope: "terrain", effect: toID(effectName(detail)), active: true };
+    case "-fieldend": {
+      const fieldEffect = effectName(subject);
+      const effect = toID(fieldEffect);
+      const active = type === "-fieldstart";
+      text = `${fieldEffect} ${active ? "took effect" : "ended"}.`;
+      const scope = effect.endsWith("terrain") ? "terrain" : "pseudoWeather";
+      animation = { kind: "field", scope, effect, active };
       break;
-    case "-fieldend":
-      text = `${effectName(detail)} ended.`;
-      animation = { kind: "field", scope: "terrain", effect: toID(effectName(detail)), active: false };
-      break;
+    }
     case "-sidestart":
       text = `${effectName(detail)} affected ${subject === "p1: Player" ? "your team" : `${context.record.trainerName || "Brock"}'s team`}.`;
       animation = { kind: "field", scope: "side", effect: toID(effectName(detail)), active: true };
@@ -522,10 +568,31 @@ export function eventEntry(line, context) {
   return { turn: context.logTurn, side, category, text, ...(animation ? { animation } : {}) };
 }
 
+function battleMoveView(pokemon, move, index) {
+  const raw = Dex.moves.get(move.id);
+  const moveSlot = move.pp == null || move.maxpp == null ? pokemon?.getMoveData(move.id) : null;
+  const normalHiddenPower = isHiddenPower(raw) && pokemon?.hpType === "Normal";
+  const data = normalHiddenPower ? nuzzleMove(raw) : raw;
+  return {
+    slot: index + 1,
+    id: move.id,
+    name: normalHiddenPower ? data.name : move.move,
+    type: data.type,
+    category: data.category,
+    pp: move.pp ?? moveSlot?.pp ?? null,
+    maxPp: move.maxpp ?? moveSlot?.maxpp ?? null,
+    power: data.basePower || null,
+    accuracy: data.accuracy === true ? null : data.accuracy,
+    description: data.shortDesc || data.desc || "",
+    disabled: Boolean(move.disabled),
+  };
+}
+
 function pokemonView(pokemon) {
   const roundedPercent = pokemon.maxhp ? Math.round((pokemon.hp / pokemon.maxhp) * 100) : 0;
   const percent = pokemon.hp > 0 ? Math.max(1, roundedPercent) : 0;
   const species = pokemon.species;
+  const chargeMove = pokemon.volatiles?.twoturnmove?.move;
   return {
     teamSlot: pokemon.side.team.indexOf(pokemon.set),
     id: species?.id || toID(species?.name || pokemon.name),
@@ -548,6 +615,7 @@ function pokemonView(pokemon) {
     active: pokemon.isActive,
     fainted: pokemon.fainted,
     substitute: Boolean(pokemon.volatiles?.substitute),
+    charge: pokemon.volatiles?.[chargeMove] ? (chargeVisuals[chargeMove] || null) : null,
   };
 }
 
@@ -562,6 +630,43 @@ function simulatorKoProfile(pokemon) {
     spriteId: species.spriteid || species.id,
     shiny: Boolean(pokemon.set.shiny),
   };
+}
+
+const fieldCounterLabels = {
+  raindance: "Rain", primordialsea: "Heavy rain", sunnyday: "Sun", desolateland: "Harsh sunlight",
+  sandstorm: "Sandstorm", hail: "Hail", snowscape: "Snow", snow: "Snow", deltastream: "Strong winds",
+  electricterrain: "Electric Terrain", grassyterrain: "Grassy Terrain", mistyterrain: "Misty Terrain", psychicterrain: "Psychic Terrain",
+  trickroom: "Trick Room", reflect: "Reflect", lightscreen: "Light Screen", auroraveil: "Aurora Veil", tailwind: "Tailwind",
+  futuresight: "Future Sight", doomdesire: "Doom Desire",
+};
+
+function battleFieldCounters(battle) {
+  const { field } = battle;
+  const counters = [];
+  const addCounter = (id, state, side = null) => {
+    if (!state || !fieldCounterLabels[id]) return;
+    const turns = state.duration || null;
+    const label = `${side === "opponent" ? "Foe's " : ""}${fieldCounterLabels[id]}`;
+    const remaining = turns === 1 ? " (ending next turn!)" : turns ? ` (${turns} turns)` : "";
+    counters.push({ id, side, turns, text: label + remaining });
+  };
+  addCounter(field.weather, field.weatherState);
+  addCounter(field.terrain, field.terrainState);
+  addCounter("trickroom", field.pseudoWeather.trickroom);
+  addCounter("tailwind", battle.p1.sideConditions.tailwind, "player");
+  addCounter("tailwind", battle.p2.sideConditions.tailwind, "opponent");
+  for (const [side, team] of [["player", battle.p1], ["opponent", battle.p2]]) {
+    for (const id of screenConditions) addCounter(id, team.sideConditions[id], side);
+    for (const slot of team.slotConditions) {
+      const future = slot.futuremove;
+      if (!future?.move || future.endingTurn > 255) continue;
+      const turns = Math.max(1, future.endingTurn - battle.getOverflowedTurnCount() + 1);
+      const target = side === "player" ? "you" : "the opponent";
+      const remaining = turns === 1 ? `hitting ${side === "player" ? "YOU" : "OPPONENT"} next turn!` : `${turns} turns until it hits ${target}`;
+      counters.push({ id: future.move, side, turns, text: `${fieldCounterLabels[future.move]} (${remaining})` });
+    }
+  }
+  return counters;
 }
 
 function battleEffectsView(battle) {
@@ -589,6 +694,7 @@ export class BattleController {
     this.log = [];
     this.logTurn = 0;
     this.logSequence = 0;
+    this.turnFieldCounters = new Map();
     this.health = new Map();
     this.activeProfiles = new Map();
     this.simulatorFaints = [];
@@ -617,7 +723,7 @@ export class BattleController {
     const opponentTeam = Teams.pack(this.record.opponentTeam || buildBrockTeam());
     const trainerName = this.record.trainerName || "Brock";
     await this.streams.omniscient.write(`>start ${JSON.stringify({ formatid: FORMAT, seed: this.record.seed })}`);
-    this.trackSimulatorFaints();
+    this.trackSimulatorEvents();
     await this.streams.omniscient.write([
       `>player p1 ${JSON.stringify({ name: "Player", team: playerTeam })}`,
       `>player p2 ${JSON.stringify({ name: trainerName, team: opponentTeam })}`,
@@ -626,9 +732,10 @@ export class BattleController {
     return this;
   }
 
-  trackSimulatorFaints() {
+  trackSimulatorEvents() {
     const battle = this.stream.battle;
     const faints = this.simulatorFaints;
+    const turnFieldCounters = this.turnFieldCounters;
     const sources = new WeakMap();
     const toxicSpikesSources = new WeakMap();
     const originalEvent = battle.singleEvent;
@@ -661,6 +768,10 @@ export class BattleController {
       if (type === "faint") {
         faints.push({ defeated: simulatorKoProfile(pokemon), credited: sources.get(pokemon) ?? null });
         sources.delete(pokemon);
+      }
+      if (type === "turn" && args[0] > 1) {
+        const counters = battleFieldCounters(battle);
+        if (counters.length) turnFieldCounters.set(args[0], counters);
       }
       return originalAdd.call(this, type, ...args);
     };
@@ -698,6 +809,16 @@ export class BattleController {
             }
           }
           const entry = eventEntry(line, this);
+          if (entry?.category === "turn") {
+            const counters = this.turnFieldCounters.get(entry.turn);
+            this.turnFieldCounters.delete(entry.turn);
+            if (counters) {
+              this.log.push({
+                id: ++this.logSequence, turn: entry.turn - 1, side: "system", category: "field-counters",
+                text: counters.map((counter) => counter.text).join(" · "), counters,
+              });
+            }
+          }
           if (entry) this.log.push({ id: ++this.logSequence, ...entry });
         }
         this.log = this.log.slice(-250);
@@ -1238,7 +1359,7 @@ export class BattleController {
   }
 
   legalSwitchSlots(request) {
-    if (request.active?.[0]?.trapped) return [];
+    if (this.record.opponentCanSwitch === false || request.active?.[0]?.trapped) return [];
     return request.side.pokemon
       .map((pokemon, index) => ({ pokemon, slot: index + 1 }))
       .filter(({ pokemon }) => !pokemon.active && !isFainted(pokemon.condition))
@@ -1585,24 +1706,7 @@ export class BattleController {
     const opponentTeam = battle.p2.pokemon.map(pokemonView);
     const activeOpponent = opponentTeam.find((pokemon) => pokemon.active) || null;
     if (this.record.classic && activeOpponent) activeOpponent.matchups = classicPokemonMatchups(activeOpponent);
-    const moves = request?.active?.[0]?.moves.map((move, index) => {
-      const raw = Dex.moves.get(move.id);
-      const normalHiddenPower = isHiddenPower(raw) && battle.p1.active[0]?.hpType === "Normal";
-      const data = normalHiddenPower ? nuzzleMove(raw) : raw;
-      return {
-        slot: index + 1,
-        id: move.id,
-        name: normalHiddenPower ? data.name : move.move,
-        type: data.type,
-        category: data.category,
-        pp: move.pp,
-        maxPp: move.maxpp,
-        power: data.basePower || null,
-        accuracy: data.accuracy === true ? null : data.accuracy,
-        description: data.shortDesc || data.desc || "",
-        disabled: Boolean(move.disabled),
-      };
-    }) || [];
+    const moves = request?.active?.[0]?.moves.map((move, index) => battleMoveView(battle.p1.active[0], move, index)) || [];
     const forcedSwitch = Boolean(request?.forceSwitch?.some(Boolean));
     const trapped = Boolean(request?.active?.[0]?.trapped);
     return {
@@ -1617,7 +1721,15 @@ export class BattleController {
       player: {
         name: "Player",
         active: playerTeam.find((pokemon) => pokemon.active) || null,
-        team: playerTeam.map((pokemon, index) => ({ ...pokemon, slot: index + 1, canSwitch: !pokemon.active && !pokemon.fainted && !trapped })),
+        team: playerTeam.map((pokemon, index) => {
+          const battler = battle.p1.pokemon[index];
+          return {
+            ...pokemon,
+            slot: index + 1,
+            canSwitch: !pokemon.active && !pokemon.fainted && !trapped,
+            movePreviews: battler.moveSlots.map((move, slot) => battleMoveView(battler, move, slot)),
+          };
+        }),
       },
       opponent: {
         name: this.record.trainerName || "Brock",
@@ -2066,7 +2178,7 @@ export class BattleService {
     }
   }
 
-  async create({ partyIds, leadId, playerTeam = null, opponentTeam = null, trainerName = "Brock", trainerSpriteId = "brock", challengeDate = null, challengeNumber = null, nuzzleLines, nuzzleBoard, classic }, userId = null) {
+  async create({ partyIds, leadId, playerTeam = null, opponentTeam = null, opponentTeamOrder, opponentCanSwitch, trainerName = "Brock", trainerSpriteId = "brock", challengeDate = null, challengeNumber = null, nuzzleLines, nuzzleBoard, classic }, userId = null) {
     const attemptKey = this.dailyAttemptKey(userId, challengeDate);
     if (attemptKey && this.dailyAttempts.has(attemptKey)) choiceError("You already used today's daily battle attempt.", 409);
     const teamSnapshot = playerTeam || buildPlayerTeam(partyIds, leadId);
@@ -2083,7 +2195,8 @@ export class BattleService {
       playerTeamIds: [leadId, ...partyIds.filter((id) => id !== leadId)],
       playerTeam: battleTeamSnapshot(teamSnapshot),
       opponentTeam: battleTeamSnapshot(opponentSnapshot),
-      opponentTeamOrder: shuffledTeamOrder(opponentSnapshot.length),
+      opponentTeamOrder: savedTeamOrder(opponentTeamOrder || shuffledTeamOrder(opponentSnapshot.length), opponentSnapshot.length),
+      opponentCanSwitch,
       trainerName,
       trainerSpriteId,
       challengeDate,

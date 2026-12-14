@@ -74,7 +74,7 @@ function getCarriedStreaks() {
 const service = new BattleService(new BattleStore(path.join(dataDirectory, boardLive ? "classic-battles" : "battles")), {
   streakCarry: getCarriedStreaks,
   settle: async (record) => {
-    if (!record.userId) return;
+    if (!record.userId || (classicPreview && !record.challengeDate)) return;
     if (Array.isArray(record.nuzzleLines)) return;
     let state;
     if (record.result?.playerWiped && !record.classic) {
@@ -722,6 +722,67 @@ async function api(request, response, pathname) {
     const collection = await game.classicCollection(player.id);
     const history = [...battles.battles.values()].map(({ record }) => record).filter(({ userId }) => userId === player.id);
     json(response, 200, { pokedex: classicPokedex, typeCounts: classicTypeCounts, ...classicAchievements(history, collection, classicPokemonDetails) });
+    return true;
+  }
+  if (classicPreview && request.method === "POST" && pathname === "/api/preview/hazards") {
+    const user = requirePlayer(request);
+    const hazardMoves = ["Stealth Rock", "Spikes", "Toxic Spikes", "Sticky Web"];
+    json(response, 201, await battles.create({
+      partyIds: ["smeargle", "corviknight"],
+      leadId: "smeargle",
+      playerTeam: [
+        { species: "Smeargle", moves: hazardMoves },
+        { species: "Corviknight", moves: ["Defog", "Roost", "Iron Head", "Protect"] },
+      ],
+      opponentTeam: [{ species: "Shuckle", moves: hazardMoves }],
+      trainerName: "Hazard Practice",
+      classic: true,
+    }, user.id));
+    return true;
+  }
+  if (classicPreview && request.method === "POST" && pathname === "/api/preview/barriers") {
+    const user = requirePlayer(request);
+    json(response, 201, await battles.create({
+      partyIds: ["raichu", "pidgeot", "gyarados", "ninetalesalola", "slowking", "smeargle"],
+      leadId: "raichu",
+      playerTeam: [
+        { species: "Raichu", item: "Light Clay", moves: ["Light Screen", "Reflect", "Protect", "Thunderbolt"] },
+        { species: "Pidgeot", moves: ["Fly", "Dig", "Roost", "Protect"] },
+        { species: "Gyarados", moves: ["Bounce", "Dive", "Waterfall", "Protect"] },
+        { species: "Ninetales-Alola", ability: "Snow Cloak", item: "Light Clay", moves: ["Snowscape", "Aurora Veil", "Rain Dance", "Sunny Day"] },
+        { species: "Slowking", item: "Smooth Rock", moves: ["Trick Room", "Future Sight", "Sandstorm", "Slack Off"] },
+        { species: "Smeargle", item: "Terrain Extender", moves: ["Grassy Terrain", "Misty Terrain", "Electric Terrain", "Psychic Terrain"] },
+      ],
+      opponentTeam: [
+        { species: "Latios", level: 45, moves: ["Luster Purge", "Psyshock"] },
+        { species: "Metagross", level: 50, moves: ["Bullet Punch", "Confusion"] },
+      ],
+      opponentTeamOrder: [1, 2],
+      opponentCanSwitch: false,
+      trainerName: "Barrier and Flight Practice",
+      classic: true,
+    }, user.id));
+    return true;
+  }
+  if (classicPreview && request.method === "POST" && pathname === "/api/preview/battle") {
+    const user = requirePlayer(request);
+    json(response, 201, await battles.create({
+      partyIds: ["dragapult", "banette", "magikarp"],
+      leadId: "dragapult",
+      playerTeam: [
+        { species: "Dragapult", moves: ["Phantom Force", "Shadow Ball", "Dragon Darts", "Protect"] },
+        { species: "Banette", moves: ["Shadow Force", "Shadow Sneak", "Protect"] },
+        { species: "Magikarp", level: 5, moves: ["Splash", "Tackle"] },
+      ],
+      opponentTeam: [
+        { species: "Gastly", level: 8, moves: ["Shadow Ball"] },
+        { species: "Typhlosion", level: 45, moves: ["Flamethrower"] },
+      ],
+      opponentTeamOrder: [1, 2],
+      opponentCanSwitch: false,
+      trainerName: "Battle Practice",
+      classic: true,
+    }, user.id));
     return true;
   }
   if (request.method === "POST" && pathname === "/api/battles") {
