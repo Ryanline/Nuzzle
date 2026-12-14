@@ -1880,13 +1880,15 @@ html[data-theme="dark"] .classic-leaderboard { --section-title: var(--blue-a); }
 .achievement-group h3 { margin: 0 0 7px; font-size: 15px; }
 .achievement-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .achievement-tile {
-  display: grid; min-width: 0; min-height: 84px; justify-items: center; align-content: center; gap: 3px;
+  display: grid; min-width: 0; min-height: 87px; grid-template-rows: 44px 30px; justify-items: center; align-content: center; gap: 3px;
   padding: 5px 3px; border: 0; background: transparent; text-align: center;
 }
 button.achievement-tile { cursor: pointer; touch-action: pan-y; }
-button.achievement-tile:hover :is(.achievement-charm, .achievement-gym-badge, .achievement-expert-badge) { filter: brightness(1.1); }
-.achievement-tile strong { max-width: 100%; font-size: 12px; overflow-wrap: anywhere; }
+button.achievement-tile:hover :is(.achievement-charm, .achievement-gym-badge, .achievement-expert-badge, .achievement-custom-badge) { filter: brightness(1.1); }
+.achievement-tile > :first-child { align-self: center; }
+.achievement-tile strong { max-width: 100%; align-self: start; font-size: 12px; overflow-wrap: anywhere; }
 .achievement-charm { display: block; width: 44px; height: 44px; object-fit: contain; }
+.achievement-custom-badge { display: block; width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
 .achievement-gym-badge { display: block; width: 34px; height: 34px; background: url("assets/achievements/badges.png") no-repeat; background-size: 346px 242px; image-rendering: pixelated; }
 .achievement-expert-badge { display: grid; width: 42px; height: 42px; place-items: center; }
 .achievement-expert-badge .held-item-sprite { transform: scale(1.6); }
@@ -1903,7 +1905,7 @@ button.achievement-tile:hover :is(.achievement-charm, .achievement-gym-badge, .a
 .achievement-specimens { margin-bottom: 8px; }
 .achievement-dialog { width: min(320px, calc(100% - 28px)); padding: 22px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--page); text-align: center; }
 .achievement-dialog::backdrop { background: rgb(19 12 26 / .65); }
-.achievement-dialog :is(.achievement-charm, .achievement-gym-badge, .achievement-expert-badge) { margin-inline: auto; }
+.achievement-dialog :is(.achievement-charm, .achievement-gym-badge, .achievement-expert-badge, .achievement-custom-badge) { margin-inline: auto; }
 .achievement-dialog h3 { margin: 10px 0 0; }
 .achievement-dialog p { margin: 8px 0; color: var(--muted); }
 .achievement-detail-sprite { display: block; width: 86px; height: 86px; margin: 6px auto 0; object-fit: contain; image-rendering: pixelated; }

@@ -1,7 +1,61 @@
 import { classicBattleTeam, playerTeamIds } from "./battle-service.js";
+import { allTimeWinningStreak } from "./classic-cutover.js";
 import { earnedBadgeGroups } from "../frontend/achievements-preview.js";
 
-export function classicAchievements(records, collection, pokemonDetailsFor) {
+export const classicSecretAwardStartDate = "2026-12-14";
+
+export function classicSecretAwards({ service, records, identityById, userByUsername, date }) {
+  const awards = new Map();
+  const grant = (userId, award) => {
+    if (!userId) return;
+    if (!awards.has(userId)) awards.set(userId, new Set());
+    awards.get(userId).add(award);
+  };
+  const idsByUsername = new Map();
+  for (const { userId } of records) {
+    const username = identityById(userId)?.username;
+    if (username) idsByUsername.set(username.toLowerCase(), userId);
+  }
+  const idForUsername = (username) => userByUsername(username)?.id || idsByUsername.get(String(username).toLowerCase());
+  grant(idForUsername("mrb1"), "married");
+  grant(idForUsername("Obro"), "longest-streak");
+
+  const eligibleWins = records.filter((record) => record.classic && !record.dailyAttemptReset && record.itemsSettled
+    && record.challengeDate >= classicSecretAwardStartDate && record.challengeDate <= date && record.result?.winner === "Player");
+  for (const record of eligibleWins) {
+    const team = classicBattleTeam(record);
+    const survivors = team.filter(({ fainted }) => !fainted).length;
+    if (team.some(({ moves }) => moves.includes("Splash"))) grant(record.userId, "splash");
+    if (team.length && team.every(({ item }) => item === "None")) grant(record.userId, "open-hand");
+    if (survivors === 1) grant(record.userId, "survivor");
+    const identity = identityById(record.userId);
+    const streakStartDate = identity?.streakStartDate <= record.challengeDate ? identity.streakStartDate : undefined;
+    if (service.winningStreak(record.userId, record.challengeDate, null, streakStartDate) >= 10) {
+      grant(record.userId, "streak");
+    }
+  }
+
+  const eligibleDates = [...new Set(eligibleWins.map(({ challengeDate }) => challengeDate))].sort();
+  for (const challengeDate of eligibleDates) {
+    const historicalIdentity = (userId) => {
+      const identity = identityById(userId);
+      return identity?.streakStartDate > challengeDate ? { ...identity, streakStartDate: null } : identity;
+    };
+    for (const entry of service.classicLeaderboard(challengeDate, historicalIdentity, null)) {
+      if (!entry.won || entry.rank < 1 || entry.rank > 3) continue;
+      grant(idForUsername(entry.username), `${["first", "second", "third"][entry.rank - 1]}-place`);
+    }
+    const winners = new Set(eligibleWins.filter((record) => record.challengeDate === challengeDate).map(({ userId }) => userId));
+    const record = allTimeWinningStreak(records, challengeDate, identityById);
+    for (const username of record?.usernames || []) {
+      const userId = idForUsername(username);
+      if (winners.has(userId)) grant(userId, "longest-streak");
+    }
+  }
+  return new Map([...awards].map(([userId, earned]) => [userId, [...earned]]));
+}
+
+export function classicAchievements(records, collection, pokemonDetailsFor, secretAwards = []) {
   const defeatedLeaders = new Set();
   const typeWins = new Set();
   const shinyHistory = new Map();
@@ -34,6 +88,7 @@ export function classicAchievements(records, collection, pokemonDetailsFor) {
   return {
     defeatedLeaders: [...defeatedLeaders],
     typeWins: [...typeWins],
+    secretAwards,
     caught: Object.keys(collection.species),
     shinies: Object.values(collection.shinies).map((pokemon) => ({
       ...pokemon, battle: shinyHistory.get(pokemon.id) ?? null,
@@ -41,7 +96,7 @@ export function classicAchievements(records, collection, pokemonDetailsFor) {
   };
 }
 
-export function classicCollectionRanks(records, collections, identityById, pokedex, typeCounts) {
+export function classicCollectionRanks(records, collections, identityById, pokedex, typeCounts, secretAwardsByUser = new Map()) {
   const victories = new Map();
   for (const record of records) {
     if (!record.classic || record.dailyAttemptReset || !record.itemsSettled || !record.challengeDate || record.result?.winner !== "Player") continue;
@@ -52,11 +107,11 @@ export function classicCollectionRanks(records, collections, identityById, poked
   const players = collections.flatMap(({ userId, caught, shinySpecies, shinyCatches }) => {
     const identity = identityById(userId);
     if (!identity) return [];
-    const { defeatedLeaders, typeWins } = classicAchievements(victories.get(userId) || [], { species: {}, shinies: {} });
-    const achievements = earnedBadgeGroups({ defeatedLeaders, typeWins, typeCounts }, shinyCatches);
+    const { defeatedLeaders, typeWins, secretAwards } = classicAchievements(victories.get(userId) || [], { species: {}, shinies: {} }, null, secretAwardsByUser.get(userId));
+    const achievements = earnedBadgeGroups({ defeatedLeaders, typeWins, typeCounts, secretAwards }, shinyCatches);
     return [{
       username: identity.username, avatarSpriteId: identity.avatarSpriteId,
-      defeatedLeaders, typeWins, shinyCatches,
+      defeatedLeaders, typeWins, secretAwards, shinyCatches,
       score: achievements.reduce((sum, { badges }) => sum + badges.length, 0),
       caught: [...new Set(caught.filter((id) => eligible.has(id)))],
       shinySpecies: shinySpecies.filter((id) => eligible.has(id)),

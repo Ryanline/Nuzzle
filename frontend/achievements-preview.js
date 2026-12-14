@@ -24,7 +24,7 @@ const defeatedLeaders = new Set(["Brock", "Sabrina", "Bugsy", "Morty"]);
 const gymBadges = gymRegions.flatMap(([, entries], row) => entries.map(([name, trainer, trainerSpriteId], column) =>
   ({ name, gym: [row, column], trainer, trainerSpriteId, detail: `Defeat ${trainer}` })));
 const typeBadges = [
-  ["Normal", "silkscarf", "Tauros"], ["Fire", "charcoal", "Rapidash"], ["Water", "mysticwater", "Golduck"],
+  ["Normal", "silkscarf", "Tauros"], ["Fire", "charcoal", "Ninetales"], ["Water", "mysticwater", "Golduck"],
   ["Electric", "magnet", "Raichu"], ["Grass", "miracleseed", "Victreebel"], ["Ice", "nevermeltice", "Dewgong"],
   ["Fighting", "blackbelt", "Hitmonchan"], ["Poison", "poisonbarb", "Arbok"], ["Ground", "softsand", "Dugtrio"],
   ["Flying", "sharpbeak", "Pidgeot"], ["Psychic", "twistedspoon", "Alakazam"], ["Bug", "silverpowder", "Beedrill"],
@@ -68,15 +68,32 @@ const shinyCharmBadges = shinyCharmMilestones.map(({ threshold, boost }, index) 
   boost,
   detail: `Catch ${["one shiny", "five shinies", "fifteen shinies"][index]}.`,
 }));
+const secretBadges = [
+  { id: "married", name: "Married", mascot: "Gardevoir", previewIcon: { src: "ring.png", crop: [0, 0, 32, 32, 96, 64] }, detail: "Married." },
+  { id: "first-place", name: "1st place", mascot: "Ho-Oh", mascotSpriteId: "hooh", previewIcon: { src: "awards.png", crop: [128, 32, 32, 32, 192, 128] }, detail: "Reach 1st place on the daily leaderboard." },
+  { id: "second-place", name: "2nd place", mascot: "Lugia", previewIcon: { src: "awards.png", crop: [160, 32, 32, 32, 192, 128] }, detail: "Reach 2nd place on the daily leaderboard." },
+  { id: "third-place", name: "3rd place", mascot: "Dodrio", previewIcon: { src: "awards.png", crop: [0, 64, 32, 32, 192, 128] }, detail: "Reach 3rd place on the daily leaderboard." },
+  { id: "streak", name: "Streak", mascot: "Rapidash", previewIcon: { src: "flame.png" }, detail: "Reach a 10-day winning streak." },
+  { id: "longest-streak", name: "Longest streak", mascot: "Rapidash", mascotShiny: true, previewIcon: { src: "flame_blue.png" }, detail: "Hold the longest winning streak ever." },
+  { id: "splash", name: "Splash", mascot: "Magikarp", previewIcon: { src: "karp-gold.png", crop: [128, 96, 384, 384, 640, 640] }, detail: "Win with a PokÃ©mon that knows Splash." },
+  { id: "open-hand", name: "Open hand", mascot: "Hariyama", previewIcon: { src: "hands.png", crop: [0, 80, 16, 16, 176, 96] }, detail: "Win with no held items on your team." },
+  { id: "survivor", name: "Survivor", mascot: "Cubone", previewIcon: { src: "tombstone.png" }, detail: "Win with only one PokÃ©mon left standing." },
+];
 export const sampleShinyCharmEarners = {
   1: { name: "Crobat", spriteId: "crobat" },
   2: { name: "Umbreon", spriteId: "umbreon" },
   3: { name: "Vaporeon", spriteId: "vaporeon" },
 };
-const badges = [...groups.flatMap(({ badges }) => badges), ...shinyCharmBadges];
+const badges = [...groups.flatMap(({ badges }) => badges), ...shinyCharmBadges, ...secretBadges];
 const sprite = (id, shiny = false) => `assets/showdown/gen5${shiny ? "-shiny" : ""}/${encodeURIComponent(id)}.png`;
 
 function badgeMedal(badge, itemSprite) {
+  if (badge.previewIcon) {
+    const { src, crop } = badge.previewIcon;
+    if (!crop) return `<img class="achievement-custom-badge" src="assets/achievements/${src}" alt="">`;
+    const [x, y, width, height, sheetWidth, sheetHeight] = crop;
+    return `<svg class="achievement-custom-badge" viewBox="0 0 ${width} ${height}" aria-hidden="true"><image href="assets/achievements/${src}" x="-${x}" y="-${y}" width="${sheetWidth}" height="${sheetHeight}"></image></svg>`;
+  }
   if (badge.gym) {
     const [row, column] = badge.gym;
     // Crop the enlarged section of the supplied sheet. Each cell is 68px in the source.
@@ -91,6 +108,7 @@ export function earnedBadgeGroups(progress, shinyCatches, badgeSample, sample) {
   const normalize = (name) => String(name ?? "").toLowerCase().replace(/^gym leader\s+/, "").replace(/[^a-z]/g, "");
   const earnedLeaders = new Set([...(sample ? defeatedLeaders : progress.defeatedLeaders)].map(normalize));
   const earnedTypes = new Set(sample ? typeBadges.map(({ type }) => type) : progress.typeWins);
+  const earnedSecrets = new Set(sample ? secretBadges.map(({ id }) => id) : progress.secretAwards || []);
   const hasGymBadge = ({ trainer }) => earnedLeaders.has(normalize(trainer))
     || (trainer === "Juan or Wallace" && ["juan", "wallace"].some((name) => earnedLeaders.has(name)))
     || (trainer === "Tate and Liza" && ["tateliza", "lizaandtate", "lizatate"].some((name) => earnedLeaders.has(name)));
@@ -98,9 +116,10 @@ export function earnedBadgeGroups(progress, shinyCatches, badgeSample, sample) {
     ...gymBadges.filter(hasGymBadge),
     ...typeBadges.filter(({ type }) => earnedTypes.has(type)),
     ...earnedCharms,
+    ...secretBadges.filter(({ id }) => earnedSecrets.has(id)),
   ]);
   const orderedTypes = [...typeBadges].sort((a, b) => (progress.typeCounts?.[b.type] || 0) - (progress.typeCounts?.[a.type] || 0) || a.type.localeCompare(b.type));
-  return [groups[0], { ...groups[1], badges: orderedTypes }, { name: "Secret badges", badges: shinyCharmBadges }]
+  return [groups[0], { ...groups[1], badges: orderedTypes }, { name: "Secret badges", badges: [...shinyCharmBadges, ...secretBadges] }]
     .map((group) => ({ ...group, badges: group.badges.filter((badge) => earnedBadges.has(badge)) }))
     .filter(({ badges }) => badges.length);
 }
@@ -137,7 +156,8 @@ export function sampleCollectionRanks(ranks) {
   const eligible = new Set(ranks.pokedexCatalog.map(({ id }) => id));
   const caught = [...sampleCaught].filter((id) => eligible.has(id));
   const trainer = { username: "Sample trainer", rank: 1 };
-  const badges = { defeatedLeaders: ["Brock", "Misty"], typeWins: ["Water"], shinyCatches: 1 };
+  const badges = { defeatedLeaders: ["Brock", "Misty"], typeWins: ["Water"], shinyCatches: 1,
+    secretAwards: secretBadges.map(({ id }) => id) };
   const score = earnedBadgeGroups({ ...badges, typeCounts: ranks.typeCounts }, badges.shinyCatches)
     .reduce((sum, { badges }) => sum + badges.length, 0);
   return {
@@ -327,7 +347,7 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
     const badge = badges[Number(button.dataset.achievementBadge)];
     const earner = shinyCharmEarners?.[badge.charm];
     const portrait = badge.gym ? `<img class="achievement-detail-sprite" src="assets/showdown/trainers/${badge.trainerSpriteId}.png" alt="${badge.trainer}">`
-      : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascot.toLowerCase())}" alt="${badge.mascot}">`
+      : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascotSpriteId || badge.mascot.toLowerCase(), badge.mascotShiny)}" alt="${badge.mascotShiny ? "Shiny " : ""}${badge.mascot}">`
       : earner ? `<img class="achievement-detail-sprite" src="${sprite(earner.spriteId, true)}" alt="Shiny ${escapeHtml(earner.name)}">` : "";
     dialog.classList.remove("achievement-lineup-dialog");
     dialogContent.innerHTML = `${badgeMedal(badge, itemSprite)}<h3 id="achievement-dialog-title">${badge.name}${badge.gym ? " badge" : ""}</h3>

@@ -182,6 +182,12 @@ export class AuthStore {
     return user ? publicUser(user) : null;
   }
 
+  userByUsername(username) {
+    const usernameKey = String(username || "").toLowerCase();
+    const user = this.data.users.find((candidate) => candidate.usernameKey === usernameKey);
+    return user ? publicUser(user) : null;
+  }
+
   identityById(playerId) {
     return this.userById(playerId) || (() => {
       const guest = this.data.guests.find((candidate) => candidate.id === playerId);

@@ -10,7 +10,7 @@ import { GameStore, publicContent } from "../game-store.js";
 import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
 import { classicShinyRoll } from "../../frontend/classic-shiny-charms.js";
-import { classicAchievements, classicCollectionRanks } from "../classic-achievements.js";
+import { classicAchievements, classicCollectionRanks, classicSecretAwards } from "../classic-achievements.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
@@ -101,6 +101,51 @@ test("Classic achievements use completed daily wins and prioritize the battle a 
   assert.equal(result.shinies[0].battle.kind, "Lost in battle");
   assert.equal(result.shinies[0].battle.trainer, "Brock");
   assert.equal(result.shinies[0].battle.team.length, 6);
+});
+
+test("Classic secret awards honor the launch cutoff, explicit grants, and winning battle rules", () => {
+  const win = (userId, challengeDate, rank, { moves = ["Tackle"], item = "", fainted = [] } = {}) => ({
+    id: `${userId}-${challengeDate}`, userId, classic: true, itemsSettled: true, challengeDate,
+    createdAt: `${challengeDate}T12:00:00Z`, partyIds: [`${userId}-one`, `${userId}-two`],
+    playerTeamIds: [`${userId}-one`, `${userId}-two`],
+    playerTeam: [
+      { species: "Magikarp", moves, item },
+      { species: "Pikachu", moves: ["Thunderbolt"], item },
+    ],
+    result: { winner: "Player", faintedPokemonIds: fainted }, rank,
+  });
+  const records = [
+    win("old", "2026-12-13", 1, { moves: ["Splash"], fainted: ["old-two"] }),
+    win("first", "2026-12-14", 1, { moves: ["Splash"], fainted: ["first-two"] }),
+    win("second", "2026-12-14", 2, { item: "Leftovers" }),
+    win("third", "2026-12-14", 3),
+  ];
+  const users = new Map([
+    ["mrb1", { id: "married", username: "mrb1" }], ["obro", { id: "record", username: "Obro" }],
+    ["old", { id: "old", username: "Old" }], ["first", { id: "first", username: "First" }],
+    ["second", { id: "second", username: "Second" }], ["third", { id: "third", username: "Third" }],
+  ]);
+  const byId = new Map([...users.values()].map((user) => [user.id, user]));
+  const service = {
+    winningStreak: (userId) => userId === "first" ? 10 : 1,
+    classicLeaderboard: () => [
+      { username: "First", rank: 1, won: true },
+      { username: "Second", rank: 2, won: true },
+      { username: "Third", rank: 3, won: true },
+      { username: "Old", rank: 4, won: true },
+    ],
+  };
+  const result = classicSecretAwards({
+    service, records, date: "2026-12-14",
+    identityById: (id) => byId.get(id),
+    userByUsername: (username) => users.get(username.toLowerCase()),
+  });
+  assert.deepEqual(result.get("married"), ["married"]);
+  assert.deepEqual(result.get("record"), ["longest-streak"]);
+  assert.deepEqual(new Set(result.get("first")), new Set(["splash", "open-hand", "survivor", "streak", "first-place", "longest-streak"]));
+  assert.ok(result.get("second").includes("second-place"));
+  assert.ok(result.get("third").includes("third-place"));
+  assert.equal(result.has("old"), false);
 });
 
 test("older catches use the highest base odds at their saved location and region", () => {

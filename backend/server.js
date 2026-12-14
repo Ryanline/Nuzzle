@@ -20,7 +20,7 @@ import { loadBoardCutover } from "./board-cutover.js";
 import { allTimeWinningStreak, classicStartDate, classicStreakCarry } from "./classic-cutover.js";
 import { gameDate } from "./game-clock.js";
 import { classicCatchableSpecies, classicEncounterTypeCounts } from "./classic-encounters.js";
-import { classicAchievements, classicCollectionRanks } from "./classic-achievements.js";
+import { classicAchievements, classicCollectionRanks, classicSecretAwards } from "./classic-achievements.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
@@ -131,6 +131,13 @@ await boardService?.initialize();
 if (!boardPreview) await service.initialize();
 const legacyBattleRecords = boardLive ? await new BattleStore(path.join(dataDirectory, "battles")).loadAll() : [];
 const pastBattleRecords = [...legacyBattleRecords, ...Array.from(boardService?.battles.values() || [], ({ record }) => record)];
+const classicAwardProgress = (date) => classicSecretAwards({
+  service,
+  records: [...pastBattleRecords, ...Array.from(service.battles.values(), ({ record }) => record)],
+  identityById: (id) => auth.identityById(id),
+  userByUsername: (username) => auth.userByUsername(username),
+  date,
+});
 if (classicPreview || boardLive) {
   await auth.restartWinningStreak("ryanline", "2026-12-09", (id, date) => service.dailyOutcome(id, date) === "win");
 }
@@ -487,11 +494,12 @@ async function api(request, response, pathname) {
   }
   if (classic && request.method === "GET" && pathname === "/api/leaderboard/collections") {
     requirePlayer(request);
+    const { date } = await trainers.current();
     const records = [...battles.battles.values()].map(({ record }) => record);
     const registeredIdentity = (id) => auth.userById(id);
     const collections = await game.classicRankingCollections(registeredIdentity);
     json(response, 200, {
-      ...classicCollectionRanks(records, collections, registeredIdentity, classicPokedex, classicTypeCounts),
+      ...classicCollectionRanks(records, collections, registeredIdentity, classicPokedex, classicTypeCounts, classicAwardProgress(date)),
       pokedexCatalog: classicPokedex.map(({ id, name, spriteId }) => ({ id, name, spriteId })),
       typeCounts: classicTypeCounts,
     });
@@ -719,9 +727,11 @@ async function api(request, response, pathname) {
   }
   if (classic && request.method === "GET" && pathname === "/api/achievements") {
     const player = requirePlayer(request);
+    const { date } = await trainers.current();
     const collection = await game.classicCollection(player.id);
     const history = [...battles.battles.values()].map(({ record }) => record).filter(({ userId }) => userId === player.id);
-    json(response, 200, { pokedex: classicPokedex, typeCounts: classicTypeCounts, ...classicAchievements(history, collection, classicPokemonDetails) });
+    const secretAwards = classicAwardProgress(date).get(player.id) || [];
+    json(response, 200, { pokedex: classicPokedex, typeCounts: classicTypeCounts, ...classicAchievements(history, collection, classicPokemonDetails, secretAwards) });
     return true;
   }
   if (classicPreview && request.method === "POST" && pathname === "/api/preview/hazards") {
