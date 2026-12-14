@@ -156,8 +156,12 @@ function pokedexPanel() {
   </div><ul class="achievement-dex-grid" data-dex-results></ul><p class="achievement-empty" data-dex-empty hidden>No Pokémon match.</p>`;
 }
 
+const tabGap = 4;
+const tabOffset = (position) => `translateX(calc(${position * 100}% + ${position * tabGap}px))`;
+
 export function slidingPanels(sections, prefix, label, active = 0) {
-  return `<div class="achievement-sections" data-sliding-tabs role="group" aria-label="${label}" style="--tab-count:${sections.length};--tab-position:${active}">${sections.map(([id, name], index) => `
+  return `<div class="achievement-sections" data-sliding-tabs role="group" aria-label="${label}" style="--tab-count:${sections.length};--tab-gaps:${(sections.length - 1) * tabGap}px">
+    <span class="achievement-tab-indicator" aria-hidden="true" style="transform:${tabOffset(active)}"></span>${sections.map(([id, name], index) => `
     <button type="button" data-achievement-section="${id}" aria-controls="${prefix}-${id}" aria-pressed="${index === active}">${name}</button>`).join("")}</div>
     <div class="achievement-pager"><div class="achievement-track" style="transform:translateX(${active * -100}%)">${sections.map(([id, , content], index) => `
       <div class="achievement-scroll" id="${prefix}-${id}"${index !== active ? ' inert aria-hidden="true"' : ""}>${content}</div>`).join("")}</div></div>`;
@@ -169,11 +173,12 @@ export function bindSlidingPanels(screen, { initial = 0, onChange, onTap } = {})
   const sections = [...screen.querySelectorAll("[data-achievement-section]")];
   const panels = sections.map((tab) => screen.querySelector(`#${tab.getAttribute("aria-controls")}`));
   const tabStrip = screen.querySelector("[data-sliding-tabs]");
+  const indicator = tabStrip.querySelector(".achievement-tab-indicator");
   let current = initial;
   const positionTrack = (offset = 0) => {
     const ratio = pager.clientWidth ? offset / pager.clientWidth : 0;
-    tabStrip.style.setProperty("--tab-position", Math.max(0, Math.min(sections.length - 1, current - ratio)));
-    track.style.transform = `translate3d(calc(${current * -100}% + ${offset}px), 0, 0)`;
+    indicator.style.transform = tabOffset(Math.max(0, Math.min(sections.length - 1, current - ratio)));
+    track.style.transform = `translateX(calc(${current * -100}% + ${offset}px))`;
   };
   const selectSection = (index) => {
     if (!sections[index]) return;

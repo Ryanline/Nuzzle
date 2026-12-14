@@ -1155,8 +1155,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       ["achievement", "Achievement", collectionRankRows("achievement")],
       ["pokedex", "Pokédex", collectionRankRows("pokedex")],
     ];
-    return `<section class="screen nuzzle-leaderboard classic-leaderboard" data-classic-ranking>${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
-      ${slidingPanels(sections, "leaderboard", "Leaderboard categories", classicLeaderboardTab)}${backButton()}
+    return `<section class="screen achievements-screen classic-leaderboard" data-classic-ranking>${header()}
+      <div class="achievements-content">
+        <h2 class="achievements-title">Leaderboard</h2>
+        ${slidingPanels(sections, "leaderboard", "Leaderboard categories", classicLeaderboardTab)}${backButton()}
+      </div>
       <dialog class="achievement-dialog collection-ranking-dialog" aria-labelledby="collection-ranking-title">
         <header class="collection-ranking-header">
           <h3 id="collection-ranking-title"></h3>
@@ -1196,8 +1199,13 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     };
     bindSlidingPanels(screen, { initial: classicLeaderboardTab, onChange: (index) => { classicLeaderboardTab = index; }, onTap: open });
     screen.querySelector(".achievement-pager").addEventListener("click", (event) => open(event.target));
+    let backdropPressed = false;
+    dialog.addEventListener("pointerdown", (event) => { backdropPressed = event.target === dialog; });
     dialog.addEventListener("click", (event) => {
-      if (event.target !== dialog) return;
+      // WebKit can retarget the opening tap's click to the new modal backdrop.
+      const pressed = backdropPressed;
+      backdropPressed = false;
+      if (!pressed || event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
     });
@@ -2323,7 +2331,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     return `<section class="screen config-screen">${header()}<div class="config-stage"><div class="config-heading"><h2>Scheduler</h2></div>
       ${currentCard}${configError && !trainerFormOpen ? `<p class="battle-error" role="alert">${escapeHtml(configError)}</p>` : ""}
       <div class="trainer-queue" data-trainer-queue>${configBusy && !adminConfig ? '<p class="config-empty">Loading queue&hellip;</p>' : rows || '<p class="config-empty">No trainers queued. Brock will be used as the fallback.</p>'}</div>
-      <div class="config-actions"><button class="config-add" type="button" data-open-trainer-form aria-label="Add trainer">+</button><button class="gloss-button green" type="button" data-open-more-card="schedule">Schedule</button>${backButton("settings")}</div>
+      <div class="config-actions"><button class="gloss-button green" type="button" data-open-trainer-form>New team</button><button class="gloss-button blue" type="button" data-open-more-card="schedule">Schedule</button>${backButton("settings")}</div>
       ${trainerForm(sprites)}</div>${moreCard()}</section>`;
   }
 
