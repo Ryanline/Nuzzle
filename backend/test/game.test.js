@@ -332,6 +332,8 @@ test("existing Classic movesets replace retired Hidden Power and consolidate Uno
   assert.ok(updated[0].moves.every((move) => !move.startsWith("Hidden Power")));
   assert.deepEqual(updated[1].moves, ["Hidden Power"]);
   assert.deepEqual(updated[1].moveIds, ["hiddenpower"]);
+  assert.deepEqual(publicContent({ classic: true }).moves.filter(({ id }) => id === "hiddenpower").map(({ name, type }) => [name, type]),
+    [["Hidden Power", "Normal"]]);
 });
 
 test("a classic loss wipes the run and resets location history the next day", async () => {

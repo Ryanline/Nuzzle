@@ -1374,7 +1374,8 @@ export function publicContent({ classic = false } = {}) {
     pokemon: [...pokemonCatalog.filter(({ id }) => isClassicSpecies(id)), ...classicRetiredFinals],
     abilities: abilityCatalog,
     items: nuzzleHeldItems(),
-    moves: Dex.moves.all().filter((move) => move.exists && !move.isMax && !move.isZ && !boostsEvasion(move) && (!isHiddenPower(move) || move.id === "hiddenpower"))
+    moves: Dex.moves.all().filter((move) => move.exists && !move.isMax && !move.isZ && !boostsEvasion(move)
+      && (!isHiddenPower(move) || move.name === "Hidden Power"))
       .map(nuzzleMove)
       .map(({ id, name, type, category, basePower, accuracy, shortDesc, desc }) => ({
         id, name, type, category, power: basePower, accuracy, description: shortDesc || desc,
