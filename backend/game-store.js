@@ -204,7 +204,7 @@ function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
   const wildSpeciesRemaining = remainingClassicSpecies(seen);
   const visited = new Set(run.classicVisitedLocations);
   const locationsRemaining = classicLocationChoices({ shuffle: false }).filter((id) => !visited.has(id)
-    && hasAvailableLocation(classicLocation(id), seen)).length;
+    && hasAvailableLocation(classicLocation(id, date), seen)).length;
   const starterPending = opening && !oldEncounters[0]?.claimed;
   const newCount = Math.min(
     Math.max(0, (opening ? 12 : 3) - alreadyClaimed),
@@ -237,9 +237,9 @@ function classicSeen(run) {
   return new Set([...(run.classicCaughtSpecies || []), ...run.roster.map(({ speciesId }) => speciesId)]);
 }
 
-function availableClassicLocations(encounter, seen) {
+function availableClassicLocations(encounter, seen, date) {
   if (!encounter.locationId) return [];
-  const location = classicLocation(encounter.locationId);
+  const location = classicLocation(encounter.locationId, date);
   const methods = availableLocationMethods(location, seen);
   return methods.length ? [{ id: location.id, name: location.name, region: location.region, game: location.game, image: methods[0].image || location.image, methods }] : [];
 }
@@ -248,7 +248,7 @@ function planClassicDailyLocations(run) {
   const pending = run.daily.encounters.filter(({ kind, claimed }) => kind === "classic-location" && !claimed);
   if (!pending.length) return;
   const seen = classicSeen(run);
-  const available = (id) => hasAvailableLocation(classicLocation(id), seen);
+  const available = (id) => hasAvailableLocation(classicLocation(id, run.daily.date), seen);
   if (pending.every((encounter) => available(encounter.revealed ? encounter.locationId : encounter.plannedLocationId))) return;
 
   const fixed = pending.filter(({ revealed, locationId }) => revealed && available(locationId));
@@ -260,7 +260,7 @@ function planClassicDailyLocations(run) {
   const starter = hasPendingStarter ? [...group.species, ...(group.id === "gen1" ? ["pikachu"] : [])] : [];
   const planned = planClassicLocations({
     candidates: classicLocationChoices().filter((id) => !unavailable.has(id)),
-    revealed, seen, starter, count: needsLocation.length,
+    revealed, seen, starter, count: needsLocation.length, date: run.daily.date,
   });
   needsLocation.forEach((encounter, index) => {
     const id = planned[index];
@@ -700,6 +700,42 @@ export class GameStore {
     };
   }
 
+  async classicCollectionArchives() {
+    return readdir(this.archiveDirectory).catch((error) => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+  }
+
+  async ensureClassicCollection(run, archives) {
+    const { userId } = run;
+    this.data.classicShinyCatches ||= {};
+    this.data.classicCollections ||= {};
+    if (this.data.classicCollections[userId]) return;
+    const collection = { species: {}, shinies: {} };
+    const collectRun = (saved) => {
+      for (const species of saved.classicCaughtSpecies || []) collection.species[species] = true;
+      for (const pokemon of saved.roster || []) rememberClassicCatch(collection, pokemon);
+      for (const encounter of saved.daily?.encounters || []) {
+        if (!encounter.claimed) continue;
+        for (const pokemon of encounter.pokemon) rememberClassicCatch(collection, pokemon, saved.daily.date);
+      }
+    };
+    const archiveKey = `--${String(userId).replace(/[^a-z0-9-]/gi, "_")}--`;
+    for (const name of (archives ?? await this.classicCollectionArchives())
+      .filter((name) => name.includes(archiveKey) && name.endsWith(".json.gz")).sort()) {
+      try {
+        const archive = JSON.parse((await gunzipAsync(await readFile(path.join(this.archiveDirectory, name)))).toString("utf8"));
+        if (archive.run?.userId === userId && archive.run.classicCaughtSpecies) collectRun(archive.run);
+      } catch (error) {
+        console.error("Could not recover Classic catch history from archive:", error);
+      }
+    }
+    collectRun(run);
+    this.data.classicCollections[userId] = collection;
+    this.data.classicShinyCatches[userId] = Math.max(this.data.classicShinyCatches[userId] ?? 0, Object.keys(collection.shinies).length);
+  }
+
   async mutate(userId, operation, { priorDayFaints = [] } = {}) {
     let result;
     this.pending = this.pending.catch(() => {}).then(async () => {
@@ -709,36 +745,8 @@ export class GameStore {
       let run = this.data.runs[userId];
       if (this.classic) {
         run ||= this.data.runs[userId] = newRun(userId, date);
-        this.data.classicShinyCatches ||= {};
         this.data.classicShinyCharmEarners ||= {};
-        this.data.classicCollections ||= {};
-        if (!this.data.classicCollections[userId]) {
-          const collection = { species: {}, shinies: {} };
-          const collectRun = (saved) => {
-            for (const species of saved.classicCaughtSpecies || []) collection.species[species] = true;
-            for (const pokemon of saved.roster || []) rememberClassicCatch(collection, pokemon);
-            for (const encounter of saved.daily?.encounters || []) {
-              if (!encounter.claimed) continue;
-              for (const pokemon of encounter.pokemon) rememberClassicCatch(collection, pokemon, saved.daily.date);
-            }
-          };
-          const archives = await readdir(this.archiveDirectory).catch((error) => {
-            if (error.code === "ENOENT") return [];
-            throw error;
-          });
-          const archiveKey = `--${String(userId).replace(/[^a-z0-9-]/gi, "_")}--`;
-          for (const name of archives.filter((name) => name.includes(archiveKey) && name.endsWith(".json.gz")).sort()) {
-            try {
-              const archive = JSON.parse((await gunzipAsync(await readFile(path.join(this.archiveDirectory, name)))).toString("utf8"));
-              if (archive.run?.userId === userId && archive.run.classicCaughtSpecies) collectRun(archive.run);
-            } catch (error) {
-              console.error("Could not recover Classic catch history from archive:", error);
-            }
-          }
-          collectRun(run);
-          this.data.classicCollections[userId] = collection;
-          this.data.classicShinyCatches[userId] = Math.max(this.data.classicShinyCatches[userId] ?? 0, Object.keys(collection.shinies).length);
-        }
+        await this.ensureClassicCollection(run);
         if (run.classicWipedOn && run.classicWipedOn < date) run = this.data.runs[userId] = nextClassicRun(run, date);
         run.classicCaughtSpecies = [...classicSeen(run)];
         run.classicVisitedLocations ||= [...new Set(run.daily?.encounters.flatMap(({ locationId }) => locationId ? [locationId] : []))];
@@ -809,7 +817,7 @@ export class GameStore {
               id, label, region, pokemon: species.map(classicEncounterBuild),
             })) } : {}),
         ...(encounter.revealed && !encounter.claimed && encounter.kind === "classic-location"
-          ? { locations: availableClassicLocations(encounter, seen) } : {}),
+          ? { locations: availableClassicLocations(encounter, seen, run.daily.date) } : {}),
         ...(encounter.locationId ? { locationName: classicLocation(encounter.locationId)?.name } : {}),
         ...(starterRegion ? { locationName: "Starter", methodLabel: starterRegion } : {}),
         ...(encounter.methodLabel ? { methodLabel: encounter.methodLabel } : {}),
@@ -851,6 +859,29 @@ export class GameStore {
 
   async classicCollection(userId) {
     return this.mutate(userId, () => structuredClone(this.data.classicCollections[userId]));
+  }
+
+  classicRankingCollections(isRanked) {
+    const pending = this.pending.catch(() => {}).then(async () => {
+      const runs = Object.values(this.data.runs).filter(({ userId }) => isRanked(userId));
+      const olderRuns = runs.filter(({ userId }) => !this.data.classicCollections?.[userId]);
+      if (olderRuns.length) {
+        const archives = await this.classicCollectionArchives();
+        for (const run of olderRuns) await this.ensureClassicCollection(run, archives);
+        await this.save();
+      }
+      return runs.map(({ userId }) => {
+        const collection = this.data.classicCollections[userId];
+        return {
+          userId,
+          caught: Object.keys(collection.species),
+          shinySpecies: [...new Set(Object.values(collection.shinies).map(({ species }) => species))],
+          shinyCatches: this.data.classicShinyCatches[userId] ?? 0,
+        };
+      });
+    });
+    this.pending = pending;
+    return pending;
   }
 
   classicPokemonDetails(userId, pokemonId) {
@@ -960,7 +991,7 @@ export class GameStore {
         selected = starterSpeciesId ?? randomChoice(group.species);
         if (starterSpeciesId === undefined) metChance = 100 / group.species.length;
       } else {
-        const offered = availableClassicLocations(encounter, classicSeen(run));
+        const offered = availableClassicLocations(encounter, classicSeen(run), date);
         const method = offered.find(({ id }) => id === locationId)?.methods.find(({ id }) => id === methodId);
         if (!method) gameError("That encounter option is no longer available. Check the current odds.", 409);
         selected = rollClassicLocation(method);

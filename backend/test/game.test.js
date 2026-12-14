@@ -10,7 +10,7 @@ import { GameStore, publicContent } from "../game-store.js";
 import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, rollClassicLocation } from "../classic-encounters.js";
 import { encounterSignatureMoves, generateEncounterMoves } from "../movesets.js";
 import { classicShinyRoll } from "../../frontend/classic-shiny-charms.js";
-import { classicAchievements } from "../classic-achievements.js";
+import { classicAchievements, classicCollectionRanks } from "../classic-achievements.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
@@ -380,8 +380,9 @@ test("Mt. Moon rolls reproduce the FireRed 1F encounter weights", () => {
 
 test("classic encounters cover the four regions and have local artwork", async () => {
   const locations = classicLocationChoices({ shuffle: false }).map(classicLocation);
-  assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(locations, ({ region }) => region))
-    .map(([region, entries]) => [region, entries.length])), { Kanto: 82, Johto: 50, Hoenn: 63, Sinnoh: 63 });
+  assert.deepEqual(Object.fromEntries(Object.entries(Object.groupBy(locations.filter(({ region }) => region), ({ region }) => region))
+    .map(([region, entries]) => [region, entries.length])), { Kanto: 82, Johto: 50, Hoenn: 63, Sinnoh: 65 });
+  assert.deepEqual(locations.filter(({ region }) => !region).map(({ id }) => id), ["egg"]);
   assert.equal(classicLocation("route-1").game, "FireRed");
   assert.equal(classicLocation("route-48").game, "HeartGold");
   assert.equal(classicLocation("route-101").game, "Emerald");
@@ -399,6 +400,100 @@ test("classic encounters cover the four regions and have local artwork", async (
     assert.match(image, /^\/assets\/encounter-maps\//);
     assert.ok((await stat(new URL(`../../frontend${image}`, import.meta.url))).size > 0, image);
   }
+});
+
+test("Classic Egg and Mossdeep gift encounters respect run duplicates", () => {
+  const egg = classicLocation("egg");
+  const [hatch] = availableLocationMethods(egg, new Set());
+  assert.equal(hatch.spawns.length, 18);
+  assert.ok(hatch.spawns.every(({ chance }) => Math.abs(chance - 100 / 18) < 1e-9));
+  const alreadyCaught = new Set(hatch.spawns.slice(1).map(({ speciesId }) => speciesId));
+  assert.equal(availableLocationMethods(egg, alreadyCaught)[0].spawns[0].chance, 100);
+  alreadyCaught.add(hatch.spawns[0].speciesId);
+  assert.deepEqual(availableLocationMethods(egg, alreadyCaught), []);
+  const mossdeep = classicLocation("mossdeep-city");
+  const methods = availableLocationMethods(mossdeep, new Set());
+  assert.equal(methods.length, 5);
+  const gift = methods.find(({ id }) => id === "steven-s-gift");
+  assert.deepEqual(gift.spawns.map(({ speciesId, chance }) => [speciesId, chance]), [["metagross", 100]]);
+  assert.equal(availableLocationMethods(mossdeep, new Set(["metagross"])).length, 4);
+});
+
+test("Scyther is available anywhere Scizor is, and Psychic defaults skip Dream Eater", () => {
+  const scizorMethods = classicLocationChoices({ shuffle: false }).flatMap((id) => classicLocation(id).methods)
+    .filter(({ spawns }) => spawns.some(({ speciesId }) => speciesId === "scizor"));
+  assert.ok(scizorMethods.length);
+  assert.ok(scizorMethods.every(({ spawns }) => spawns.some(({ speciesId }) => speciesId === "scyther")));
+  assert.ok(pokemonById.has("scyther"));
+  assert.ok(!classicEncounterBuild("alakazam").moves.includes("Dream Eater"));
+});
+
+test("fossil, prize, honey, and Rotom methods retain their distinct odds", () => {
+  const odds = (id, label) => classicLocation(id).methods.find((method) => method.label === label).spawns;
+  assert.deepEqual(odds("oreburgh-city", "Fossil revival"), [
+    { speciesId: "rampardos", chance: 50 }, { speciesId: "bastiodon", chance: 50 },
+  ]);
+  assert.ok(odds("celadon-city", "Game Corner").every(({ chance }) => chance === 100 / 14));
+  assert.equal(odds("celadon-city", "Mansion").length, 7);
+  assert.deepEqual(odds("goldenrod-city", "Trade"), [{ speciesId: "machamp", chance: 100 }]);
+  assert.ok(!odds("floaroma-meadow", "Honey tree").some(({ speciesId }) => speciesId === "snorlax"));
+  assert.equal(odds("floaroma-meadow", "Honey tree (Munchlax)").find(({ speciesId }) => speciesId === "snorlax").chance, 100 / 91);
+  const rotom = odds("old-chateau", "2F left room - Stationary");
+  assert.equal(rotom.length, 6);
+  assert.ok(rotom.every(({ speciesId, chance }) => speciesId.startsWith("rotom") && chance === 100 / 6));
+});
+
+test("Route 119 Feebas tiles reserve half for Milotic only when the rod has an eligible fallback", () => {
+  const route = classicLocation("route-119");
+  const goodRod = (caught) => availableLocationMethods(route, new Set(caught)).find(({ id }) => id === "feebas-tile-good-rod");
+  assert.deepEqual(goodRod([]).spawns.map(({ speciesId, chance }) => [speciesId, chance]), [
+    ["milotic", 50], ["gyarados", 30], ["sharpedo", 10], ["tentacruel", 10],
+  ]);
+  assert.deepEqual(goodRod(["gyarados", "sharpedo"]).spawns.map(({ chance }) => chance), [50, 50]);
+  assert.equal(goodRod(["gyarados", "sharpedo", "tentacruel"]), undefined);
+  assert.equal(goodRod(["milotic"]), undefined);
+  assert.ok(availableLocationMethods(route, new Set(["milotic"])).some(({ id }) => id === "old-rod"));
+});
+
+test("Great Marsh daily grass bonuses share day/night odds and never affect water encounters", () => {
+  const days = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`);
+  const bonuses = new Set();
+  for (const date of days) {
+    const { methods } = classicLocation("great-marsh", date);
+    assert.deepEqual(methods, classicLocation("great-marsh", date).methods);
+    const dayByArea = new Map();
+    for (const { label, spawns } of methods) {
+      assert.equal(spawns.reduce((sum, { chance }) => sum + chance, 0), 100);
+      const bonus = spawns.find(({ speciesId }) => ["carnivine", "drapion"].includes(speciesId));
+      if (bonus) {
+        bonuses.add(bonus.speciesId);
+        assert.equal(bonus.chance, 10);
+      }
+      if (label.endsWith(" (Day)")) dayByArea.set(label.replace(/ \(Day\)$/, ""), bonus);
+      else if (label.endsWith(" (Night)")) assert.deepEqual(bonus, dayByArea.get(label.replace(/ \(Night\)$/, "")));
+      else assert.equal(bonus, undefined);
+    }
+  }
+  assert.deepEqual([...bonuses].sort(), ["carnivine", "drapion"]);
+});
+
+test("collection rankings count unlocked badges and distinct eligible species", () => {
+  const collection = (userId, caught, shinyCatches = 0) => ({ userId, caught, shinyCatches, shinySpecies: ["gyarados"] });
+  const collections = [
+    collection("a", ["pikachu", "gyarados", "gyarados"], 5),
+    collection("b", ["gyarados", "chikorita", "crobat"]),
+    collection("c", ["crobat"]),
+  ];
+  const settled = { classic: true, itemsSettled: true, challengeDate: "2026-12-09", partyIds: [], result: { winner: "Player" } };
+  const victories = [
+    { ...settled, userId: "a", trainerName: "Brock" },
+    { ...settled, userId: "a", trainerName: "Brock" },
+    { ...settled, userId: "b", trainerName: "Misty", dailyAttemptReset: true },
+    { ...settled, userId: "c", trainerName: "Brock" },
+  ];
+  const ranks = classicCollectionRanks(victories, collections, (id) => ({ username: id }), [{ id: "crobat" }, { id: "gyarados" }], {});
+  assert.deepEqual(ranks.achievement.map(({ username, score, rank }) => [username, score, rank]), [["a", 3, 1], ["c", 1, 2]]);
+  assert.deepEqual(ranks.pokedex.map(({ username, score, rank }) => [username, score, rank]), [["b", 2, 1], ["a", 1, 2], ["c", 1, 2]]);
 });
 
 test("the first wild encounter is randomized on a fresh run and an older save", async () => {

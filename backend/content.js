@@ -168,7 +168,7 @@ for (const id of ["rotomheat", "rotomwash", "rotomfrost", "rotomfan", "rotommow"
     starterEligible: false,
   }));
 }
-for (const id of ["arceus", "giratina", "rayquaza", "pikachu"]) {
+for (const id of ["arceus", "giratina", "rayquaza", "pikachu", "scyther"]) {
   const species = Dex.species.get(id);
   pokemonById.set(id, Object.freeze({
     id: species.id,

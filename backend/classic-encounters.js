@@ -1,4 +1,4 @@
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { createRequire } from "node:module";
 import { pokemonById } from "./content.js";
 // The expansion combines a pinned set of main-series wild encounter tables
@@ -193,6 +193,77 @@ for (const { id: slug, name, region, game, image, methods } of expandedLocations
     locationById.set(id, { id, name, region, game, image: importedMapImage(image), methods: additions });
   }
 }
+
+const eggSpecies = [
+  "raichu", "clefable", "wigglytuff", "hitmonlee", "hitmonchan", "hitmontop", "jynx", "electivire",
+  "magmortar", "wobbuffet", "togekiss", "altaria", "linoone", "blissey", "lucario", "ampharos", "quagsire", "magcargo",
+];
+locationById.set("egg", {
+  id: "egg", name: "Egg encounter", region: null, game: null,
+  image: "/assets/encounter-maps/egg.png",
+  methods: [encounterMethod("Hatch egg", Object.fromEntries(eggSpecies.map((id) => [id, 100 / eggSpecies.length])))],
+});
+locationById.get("mossdeep-city").methods.push(encounterMethod("Steven’s gift", { metagross: 100 }));
+
+function evenOdds(species) {
+  return Object.fromEntries(species.map((id) => [id, 100 / species.length]));
+}
+
+function addEncounter(id, label, species) {
+  locationById.get(id).methods.push(encounterMethod(label, evenOdds(species)));
+}
+
+addEncounter("cinnabar-island", "Fossil revival", ["omastar", "kabutops", "aerodactyl"]);
+addEncounter("route-114", "Fossil Maniac", ["cradily", "armaldo"]);
+locationById.set("oreburgh-city", {
+  id: "oreburgh-city", name: "Oreburgh City", region: "Sinnoh", game: "Platinum",
+  image: mapImage("sinnoh-pt/36"),
+  methods: [encounterMethod("Fossil revival", { rampardos: 50, bastiodon: 50 })],
+});
+const eeveelutions = ["vaporeon", "jolteon", "flareon", "espeon", "umbreon", "leafeon", "glaceon"];
+addEncounter("celadon-city", "Mansion", eeveelutions);
+addEncounter("celadon-city", "Game Corner", [
+  "alakazam", "clefable", "dragonite", "nidoking", "nidoqueen", "pinsir", "porygonz",
+  "scyther", "scizor", "ninetales", "wigglytuff", "mrmime", "tyranitar", "raichu",
+]);
+addEncounter("goldenrod-city", "Gift", eeveelutions);
+addEncounter("goldenrod-city", "Game Corner", ["alakazam", "arbok", "sandslash", "dragonite", "marowak", "wobbuffet"]);
+addEncounter("goldenrod-city", "Trade", ["machamp"]);
+
+const route119 = locationById.get("route-119");
+route119.methods = route119.methods.filter(({ id }) => id !== "feebas-tile-fishing");
+addEncounter("route-119", "Weather Institute", ["castform"]);
+for (const { label, spawns } of route119.methods.filter(({ label }) => label.endsWith("Rod"))) {
+  const odds = Object.fromEntries(spawns.map(({ speciesId, chance }) => [speciesId, chance / 2]));
+  route119.methods.push({
+    ...encounterMethod(`Feebas Tile - ${label}`, { ...odds, milotic: 50 }),
+    fixedChance: { speciesId: "milotic", chance: 50 },
+  });
+}
+
+locationById.set("floaroma-meadow", {
+  id: "floaroma-meadow", name: "Floaroma Meadow", region: "Sinnoh", game: "Platinum",
+  image: mapImage("sinnoh-pt/92"), methods: [],
+});
+const honeyTrees = [
+  ["Honey tree", 90, {
+    vespiquen: 32, wormadam: 11, mothim: 11, beautifly: 7, dustox: 7, cherrim: 11, ambipom: 10, heracross: 1,
+  }],
+  ["Honey tree (Munchlax)", 91, {
+    vespiquen: 22, wormadam: 16, mothim: 16, beautifly: 2, dustox: 2, cherrim: 16, ambipom: 12.5, heracross: 3.5, snorlax: 1,
+  }],
+];
+for (const id of [
+  "route-205", "route-206", "route-207", "route-208", "route-209", "route-210", "route-211", "route-212",
+  "route-213", "route-214", "route-215", "route-218", "route-221", "route-222",
+  "valley-windworks", "eterna-forest", "fuego-ironworks", "floaroma-meadow",
+]) {
+  for (const [label, total, weights] of honeyTrees) {
+    const odds = Object.fromEntries(Object.entries(weights).map(([species, weight]) => [species, weight / total * 100]));
+    locationById.get(id).methods.push(encounterMethod(label, odds));
+  }
+}
+
 // Keep the original tables available for catches made before some spawns were removed.
 const oddsByLocationName = new Map();
 for (const { name, region, methods } of locationById.values()) {
@@ -205,6 +276,71 @@ for (const { name, region, methods } of locationById.values()) {
       odds.set(speciesId, Math.max(odds.get(speciesId) ?? 0, chance));
     }
   }
+}
+
+function splitEncounter(spawns, speciesId, alternatives) {
+  const source = spawns.find((spawn) => spawn.speciesId === speciesId);
+  if (!source) return;
+  const share = source.chance / (alternatives.length + 1);
+  source.chance = share;
+  for (const id of alternatives) {
+    const existing = spawns.find((spawn) => spawn.speciesId === id);
+    if (existing) existing.chance += share;
+    else spawns.push({ speciesId: id, chance: share });
+  }
+}
+
+function reserveEncounter(spawns, added) {
+  const reserved = added.reduce((total, { chance }) => total + chance, 0);
+  return [...spawns.map(({ speciesId, chance }) => ({ speciesId, chance: chance * (100 - reserved) / 100 })), ...added];
+}
+
+const easternGastrodon = new Set(["route-212", "route-213", "route-224", "pastoria-city"]);
+const sinnohCounterpartShares = new Map([["route-221", 17.5], ["route-222", 17.5], ["route-225", 5], ["route-229", 5]]);
+const rotomForms = ["rotomheat", "rotomwash", "rotomfrost", "rotomfan", "rotommow"];
+for (const { id, methods } of locationById.values()) {
+  for (const method of methods) {
+    const { spawns, label } = method;
+    if (!spawns.some(({ speciesId }) => speciesId === "scyther")) splitEncounter(spawns, "scizor", ["scyther"]);
+    splitEncounter(spawns, "rotom", rotomForms);
+    if (id === "meteor-falls" && label !== "Steven's Cave") splitEncounter(spawns, "solrock", ["lunatone"]);
+    if (id === "route-114") splitEncounter(spawns, "seviper", ["zangoose"]);
+    if (easternGastrodon.has(id)) {
+      for (const spawn of spawns) {
+        if (spawn.speciesId === "gastrodon") spawn.speciesId = "gastrodoneast";
+      }
+    }
+    if (sinnohCounterpartShares.has(id) && label.startsWith("Tall grass")) {
+      const chance = sinnohCounterpartShares.get(id);
+      method.spawns = reserveEncounter(spawns, ["skuntank", "purugly"].map((speciesId) => ({ speciesId, chance })));
+    }
+    if (id === "johto-safari-zone" && /^(Desert|Marshland|Wasteland) - Tall grass/.test(label)) {
+      const speciesId = label.startsWith("Wasteland") ? "drapion" : "carnivine";
+      method.spawns = reserveEncounter(spawns, [{ speciesId, chance: 10 }]);
+    }
+  }
+}
+for (const id of ["ilex-forest", "viridian-forest"]) {
+  const { methods } = locationById.get(id);
+  const grass = methods.find(({ label }) => label === "Tall grass");
+  const spawns = reserveEncounter(grass.spawns, [{ speciesId: "carnivine", chance: 20 }]);
+  methods.push(encounterMethod("Sinnoh Sound", Object.fromEntries(spawns.map(({ speciesId, chance }) => [speciesId, chance]))));
+}
+
+const marshRotation = ["carnivine", "drapion"];
+function marshMethods(methods, date) {
+  const rolls = createHash("sha256").update(`great-marsh:${date}`).digest();
+  return methods.map((method) => {
+    const area = method.label.match(/^Area ([1-6]) \((Day|Night)\)$/);
+    if (!area) return method;
+    const ticket = rolls[Number(area[1]) - 1] % 32;
+    // Platinum selects Carnivine in 3 slots and Drapion or Skorupi in 7 combined slots.
+    const bonus = ticket < 3 ? marshRotation[0] : ticket < 10 ? marshRotation[1] : null;
+    if (!bonus) return method;
+    const spawns = method.spawns.map((spawn) => spawn.speciesId === "quagsire"
+      ? { ...spawn, chance: spawn.chance - 10 } : spawn);
+    return { ...method, spawns: [...spawns, { speciesId: bonus, chance: 10 }] };
+  });
 }
 
 const legendaryByLocation = new Map(Object.entries({
@@ -246,10 +382,16 @@ export function highestClassicEncounterChance(speciesId, name, region) {
   const chances = [...regions.values()].flatMap((odds) => odds.has(speciesId) ? [odds.get(speciesId)] : []);
   return chances.length ? Math.max(...chances) : undefined;
 }
-const locationPools = new Map(locations.map(({ id, methods }) => [
-  id, new Set(methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))),
-]));
-const locationSpecies = new Set([...locationPools.values()].flatMap((pool) => [...pool]));
+function regularSpecies(methods) {
+  return new Set(methods.flatMap(({ spawns, fixedChance }) =>
+    spawns.filter(({ speciesId }) => speciesId !== fixedChance?.speciesId).map(({ speciesId }) => speciesId)));
+}
+
+const locationPools = new Map(locations.map(({ id, methods }) => [id, regularSpecies(methods)]));
+const locationSpecies = new Set([
+  ...locations.flatMap(({ methods }) => methods.flatMap(({ spawns }) => spawns.map(({ speciesId }) => speciesId))),
+  ...marshRotation,
+]);
 export function classicCatchableSpecies() {
   return new Set([
     ...locationSpecies,
@@ -257,6 +399,14 @@ export function classicCatchableSpecies() {
     ...classicStarterGroups.flatMap(({ species }) => species),
     "pikachu", // The Kanto starter preview can award Pikachu.
   ]);
+}
+
+export function classicEncounterTypeCounts() {
+  const counts = {};
+  for (const id of classicCatchableSpecies()) {
+    for (const type of Dex.species.get(id).types) counts[type] = (counts[type] || 0) + 1;
+  }
+  return counts;
 }
 
 export const classicMaxEncounterRows = Math.max(...locations.flatMap(({ id, methods }) =>
@@ -277,8 +427,10 @@ export function classicEncounterBuild(speciesId) {
   return encounterBuilds.get(speciesId);
 }
 
-export function classicLocation(id) {
-  return locationById.get(id);
+export function classicLocation(id, date) {
+  const location = locationById.get(id);
+  if (id !== "great-marsh" || !date) return location;
+  return { ...location, methods: marshMethods(location.methods, date) };
 }
 
 export function classicLocationChoices({ shuffle = true } = {}) {
@@ -293,7 +445,8 @@ export function classicLocationChoices({ shuffle = true } = {}) {
 }
 
 export function hasAvailableLocation(location, seen) {
-  return Boolean(locationPools.get(location?.id)?.values().some((species) => !seen.has(species)));
+  const pool = location?.id === "great-marsh" ? regularSpecies(location.methods) : locationPools.get(location?.id);
+  return Boolean(pool?.values().some((species) => !seen.has(species)));
 }
 
 function canExhaustPool(pool, otherPools) {
@@ -314,9 +467,12 @@ function canExhaustPool(pool, otherPools) {
   return [...pool].every((species) => assign(species, new Set()));
 }
 
-export function planClassicLocations({ candidates, revealed = [], seen, starter = [], count }) {
+export function planClassicLocations({ candidates, revealed = [], seen, starter = [], count, date }) {
   if (!count) return [];
-  const poolFor = (id) => new Set([...(locationPools.get(id) || [])].filter((species) => !seen.has(species)));
+  const poolFor = (id) => {
+    const pool = id === "great-marsh" && date ? regularSpecies(classicLocation(id, date).methods) : locationPools.get(id);
+    return new Set([...(pool || [])].filter((species) => !seen.has(species)));
+  };
   const fixed = revealed.map((id) => ({ id, pool: poolFor(id) }));
   const starterPool = new Set(starter);
   const otherPools = (entries, target) => [
@@ -364,8 +520,9 @@ export function planClassicLocations({ candidates, revealed = [], seen, starter 
 export function availableLocationMethods(location, seen) {
   const legendary = legendaryByLocation.get(location.id);
   const hasLegendary = Boolean(legendary && !seen.has(legendary));
-  return location.methods.flatMap(({ spawns, ...method }) => {
-    const available = spawns.filter(({ speciesId }) => !seen.has(speciesId));
+  return location.methods.flatMap(({ spawns, fixedChance, ...method }) => {
+    if (fixedChance && seen.has(fixedChance.speciesId)) return [];
+    const available = spawns.filter(({ speciesId }) => speciesId !== fixedChance?.speciesId && !seen.has(speciesId));
     if (!available.length) return [];
     if (hasLegendary) {
       const highest = Math.max(...spawns.map(({ chance }) => chance));
@@ -377,9 +534,10 @@ export function availableLocationMethods(location, seen) {
     }
     const total = available.reduce((sum, { chance }) => sum + chance, 0);
     const odds = available.map(({ speciesId, chance }) => ({
-      ...classicEncounterBuild(speciesId), chance: chance / total * (hasLegendary ? 99 : 100),
+      ...classicEncounterBuild(speciesId), chance: chance / total * (100 - (hasLegendary ? 1 : fixedChance?.chance ?? 0)),
     }));
     if (hasLegendary) odds.push({ ...classicEncounterBuild(legendary), chance: 1 });
+    if (fixedChance) odds.push({ ...classicEncounterBuild(fixedChance.speciesId), chance: fixedChance.chance });
     odds.sort((a, b) => b.chance - a.chance);
     return [{ ...method, spawns: odds, ...(hasLegendary ? { legendary } : {}) }];
   });

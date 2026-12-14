@@ -1,5 +1,5 @@
 import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js";
-import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners } from "./achievements-preview.js";
+import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compactAchievements, sampleCollectionRanks, sampleShinyCharmEarners, slidingPanels } from "./achievements-preview.js";
 
 (function () {
   "use strict";
@@ -202,6 +202,9 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
   let leaderboardError = "";
   let streakRecordOpen = false;
   let leaderboardScrollTop = 0;
+  let classicLeaderboardTab = 0;
+  let collectionRanks = null;
+  let collectionRankError = false;
   let leaderboardScrollCaptureLocked = false;
   let leaderboardResultId = null;
   let leaderboardResultUsername = "";
@@ -386,15 +389,23 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     if (!currentUser || leaderboardLoading) return;
     leaderboardLoading = true;
     leaderboardError = "";
+    collectionRanks = null;
+    collectionRankError = false;
     render();
-    try {
-      leaderboardData = await apiRequest("/api/leaderboard");
-    } catch (error) {
-      leaderboardError = error.message;
-    } finally {
-      leaderboardLoading = false;
-      render();
+    const userId = currentUser.id;
+    const [streak, collections] = await Promise.allSettled([
+      apiRequest("/api/leaderboard"),
+      todayState.classic ? apiRequest("/api/leaderboard/collections") : null,
+    ]);
+    leaderboardLoading = false;
+    if (currentUser?.id !== userId) return;
+    if (streak.status === "fulfilled") leaderboardData = streak.value;
+    else leaderboardError = streak.reason.message;
+    if (collections.status === "rejected") collectionRankError = true;
+    else if (collections.value) {
+      collectionRanks = previewAchievements ? sampleCollectionRanks(collections.value) : collections.value;
     }
+    if (route === "leaderboard") render();
   }
 
   async function openLeaderboardResult(entry) {
@@ -1136,10 +1147,60 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     const classic = todayState.classic;
     const record = classic && leaderboardStreakRecord();
     const rows = (leaderboardData?.entries || []).map((entry) => boardLeaderboardRow(entry, classic)).join("");
-    return `<section class="screen nuzzle-leaderboard ${classic ? "classic-leaderboard" : "nuzzle-screen"}">${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
-      ${streakRecordLine(record)}
-      <div class="leaderboard-content nuzzle-leaderboard-results">${leaderboardLoading ? "<p>Loading leaderboard…</p>" : leaderboardError ? `<p role="alert">${escapeHtml(leaderboardError)}</p>` : rows ? `<ol class="nuzzle-ranks">${rows}</ol>` : "<p>No completed battles yet today.</p>"}</div>
-      ${classic ? backButton() : `<div class="nuzzle-actions">${backButton()}</div>`}</section>${leaderboardResultOverlay()}${streakRecordOverlay(record)}`;
+    const streakList = `<div class="leaderboard-content nuzzle-leaderboard-results">${leaderboardLoading ? "<p>Loading leaderboard…</p>" : leaderboardError ? `<p role="alert">${escapeHtml(leaderboardError)}</p>` : rows ? `<ol class="nuzzle-ranks">${rows}</ol>` : "<p>No completed battles yet today.</p>"}</div>`;
+    if (!classic) return `<section class="screen nuzzle-leaderboard nuzzle-screen">${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
+      ${streakList}<div class="nuzzle-actions">${backButton()}</div></section>${leaderboardResultOverlay()}`;
+    const sections = [
+      ["streak", "Streak", streakRecordLine(record) + streakList],
+      ["achievement", "Achievement", collectionRankRows("achievement")],
+      ["pokedex", "Pokédex", collectionRankRows("pokedex")],
+    ];
+    return `<section class="screen nuzzle-leaderboard classic-leaderboard" data-classic-ranking>${header()}<h2 class="nuzzle-heading">Leaderboard</h2>
+      ${slidingPanels(sections, "leaderboard", "Leaderboard categories", classicLeaderboardTab)}${backButton()}
+      <dialog class="achievement-dialog collection-ranking-dialog" aria-labelledby="collection-ranking-title">
+        <header class="collection-ranking-header">
+          <h3 id="collection-ranking-title"></h3>
+          <form method="dialog"><button class="result-close" aria-label="Close collection" autofocus>×</button></form>
+        </header>
+        <div data-collection-ranking-content></div>
+      </dialog></section>${leaderboardResultOverlay()}${streakRecordOverlay(record)}`;
+  }
+
+  function collectionRankRows(kind) {
+    if (collectionRankError) return '<p role="alert">Could not load this leaderboard.</p>';
+    if (!collectionRanks) return "<p>Loading leaderboard…</p>";
+    const entries = collectionRanks[kind];
+    if (!entries.length) return `<p>${kind === "achievement" ? "No badges earned yet." : "No Pokémon caught yet."}</p>`;
+    return `<ol class="nuzzle-ranks">${entries.map((entry, index) =>
+      `<li><button type="button" class="collection-rank" data-collection-rank="${kind}:${index}" aria-haspopup="dialog">
+        <span aria-label="Rank ${entry.rank}">${entry.rank}</span><span class="leaderboard-avatar" aria-hidden="true">${avatarContent(entry)}</span>
+        <strong>${escapeHtml(entry.username)}</strong><span class="collection-score">${entry.score} ${kind === "achievement" ? entry.score === 1 ? "badge" : "badges" : "caught"}</span>
+      </button></li>`).join("")}</ol>`;
+  }
+
+  function bindClassicRanking(screen) {
+    const dialog = screen.querySelector(".collection-ranking-dialog");
+    const content = dialog.querySelector("[data-collection-ranking-content]");
+    const open = (target) => {
+      const key = target.closest("[data-collection-rank]")?.dataset.collectionRank;
+      if (!key || dialog.open) return;
+      const [kind, index] = key.split(":");
+      const entry = collectionRanks?.[kind]?.[Number(index)];
+      if (!entry) return;
+      dialog.querySelector("h3").textContent = entry.username;
+      content.innerHTML = compactAchievements(entry, kind, {
+        pokedex: collectionRanks.pokedexCatalog, typeCounts: collectionRanks.typeCounts, itemSprite: achievementItemSprite, escapeHtml,
+      });
+      dialog.showModal();
+      content.scrollTop = 0;
+    };
+    bindSlidingPanels(screen, { initial: classicLeaderboardTab, onChange: (index) => { classicLeaderboardTab = index; }, onTap: open });
+    screen.querySelector(".achievement-pager").addEventListener("click", (event) => open(event.target));
+    dialog.addEventListener("click", (event) => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
   }
 
   function saveBoardTeam() {
@@ -1853,7 +1914,7 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     return `<div class="encounter-choice classic-encounter-choices" role="group" aria-label="${starters ? "Starter encounter" : "Revealed location"}">
       ${(starterGroups || locations).map((option) => `<button class="encounter-card revealed classic-location-card" type="button" data-encounter-preview="${slot}:${option.id}" aria-haspopup="dialog">
         <img class="encounter-location-image${starters ? " encounter-starter-image" : ""}" src="${starters ? `assets/${option.id}-starter.png` : escapeHtml(option.image)}" alt="">
-        <span class="encounter-location-caption"><strong>${escapeHtml(starters ? option.label : encounterLocationTitle(option))}</strong><small>${escapeHtml(option.region)}</small></span>
+        <span class="encounter-location-caption"><strong>${escapeHtml(starters ? option.label : encounterLocationTitle(option))}</strong>${option.region ? `<small>${escapeHtml(option.region)}</small>` : ""}</span>
       </button>`).join("")}
     </div>`;
   }
@@ -1888,6 +1949,7 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
   }
 
   function encounterRollLabel(method) {
+    if (method.id === "hatch-egg") return method.label;
     const label = method.label.toLowerCase().replace(/\b(?:b?\d+f|bf)\b/g, (floor) => floor.toUpperCase());
     return `Roll ${label}`;
   }
@@ -1897,6 +1959,7 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     const { location, starters, method, spawns } = encounterPreviewOptions();
     if (!location && !starters) return "";
     const title = location ? encounterLocationTitle(location, method) : `${starters.label} starters`;
+    const encounterRows = Math.max(8, ...(location?.methods.map(({ spawns }) => spawns.length) ?? []));
     if (encounterPreview.farewell && pcOrder.length >= 24) {
       const choices = pcOrder.map((id) => `<button class="party-slot" type="button" data-farewell-pokemon="${id}" aria-pressed="${encounterPreview.farewellPokemonId === id}"><img class="sprite" src="${sprite(id)}" alt=""><span>${escapeHtml(mons[id].name)}</span></button>`).join("");
       return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" aria-labelledby="encounter-preview-title"><section class="nuzzle-board-picker-panel">
@@ -1907,10 +1970,10 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
         <div class="home-actions"><button class="gloss-button red" type="button" data-confirm-farewell ${pcOrder.includes(encounterPreview.farewellPokemonId) ? "" : "disabled"}>Say farewell</button><button class="gloss-button slate" type="button" data-back-farewell>Back</button></div>
       </section></dialog>`;
     }
-    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview${starters ? " starter-preview" : ""}" style="--encounter-rows: ${gameState.maxEncounterRows || 8}" aria-labelledby="encounter-preview-title">
+    return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview${starters ? " starter-preview" : ""}" style="--encounter-rows: ${encounterRows}" aria-labelledby="encounter-preview-title">
       <section class="nuzzle-board-picker-panel">
         <header><h2 id="encounter-preview-title">${escapeHtml(title)}</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
-        ${location ? `<p class="encounter-preview-meta">Pokémon ${escapeHtml(location.game)}${location.methods.length === 1 ? ` - ${escapeHtml(method.label)}` : ""}</p>
+        ${location ? `${location.game ? `<p class="encounter-preview-meta">Pokémon ${escapeHtml(location.game)}${location.methods.length === 1 ? ` - ${escapeHtml(method.label)}` : ""}</p>` : ""}
           ${location.methods.length > 1 ? `<div class="encounter-method-tabs"><div class="encounter-method-tablist" role="tablist" aria-label="Encounter methods">${location.methods.map((option) => `<button id="encounter-method-${option.id}" type="button" role="tab" aria-controls="encounter-odds-${option.id}" aria-selected="${option.id === method.id}" tabindex="${option.id === method.id ? 0 : -1}" data-encounter-method="${option.id}">${escapeHtml(option.label)}</button>`).join("")}<span class="encounter-method-underline" aria-hidden="true"></span></div></div>` : ""}`
           : `<p class="encounter-preview-meta">${escapeHtml(starters.region)}</p>`}
         ${encounterMethodPages(location, method, spawns, starters)}
@@ -1932,6 +1995,11 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     return `<i class="held-item-sprite" style="background-position:-${(item.spriteNumber % 16) * 24}px -${Math.floor(item.spriteNumber / 16) * 24}px"></i>`;
   }
 
+  function achievementItemSprite(id) {
+    const item = shopItems.find((item) => item.id === id);
+    return Number.isInteger(item?.spriteNumber) ? heldItemSprite(item) : "";
+  }
+
   function pcHeldItemBadge(item) {
     if (!item || !Number.isInteger(item.spriteNumber)) return "";
     return `<span class="pc-held-item-badge" data-held-item="${item.id}" title="Holding ${escapeHtml(item.name)}" aria-hidden="true">${heldItemSprite(item)}</span>`;
@@ -1943,11 +2011,6 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
       ? heldItemSprite(item)
       : escapeHtml(item.icon);
     return `<span class="item-icon ${iconClass}" aria-hidden="true">${sprite}</span>`;
-  }
-
-  function achievementItemSprite(id) {
-    const item = shopItems.find((item) => item.id === id);
-    return Number.isInteger(item?.spriteNumber) ? heldItemSprite(item) : "";
   }
 
   function itemHolders(itemId, excludingPokemonId = null) {
@@ -2358,6 +2421,8 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
     }
     app.innerHTML = `${screens[route] ? screens[route]() : simpleScreen(route)}${welcomeCard()}`;
     bind();
+    const classicRanking = app.querySelector("[data-classic-ranking]");
+    if (classicRanking) bindClassicRanking(classicRanking);
     if (route === "achievements") bindAchievementsPreview(app, {
       progress: achievementProgress, sample: previewAchievements, monTip, pokemonMetLabel, pokemonDisplayName, formatGameDate, escapeHtml, itemSprite: achievementItemSprite,
       shinyCharmEarners: sampleCharms ? sampleShinyCharmEarners : gameState?.shinyCharmEarners,
@@ -4092,6 +4157,7 @@ import { achievementsPreview, bindAchievementsPreview, sampleShinyCharmEarners }
         martListScrollTop = 0;
       }
       if (route === "leaderboard" && nextRoute !== "leaderboard") {
+        classicLeaderboardTab = 0;
         leaderboardScrollTop = 0;
         streakRecordOpen = false;
         leaderboardResultId = null;

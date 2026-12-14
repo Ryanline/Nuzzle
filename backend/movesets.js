@@ -83,7 +83,7 @@ const protectionMoveIds = new Set([
   "obstruct", "protect", "quickguard", "silktrap", "spikyshield", "wideguard",
 ]);
 const bannedRandomMoves = new Set([
-  "doubleedge", "explosion", "finalgambit", "gigaimpact", "healingwish", "hyperbeam",
+  "doubleedge", "dreameater", "explosion", "finalgambit", "gigaimpact", "healingwish", "hyperbeam",
   "lunardance", "memento", "selfdestruct", "splash", "takedown",
 ]);
 const lowValueStatusMoves = new Set([

@@ -19,11 +19,19 @@ import { classicPokemonMatchups, pokemonMatchups } from "./pokemon-set-view.js";
 import { loadBoardCutover } from "./board-cutover.js";
 import { allTimeWinningStreak, classicStartDate, classicStreakCarry } from "./classic-cutover.js";
 import { gameDate } from "./game-clock.js";
-import { classicCatchableSpecies } from "./classic-encounters.js";
-import { classicAchievements } from "./classic-achievements.js";
+import { classicCatchableSpecies, classicEncounterTypeCounts } from "./classic-encounters.js";
+import { classicAchievements, classicCollectionRanks } from "./classic-achievements.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
+const classicPokedex = [...classicCatchableSpecies()].map((id) => Dex.species.get(id))
+  .filter(({ id, evos }) => id === "scyther" || !evos.some((name) => Dex.species.get(name).gen <= 4))
+  .map(({ id, name, num, spriteid, types, abilities, baseStats, tags }) => ({
+    id, name, num, spriteId: spriteid || id, types, ability: abilities[0], baseStats,
+    legendary: tags?.some((tag) => tag.includes("Legendary") || tag === "Mythical") ?? false,
+  }))
+  .sort((a, b) => a.num - b.num);
+const classicTypeCounts = classicEncounterTypeCounts();
 const backendDirectory = path.dirname(fileURLToPath(import.meta.url));
 const projectDirectory = path.dirname(backendDirectory);
 const frontendDirectory = path.join(projectDirectory, "frontend");
@@ -477,6 +485,18 @@ async function api(request, response, pathname) {
     json(response, 200, { date, longestStreak, entries: battles.classicLeaderboard(date, identity, player.id, classicPokemonDetails) });
     return true;
   }
+  if (classic && request.method === "GET" && pathname === "/api/leaderboard/collections") {
+    requirePlayer(request);
+    const records = [...battles.battles.values()].map(({ record }) => record);
+    const identity = (id) => auth.identityById(id);
+    const collections = await game.classicRankingCollections(identity);
+    json(response, 200, {
+      ...classicCollectionRanks(records, collections, identity, classicPokedex, classicTypeCounts),
+      pokedexCatalog: classicPokedex.map(({ id, name, spriteId }) => ({ id, name, spriteId })),
+      typeCounts: classicTypeCounts,
+    });
+    return true;
+  }
   if (boardMode && request.method === "GET" && ["/api/leaderboard", "/api/leaderboard/daily", "/api/leaderboard/streak"].includes(pathname)) {
     const player = requirePlayer(request);
     const today = await trainers.current();
@@ -701,14 +721,7 @@ async function api(request, response, pathname) {
     const player = requirePlayer(request);
     const collection = await game.classicCollection(player.id);
     const history = [...battles.battles.values()].map(({ record }) => record).filter(({ userId }) => userId === player.id);
-    const pokedex = [...classicCatchableSpecies()].map((id) => Dex.species.get(id))
-      .filter(({ evos }) => !evos.some((name) => Dex.species.get(name).gen <= 4))
-      .map(({ id, name, num, spriteid, types, abilities, baseStats, tags }) => ({
-        id, name, num, spriteId: spriteid || id, types, ability: abilities[0], baseStats,
-        legendary: tags?.some((tag) => tag.includes("Legendary") || tag === "Mythical") ?? false,
-      }))
-      .sort((a, b) => a.num - b.num);
-    json(response, 200, { pokedex, ...classicAchievements(history, collection, classicPokemonDetails) });
+    json(response, 200, { pokedex: classicPokedex, typeCounts: classicTypeCounts, ...classicAchievements(history, collection, classicPokemonDetails) });
     return true;
   }
   if (request.method === "POST" && pathname === "/api/battles") {

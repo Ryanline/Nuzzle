@@ -24,14 +24,14 @@ const defeatedLeaders = new Set(["Brock", "Sabrina", "Bugsy", "Morty"]);
 const gymBadges = gymRegions.flatMap(([, entries], row) => entries.map(([name, trainer, trainerSpriteId], column) =>
   ({ name, gym: [row, column], trainer, trainerSpriteId, detail: `Defeat ${trainer}` })));
 const typeBadges = [
-  ["Normal", "silkscarf", "Eevee"], ["Fire", "charcoal", "Flareon"], ["Water", "mysticwater", "Vaporeon"],
-  ["Electric", "magnet", "Jolteon"], ["Grass", "miracleseed", "Leafeon"], ["Ice", "nevermeltice", "Glaceon"],
+  ["Normal", "silkscarf", "Tauros"], ["Fire", "charcoal", "Rapidash"], ["Water", "mysticwater", "Golduck"],
+  ["Electric", "magnet", "Raichu"], ["Grass", "miracleseed", "Victreebel"], ["Ice", "nevermeltice", "Dewgong"],
   ["Fighting", "blackbelt", "Hitmonchan"], ["Poison", "poisonbarb", "Arbok"], ["Ground", "softsand", "Dugtrio"],
-  ["Flying", "sharpbeak", "Pidgeot"], ["Psychic", "twistedspoon", "Espeon"], ["Bug", "silverpowder", "Scyther"],
+  ["Flying", "sharpbeak", "Pidgeot"], ["Psychic", "twistedspoon", "Alakazam"], ["Bug", "silverpowder", "Beedrill"],
   ["Rock", "hardstone", "Golem"], ["Ghost", "spelltag", "Gengar"], ["Dragon", "dragonfang", "Dragonite"],
-  ["Dark", "blackglasses", "Umbreon"], ["Steel", "metalcoat", "Steelix"], ["Fairy", "fairyfeather", "Sylveon"],
+  ["Dark", "blackglasses", "Mightyena"], ["Steel", "metalcoat", "Aggron"], ["Fairy", "fairyfeather", "Clefable"],
 ].map(([type, item, mascot]) => ({
-  name: `${type} expert`, item, mascot, detail: `Win a daily battle with six ${type.toLowerCase()} type Pokémon`,
+  name: `${type} expert`, type, item, mascot, detail: `Win a daily battle with six ${type.toLowerCase()} type Pokémon`,
 }));
 const groups = [
   { name: "Gym badges", badges: gymBadges },
@@ -86,27 +86,65 @@ function badgeMedal(badge, itemSprite) {
   return `<img class="achievement-charm" src="assets/achievements/shiny-charm-${badge.charm}.svg" alt="">`;
 }
 
-function badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample) {
+export function earnedBadgeGroups(progress, shinyCatches, badgeSample, sample) {
   const earnedCharms = shinyCharmBadges.filter(({ threshold }) => shinyCatches >= threshold);
   const normalize = (name) => String(name ?? "").toLowerCase().replace(/^gym leader\s+/, "").replace(/[^a-z]/g, "");
   const earnedLeaders = new Set([...(sample ? defeatedLeaders : progress.defeatedLeaders)].map(normalize));
-  const earnedTypes = new Set(sample ? typeBadges.map(({ name }) => name.split(" ")[0]) : progress.typeWins);
+  const earnedTypes = new Set(sample ? typeBadges.map(({ type }) => type) : progress.typeWins);
   const hasGymBadge = ({ trainer }) => earnedLeaders.has(normalize(trainer))
     || (trainer === "Juan or Wallace" && ["juan", "wallace"].some((name) => earnedLeaders.has(name)))
     || (trainer === "Tate and Liza" && ["tateliza", "lizaandtate", "lizatate"].some((name) => earnedLeaders.has(name)));
   const earnedBadges = new Set(badgeSample === "none" ? [] : badgeSample === "gym" ? gymBadges.slice(0, 1) : [
     ...gymBadges.filter(hasGymBadge),
-    ...typeBadges.filter(({ name }) => earnedTypes.has(name.split(" ")[0])),
+    ...typeBadges.filter(({ type }) => earnedTypes.has(type)),
     ...earnedCharms,
   ]);
-  return [...groups, { name: "Shiny charms", badges: shinyCharmBadges }].map(({ name, badges: groupBadges }) => `<section class="achievement-group">
+  const orderedTypes = [...typeBadges].sort((a, b) => (progress.typeCounts?.[b.type] || 0) - (progress.typeCounts?.[a.type] || 0) || a.type.localeCompare(b.type));
+  return [groups[0], { ...groups[1], badges: orderedTypes }, { name: "Secret badges", badges: shinyCharmBadges }]
+    .map((group) => ({ ...group, badges: group.badges.filter((badge) => earnedBadges.has(badge)) }))
+    .filter(({ badges }) => badges.length);
+}
+
+function badgeGrid(groupBadges, itemSprite, clickable = true) {
+  return `<div class="achievement-grid">${groupBadges.map((badge) => {
+    const label = `${badgeMedal(badge, itemSprite)}<strong>${badge.name}${badge.gym ? "<br>badge" : ""}</strong>`;
+    return clickable ? `<button type="button" class="achievement-tile" data-achievement-badge="${badges.indexOf(badge)}" aria-haspopup="dialog">${label}</button>`
+      : `<div class="achievement-tile">${label}</div>`;
+  }).join("")}</div>`;
+}
+
+function badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample) {
+  const earned = earnedBadgeGroups(progress, shinyCatches, badgeSample, sample);
+  if (!earned.length) return '<p class="achievement-empty">No badges</p>';
+  return earned.map(({ name, badges: groupBadges }) => `<section class="achievement-group">
     <h3>${name}</h3>
-    <div class="achievement-grid">${groupBadges.map((badge) => `
-      <button type="button" class="achievement-tile${earnedBadges.has(badge) ? "" : " unearned"}" data-achievement-badge="${badges.indexOf(badge)}" aria-haspopup="dialog">
-        ${badgeMedal(badge, itemSprite)}<strong>${badge.name}${badge.gym ? "<br>badge" : ""}</strong>
-        <span class="visually-hidden">${earnedBadges.has(badge) ? "Earned" : "Unearned"}</span>
-      </button>`).join("")}</div>
+    ${badgeGrid(groupBadges, itemSprite)}
   </section>`).join("");
+}
+
+export function compactAchievements(entry, kind, { pokedex, typeCounts, itemSprite, escapeHtml }) {
+  if (kind === "achievement") {
+    const badges = earnedBadgeGroups({ ...entry, typeCounts }, entry.shinyCatches).flatMap(({ badges }) => badges);
+    return badges.length ? badgeGrid(badges, itemSprite, false) : '<p class="achievement-empty">No badges</p>';
+  }
+  const caught = new Set(entry.caught);
+  const shiny = new Set(entry.shinySpecies);
+  return `<ul class="achievement-dex-grid">${pokedex.map(({ id, name, spriteId }) => `
+    <li class="${caught.has(id) ? "caught" : "uncaught"}"><img class="sprite" src="${sprite(spriteId, shiny.has(id))}" alt="${escapeHtml(name)}" loading="lazy"></li>`).join("")}</ul>`;
+}
+
+export function sampleCollectionRanks(ranks) {
+  const eligible = new Set(ranks.pokedexCatalog.map(({ id }) => id));
+  const caught = [...sampleCaught].filter((id) => eligible.has(id));
+  const trainer = { username: "Sample trainer", rank: 1 };
+  const badges = { defeatedLeaders: ["Brock", "Misty"], typeWins: ["Water"], shinyCatches: 1 };
+  const score = earnedBadgeGroups({ ...badges, typeCounts: ranks.typeCounts }, badges.shinyCatches)
+    .reduce((sum, { badges }) => sum + badges.length, 0);
+  return {
+    ...ranks,
+    achievement: [{ ...trainer, ...badges, score }],
+    pokedex: [{ ...trainer, caught, shinySpecies: shinyCollection.map(({ species }) => species), score: caught.length }],
+  };
 }
 
 function pokedexPanel() {
@@ -118,43 +156,28 @@ function pokedexPanel() {
   </div><ul class="achievement-dex-grid" data-dex-results></ul><p class="achievement-empty" data-dex-empty hidden>No Pokémon match.</p>`;
 }
 
-export function achievementsPreview({ header, back, itemSprite, shinyCatches = 0, badgeSample, progress, sample, error }) {
-  if (!progress) {
-    return `<section class="screen achievements-screen">${header}<div class="achievements-content">
-      <h2 class="achievements-title">Achievements</h2><div class="achievement-scroll"><p class="achievement-empty">${error ? "Could not load achievements." : "Loading achievements…"}</p></div>${back}
-    </div></section>`;
-  }
-  const sections = [["badges", "Badges", badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample)], ["pokedex", "Pokédex", pokedexPanel()]];
-  return `<section class="screen achievements-screen">${header}
-    <div class="achievements-content">
-      <h2 class="achievements-title">Achievements</h2>
-      <div class="achievement-sections" role="group" aria-label="Achievement sections">${sections.map(([id, name], index) => `
-        <button type="button" data-achievement-section="${id}" aria-controls="achievements-${id}" aria-pressed="${index === 0}">${name}</button>`).join("")}</div>
-      <div class="achievement-pager"><div class="achievement-track">${sections.map(([id, , content], index) => `
-        <div class="achievement-scroll" id="achievements-${id}"${index ? ' inert aria-hidden="true"' : ""}>${content}</div>`).join("")}</div></div>
-      ${back}
-    </div>
-    <dialog class="achievement-dialog" aria-labelledby="achievement-dialog-title">
-      <form method="dialog"><button class="result-close" aria-label="Close details">×</button></form>
-      <div data-achievement-dialog-content></div>
-    </dialog>
-  </section>`;
+export function slidingPanels(sections, prefix, label, active = 0) {
+  return `<div class="achievement-sections" data-sliding-tabs role="group" aria-label="${label}" style="--tab-count:${sections.length};--tab-position:${active}">${sections.map(([id, name], index) => `
+    <button type="button" data-achievement-section="${id}" aria-controls="${prefix}-${id}" aria-pressed="${index === active}">${name}</button>`).join("")}</div>
+    <div class="achievement-pager"><div class="achievement-track" style="transform:translateX(${active * -100}%)">${sections.map(([id, , content], index) => `
+      <div class="achievement-scroll" id="${prefix}-${id}"${index !== active ? ' inert aria-hidden="true"' : ""}>${content}</div>`).join("")}</div></div>`;
 }
 
-export function bindAchievementsPreview(app, { progress, sample, monTip, pokemonMetLabel, pokemonDisplayName, formatGameDate, escapeHtml, itemSprite, shinyCharmEarners }) {
-  const screen = app.querySelector(".achievements-screen");
-  if (!screen || !progress) return;
-  const { pokedex } = progress;
+export function bindSlidingPanels(screen, { initial = 0, onChange, onTap } = {}) {
   const pager = screen.querySelector(".achievement-pager");
   const track = screen.querySelector(".achievement-track");
   const sections = [...screen.querySelectorAll("[data-achievement-section]")];
   const panels = sections.map((tab) => screen.querySelector(`#${tab.getAttribute("aria-controls")}`));
-  let current = 0;
+  const tabStrip = screen.querySelector("[data-sliding-tabs]");
+  let current = initial;
   const positionTrack = (offset = 0) => {
+    const ratio = pager.clientWidth ? offset / pager.clientWidth : 0;
+    tabStrip.style.setProperty("--tab-position", Math.max(0, Math.min(sections.length - 1, current - ratio)));
     track.style.transform = `translate3d(calc(${current * -100}% + ${offset}px), 0, 0)`;
   };
   const selectSection = (index) => {
     if (!sections[index]) return;
+    const changed = current !== index;
     current = index;
     sections.forEach((tab, position) => {
       tab.setAttribute("aria-pressed", position === index);
@@ -162,7 +185,9 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
       panels[position].setAttribute("aria-hidden", position !== index);
     });
     track.classList.remove("dragging");
+    tabStrip.classList.remove("dragging");
     positionTrack();
+    if (changed) onChange?.(index);
   };
   sections.forEach((button, index) => {
     let tabTap;
@@ -178,7 +203,6 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
   });
   let swipe;
   let suppressClickUntil = 0;
-  let openDexEntry;
   pager.addEventListener("pointerdown", (event) => {
     if (!event.isPrimary) return;
     suppressClickUntil = 0;
@@ -193,6 +217,7 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy) * 1.3) return;
       swipe.dragging = true;
       track.classList.add("dragging");
+      tabStrip.classList.add("dragging");
       pager.setPointerCapture(event.pointerId);
     }
     const beyondEdge = !sections[current - Math.sign(dx)];
@@ -205,7 +230,7 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
     const dy = event.clientY - y;
     swipe = null;
     if (event.type === "pointerup" && !dragging && Math.hypot(dx, dy) < 10) {
-      openDexEntry?.(target);
+      onTap?.(target);
       return;
     }
     if (dragging) suppressClickUntil = performance.now() + 250;
@@ -218,6 +243,35 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
   pager.addEventListener("click", (event) => {
     if (event.detail && performance.now() < suppressClickUntil) event.stopImmediatePropagation();
   }, true);
+  return panels;
+}
+
+export function achievementsPreview({ header, back, itemSprite, shinyCatches = 0, badgeSample, progress, sample, error }) {
+  if (!progress) {
+    return `<section class="screen achievements-screen">${header}<div class="achievements-content">
+      <h2 class="achievements-title">Achievements</h2><div class="achievement-scroll"><p class="achievement-empty">${error ? "Could not load achievements." : "Loading achievements…"}</p></div>${back}
+    </div></section>`;
+  }
+  const sections = [["badges", "Badges", badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample)], ["pokedex", "Pokédex", pokedexPanel()]];
+  return `<section class="screen achievements-screen">${header}
+    <div class="achievements-content">
+      <h2 class="achievements-title">Achievements</h2>
+      ${slidingPanels(sections, "achievements", "Achievement sections")}
+      ${back}
+    </div>
+    <dialog class="achievement-dialog" aria-labelledby="achievement-dialog-title">
+      <form method="dialog"><button class="result-close" aria-label="Close details">×</button></form>
+      <div data-achievement-dialog-content></div>
+    </dialog>
+  </section>`;
+}
+
+export function bindAchievementsPreview(app, { progress, sample, monTip, pokemonMetLabel, pokemonDisplayName, formatGameDate, escapeHtml, itemSprite, shinyCharmEarners }) {
+  const screen = app.querySelector(".achievements-screen");
+  if (!screen || !progress) return;
+  const { pokedex } = progress;
+  let openDexEntry;
+  const panels = bindSlidingPanels(screen, { onTap: (target) => openDexEntry?.(target) });
 
   const dexSearch = screen.querySelector("[data-dex-search]");
   const dexFilter = screen.querySelector("[data-dex-filter]");
@@ -266,7 +320,7 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
   });
   screen.querySelectorAll("[data-achievement-badge]").forEach((button) => button.addEventListener("click", () => {
     const badge = badges[Number(button.dataset.achievementBadge)];
-    const earner = button.classList.contains("unearned") ? null : shinyCharmEarners?.[badge.charm];
+    const earner = shinyCharmEarners?.[badge.charm];
     const portrait = badge.gym ? `<img class="achievement-detail-sprite" src="assets/showdown/trainers/${badge.trainerSpriteId}.png" alt="${badge.trainer}">`
       : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascot.toLowerCase())}" alt="${badge.mascot}">`
       : earner ? `<img class="achievement-detail-sprite" src="${sprite(earner.spriteId, true)}" alt="Shiny ${escapeHtml(earner.name)}">` : "";
