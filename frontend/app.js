@@ -1489,11 +1489,24 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     return `<img class="battle-substitute ${side}" data-battle-substitute="${side}" src="https://play.pokemonshowdown.com/sprites/${directory}/substitute.png" alt="" aria-hidden="true">`;
   }
 
+  const battleHazardSprites = {
+    stealthrock: ["rock1", "rock2", "rock1", "rock2"],
+    spikes: ["caltrop", "caltrop", "caltrop"],
+    toxicspikes: ["poisoncaltrop", "poisoncaltrop"],
+    stickyweb: ["web"],
+  };
+
+  function battleHazard(side, id, layers) {
+    const sprites = battleHazardSprites[id];
+    const visibleSprites = id === "spikes" || id === "toxicspikes" ? sprites.slice(0, layers) : sprites;
+    return `<i class="battle-hazard ${side} ${id}" data-field-effect="${side}-${id}" data-layers="${layers}" aria-hidden="true">${visibleSprites.map((sprite) => `<img src="assets/showdown/fx/${sprite}.png" alt="">`).join("")}</i>`;
+  }
+
   function battleSideEffects(side, conditions = {}) {
     const screens = ["reflect", "lightscreen", "auroraveil", "safeguard"].filter((id) => conditions[id]);
-    const hazards = ["stealthrock", "spikes", "toxicspikes", "stickyweb"].filter((id) => conditions[id]);
+    const hazards = Object.keys(battleHazardSprites).filter((id) => conditions[id]);
     return `${screens.map((id) => `<i class="battle-screen-effect ${side} ${id}" data-field-effect="${side}-${id}" aria-hidden="true"></i>`).join("")}
-      ${hazards.map((id) => `<i class="battle-hazard ${side} ${id}" data-field-effect="${side}-${id}" data-layers="${conditions[id]?.layers || 1}" aria-hidden="true"></i>`).join("")}
+      ${hazards.map((id) => battleHazard(side, id, conditions[id].layers || 1)).join("")}
       ${conditions.tailwind ? `<i class="battle-tailwind ${side}" data-field-effect="${side}-tailwind" aria-hidden="true"></i>` : ""}`;
   }
 
@@ -2672,7 +2685,17 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const template = document.createElement("template");
     template.innerHTML = battleFieldEffects(battleState.effects || {});
     const currentField = arena.querySelector(".battle-field-state");
-    if (currentField && template.content.firstElementChild) currentField.replaceWith(template.content.firstElementChild);
+    if (currentField) {
+      const currentEffects = new Map([...currentField.children].map((effect) => [effect.dataset.fieldEffect, effect]));
+      for (const effect of [...template.content.firstElementChild.children]) {
+        const key = effect.dataset.fieldEffect;
+        const current = currentEffects.get(key);
+        if (!current) currentField.append(effect);
+        else if (current.dataset.layers !== effect.dataset.layers) current.replaceWith(effect);
+        currentEffects.delete(key);
+      }
+      for (const effect of currentEffects.values()) effect.remove();
+    }
     for (const side of ["player", "opponent"]) {
       const hudSide = side === "player" ? "player" : "enemy";
       const pokemon = battleState[side].active;
@@ -2699,6 +2722,47 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const arenaRect = arena.getBoundingClientRect();
     const rect = element?.getBoundingClientRect() || arenaRect;
     return { x: rect.left - arenaRect.left + rect.width / 2, y: rect.top - arenaRect.top + rect.height * .52 };
+  }
+
+  async function animateHazardChange(entry, arena) {
+    const { effect, active } = entry.animation;
+    const side = entry.side;
+    const field = arena.querySelector(".battle-field-state");
+    if (!field) return;
+    const current = field.querySelector(`[data-field-effect="${side}-${effect}"]`);
+    if (!active) {
+      current?.remove();
+      return;
+    }
+
+    const layers = Number(current?.dataset.layers || 0);
+    const template = document.createElement("template");
+    template.innerHTML = battleHazard(side, effect, layers + 1);
+    const marker = template.content.firstElementChild;
+    const firstNewSprite = current?.children.length || 0;
+    const newSprites = [...marker.children].slice(firstNewSprite);
+    await Promise.all(newSprites.map((sprite) => sprite.decode().catch(() => {})));
+    if (current) {
+      current.dataset.layers = marker.dataset.layers;
+      current.append(...newSprites);
+    } else {
+      field.append(marker);
+    }
+
+    const source = battleSpriteFor(side === "player" ? "opponent" : "player");
+    const start = battleEffectPoint(source, arena);
+    const arenaRect = arena.getBoundingClientRect();
+    await Promise.all(newSprites.map((sprite, index) => {
+      const frame = sprite.getBoundingClientRect();
+      const x = start.x - (frame.left - arenaRect.left + frame.width / 2);
+      const y = start.y - (frame.top - arenaRect.top + frame.height / 2);
+      const arc = Math.max(18, arenaRect.height * .13);
+      return animateBattleElement(sprite, [
+        { transform: `translate(${x}px, ${y}px) scale(.25)`, opacity: .3 },
+        { transform: `translate(${x * .48}px, ${y * .48 - arc}px) scale(.9)`, opacity: 1, offset: .5 },
+        { transform: "none", opacity: 1 },
+      ], { delay: index * 60, duration: 460, easing: "linear", fill: "backwards" });
+    }));
   }
 
   function addBattleEffect(arena, className, point) {
@@ -2917,6 +2981,8 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     stage.style.transform = `scale(${arena.clientWidth / 640})`;
     const backdrop = document.createElement("div");
     backdrop.className = "showdown-native-backdrop";
+    backdrop.style.transform = stage.style.transform;
+    backdrop.style.visibility = "hidden";
     const arenaStyle = getComputedStyle(arena);
     backdrop.style.backgroundImage = arenaStyle.backgroundImage;
     backdrop.style.backgroundPosition = arenaStyle.backgroundPosition;
@@ -2928,7 +2994,8 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     fxLayer.className = "showdown-native-fx";
     const backgroundLayer = document.createElement("div");
     backgroundLayer.className = "showdown-native-background-effects";
-    stage.append(backdrop, backgroundLayer, spriteLayer, fxLayer);
+    stage.append(backgroundLayer, spriteLayer, fxLayer);
+    arena.prepend(backdrop);
     arena.querySelector(".battle-fx-layer")?.append(stage);
 
     const scene = Object.create(window.BattleScene.prototype);
@@ -2975,6 +3042,8 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const defender = makeSprite(defenderElement, defenderSide, "defender", Boolean(entry.animation.noTarget));
     const playerSprite = attackerSide === "player" ? attacker : defender;
     scene.battle.mySide = { x: playerSprite.x, y: playerSprite.y, z: playerSprite.z };
+    const attackerVisibility = attackerElement.style.visibility;
+    const defenderVisibility = defenderElement.style.visibility;
     try {
       await Promise.all([attacker.$el[0], defender.$el[0]].map((image) => image.decode?.().catch(() => {})));
       await new Promise((resolve) => requestAnimationFrame(resolve));
@@ -2987,6 +3056,9 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       arena.dataset.showdownHandoffError = lastShowdownHandoffError;
       if (handoffError > 1) throw new Error(`Showdown sprite handoff shifted by ${handoffError.toFixed(2)}px`);
       stage.style.visibility = "visible";
+      backdrop.style.visibility = "visible";
+      attackerElement.style.visibility = "hidden";
+      defenderElement.style.visibility = "hidden";
       window.BattleMoveAnims[entry.animation.moveId].anim(scene, [attacker, defender]);
       const queues = [attacker.$el.promise(), defender.$el.promise(), scene.$fx.children().promise(), scene.$bgEffect.children().promise()];
       if (scene.timeOffset || scene.minDelay) scene.$delay.delay(Math.max(scene.timeOffset, scene.minDelay));
@@ -2999,6 +3071,9 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       arena.dataset.showdownEngine = lastShowdownEngine;
       return true;
     } finally {
+      attackerElement.style.visibility = attackerVisibility;
+      defenderElement.style.visibility = defenderVisibility;
+      backdrop.remove();
       stage.remove();
     }
   }
@@ -3119,10 +3194,15 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const side = entry.side === "opponent" ? "opponent" : "player";
     let spriteElement = battleSpriteFor(side, animation.name);
     if (animation.kind === "move") {
+      if (Object.hasOwn(battleHazardSprites, animation.moveId)) return;
       await animateMoveEntry(entry, arena);
       return;
     }
     if (animation.kind === "field") {
+      if (animation.scope === "side" && Object.hasOwn(battleHazardSprites, animation.effect)) {
+        await animateHazardChange(entry, arena);
+        return;
+      }
       await animateBattleElement(arena, [
         { filter: "brightness(1)" },
         { filter: animation.active ? "brightness(1.12) saturate(1.12)" : "brightness(.94) saturate(.82)", offset: .5 },

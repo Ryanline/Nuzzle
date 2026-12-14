@@ -296,6 +296,7 @@ button:focus-visible { outline: 3px solid #276fe6; outline-offset: 2px; }
 .battler-slot.enemy.has-substitute .active-sprite { transform: translateX(16px); }
 .battle-field-state { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .battle-field-state > i { position: absolute; display: block; pointer-events: none; animation: battle-field-enter 360ms ease-out both; }
+.battle-field-state > .battle-hazard { animation: none; }
 .battle-terrain { z-index: 1; right: 0; bottom: 0; left: 0; height: 54%; opacity: .32; mix-blend-mode: multiply; }
 .terrain-electricterrain { background: radial-gradient(ellipse at 50% 82%, rgba(255,238,76,.9), rgba(130,94,205,.36) 45%, transparent 72%); }
 .terrain-grassyterrain { background: radial-gradient(ellipse at 50% 82%, rgba(78,202,85,.85), rgba(37,137,67,.28) 52%, transparent 74%); }
@@ -313,13 +314,23 @@ button:focus-visible { outline: 3px solid #276fe6; outline-offset: 2px; }
 .battle-screen-effect.lightscreen { color: #65dcff; background: linear-gradient(120deg, rgba(255,255,255,.08), rgba(69,214,255,.25), rgba(255,255,255,.27)); }
 .battle-screen-effect.auroraveil { color: #d9a8ff; background: linear-gradient(120deg, rgba(115,227,255,.28), rgba(236,155,255,.28), rgba(255,255,255,.35)); }
 .battle-screen-effect.safeguard { color: #ffd77d; background: rgba(255,238,151,.15); }
-.battle-hazard { z-index: 2; width: 29%; height: 15%; opacity: .82; }
-.battle-hazard.opponent { top: 50%; right: 12%; }
+.battle-hazard { z-index: 2; width: 37%; height: 20%; opacity: .58; }
+.battle-hazard.opponent { top: 39%; right: 8%; width: 33%; }
 .battle-hazard.player { bottom: 0; left: 8%; }
-.battle-hazard.stealthrock { background: linear-gradient(145deg, transparent 42%, #80684f 43% 57%, transparent 58%) 10% 60% / 31% 72% no-repeat, linear-gradient(35deg, transparent 42%, #a58b68 43% 57%, transparent 58%) 72% 48% / 27% 63% no-repeat; filter: drop-shadow(0 3px 1px rgba(44,35,27,.38)); }
-.battle-hazard.spikes { background: conic-gradient(from 330deg at 18% 90%, transparent 0 30deg, #8d9197 31deg 57deg, transparent 58deg), conic-gradient(from 330deg at 52% 92%, transparent 0 30deg, #70757d 31deg 57deg, transparent 58deg), conic-gradient(from 330deg at 82% 90%, transparent 0 30deg, #a2a7ac 31deg 57deg, transparent 58deg); }
-.battle-hazard.toxicspikes { background: radial-gradient(ellipse at 22% 70%, #8f42a5 0 8%, #50295d 9% 13%, transparent 14%), radial-gradient(ellipse at 52% 83%, #a54fbb 0 9%, #50295d 10% 14%, transparent 15%), radial-gradient(ellipse at 80% 65%, #87399b 0 8%, #50295d 9% 13%, transparent 14%); }
-.battle-hazard.stickyweb { border-radius: 50%; background: repeating-radial-gradient(ellipse at center, transparent 0 9px, rgba(235,239,241,.9) 10px 12px), repeating-conic-gradient(rgba(235,239,241,.85) 0 3deg, transparent 4deg 30deg); transform: scaleY(.36); }
+.battle-hazard img { position: absolute; height: 44%; width: auto; max-width: none; }
+.battle-hazard.stealthrock img { filter: drop-shadow(0 3px 1px rgba(44,35,27,.32)); }
+.battle-hazard.stealthrock img:nth-child(1) { left: 0; bottom: 42%; }
+.battle-hazard.stealthrock img:nth-child(2) { left: 26%; bottom: 62%; height: 38%; }
+.battle-hazard.stealthrock img:nth-child(3) { right: 24%; bottom: 46%; height: 36%; }
+.battle-hazard.stealthrock img:nth-child(4) { right: 0; bottom: 55%; }
+.battle-hazard.spikes img, .battle-hazard.toxicspikes img { height: 32%; }
+.battle-hazard.spikes img:nth-child(1) { left: 11%; bottom: 8%; }
+.battle-hazard.spikes img:nth-child(2) { right: 11%; bottom: 14%; }
+.battle-hazard.spikes img:nth-child(3) { left: 46%; bottom: 2%; }
+.battle-hazard.toxicspikes img:nth-child(1) { left: 28%; bottom: 16%; }
+.battle-hazard.toxicspikes img:nth-child(2) { right: 28%; bottom: 24%; }
+.battle-hazard.stickyweb { z-index: 1; }
+.battle-hazard.stickyweb img { left: 6%; bottom: 8%; width: 88%; height: 54%; }
 .battle-tailwind { z-index: 3; width: 35%; height: 35%; border-radius: 50%; background: repeating-radial-gradient(ellipse at center, transparent 0 12px, rgba(218,244,255,.65) 13px 15px); opacity: .5; }
 .battle-tailwind.opponent { top: 29%; right: 9%; }
 .battle-tailwind.player { bottom: 0; left: 5%; }
@@ -335,7 +346,7 @@ button:focus-visible { outline: 3px solid #276fe6; outline-offset: 2px; }
 @keyframes battle-snow { to { background-position: -25px 72px, 10px 89px; } }
 .showdown-native-stage { position: absolute; top: 0; left: 0; width: 640px; height: 360px; overflow: hidden; pointer-events: none; transform-origin: top left; }
 .showdown-native-stage > div { position: absolute; inset: 0; }
-.showdown-native-backdrop { z-index: 0; }
+.showdown-native-backdrop { position: absolute; top: 0; left: 0; z-index: 0; width: 640px; height: 360px; transform-origin: top left; pointer-events: none; }
 .showdown-native-background-effects { z-index: 1; }
 .showdown-native-sprites { z-index: 2; }
 .showdown-native-fx { z-index: 3; }
