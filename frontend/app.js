@@ -1152,7 +1152,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       ${streakList}<div class="nuzzle-actions">${backButton()}</div></section>${leaderboardResultOverlay()}`;
     const sections = [
       ["streak", "Streak", streakRecordLine(record) + streakList],
-      ["achievement", "Achievement", collectionRankRows("achievement")],
+      ["achievement", "Badge", collectionRankRows("achievement")],
       ["pokedex", "Pokédex", collectionRankRows("pokedex")],
     ];
     return `<section class="screen achievements-screen classic-leaderboard" data-classic-ranking>${header()}

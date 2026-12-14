@@ -488,10 +488,10 @@ async function api(request, response, pathname) {
   if (classic && request.method === "GET" && pathname === "/api/leaderboard/collections") {
     requirePlayer(request);
     const records = [...battles.battles.values()].map(({ record }) => record);
-    const identity = (id) => auth.identityById(id);
-    const collections = await game.classicRankingCollections(identity);
+    const registeredIdentity = (id) => auth.userById(id);
+    const collections = await game.classicRankingCollections(registeredIdentity);
     json(response, 200, {
-      ...classicCollectionRanks(records, collections, identity, classicPokedex, classicTypeCounts),
+      ...classicCollectionRanks(records, collections, registeredIdentity, classicPokedex, classicTypeCounts),
       pokedexCatalog: classicPokedex.map(({ id, name, spriteId }) => ({ id, name, spriteId })),
       typeCounts: classicTypeCounts,
     });
