@@ -5,7 +5,7 @@ import { supplementalSpeciesFacts } from "./nuzzle-species-facts.js";
 import { pokemonSetView } from "./pokemon-set-view.js";
 import { itemCatalog } from "./content.js";
 import { generateBoardDefaultMoves } from "./movesets.js";
-import { boostsEvasion } from "./move-rules.js";
+import { boostsEvasion, canLearnHiddenPower, isHiddenPower, nuzzleMove } from "./move-rules.js";
 
 const { Dex, toID } = createRequire(import.meta.url)("pokemon-showdown");
 export const boardRulesVersion = 6;
@@ -38,10 +38,11 @@ const abilityImmunities = {
 
 export function nuzzleLearnset(speciesId) {
   const species = Dex.species.get(speciesId);
+  if (canLearnHiddenPower(species)) return [nuzzleMove(Dex.moves.get("hiddenpower"))];
   return [...new Set(Dex.species.getFullLearnset(species.id).flatMap(({ learnset }) => Object.keys(learnset)))]
     .map((id) => Dex.moves.get(id))
     .filter((move) => move.exists && !move.isMax && !move.isZ && move.id !== "struggle"
-      && !excludedPlayerMoves.has(move.id) && !boostsEvasion(move)
+      && !excludedPlayerMoves.has(move.id) && !boostsEvasion(move) && !isHiddenPower(move)
       && (move.id !== "tailglow" || species.id !== "manaphy")
       && (move.id !== "curse" || species.types.includes("Ghost")));
 }

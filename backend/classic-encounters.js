@@ -13,7 +13,6 @@ import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
 
 const { Dex } = createRequire(import.meta.url)("pokemon-showdown");
 
-export const classicRosterLimit = 24;
 export const classicStarterGroups = [
   { id: "gen1", label: "Gen 1", region: "Kanto", species: ["venusaur", "charizard", "blastoise"] },
   { id: "gen2", label: "Gen 2", region: "Johto", species: ["meganium", "typhlosion", "feraligatr"] },

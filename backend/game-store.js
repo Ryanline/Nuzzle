@@ -16,10 +16,10 @@ import {
   starterPokemon,
 } from "./content.js";
 import { generateEncounterMoves } from "./movesets.js";
-import { boostsEvasion } from "./move-rules.js";
+import { boostsEvasion, canLearnHiddenPower, isHiddenPower, nuzzleMove } from "./move-rules.js";
 import { gameDate, nextGameDate } from "./game-clock.js";
 import { isClassicSpecies } from "./classic-rules.js";
-import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicRosterLimit, classicStarterGroups, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
+import { availableLocationMethods, classicEncounterBuild, classicLocation, classicLocationChoices, classicLocationRegion, classicMaxEncounterRows, classicStarterGroups, hasAvailableLocation, highestClassicEncounterChance, planClassicLocations, remainingClassicSpecies, rollClassicLocation } from "./classic-encounters.js";
 import { nuzzleHeldItems, nuzzleLearnset } from "./nuzzle-board.js";
 import { classicShinyRoll, shinyCharmMilestones } from "../frontend/classic-shiny-charms.js";
 
@@ -94,7 +94,6 @@ function randomGender(species) {
 
 function defaultMoves(speciesId) {
   if (speciesId === "ditto") return ["Transform", "Transform", "Transform", "Transform"];
-  if (speciesId === "unown") return ["Hidden Power", "Hidden Power", "Hidden Power", "Hidden Power"];
   return generateEncounterMoves(speciesId);
 }
 
@@ -187,10 +186,10 @@ function ensureLegacyDaily(run, date) {
   if (opening) run.starterGuarantee = false;
 }
 
-function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
+function ensureClassicDaily(run, date) {
   const sameDate = run.daily?.date === date;
   if (sameDate && (run.daily.locationVersion === 2
-    || (run.daily.locationVersion === 1 && (run.daily.encounters.length || startingRosterSize < classicRosterLimit)))) {
+    || (run.daily.locationVersion === 1 && run.daily.encounters.length))) {
     planClassicDailyLocations(run);
     return;
   }
@@ -198,7 +197,6 @@ function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
   const previousStarter = run.daily?.encounters[0];
   const opening = !run.daily || oldEncounters[0]?.kind === "opening"
     || (previousStarter?.kind === "classic-starter" && !previousStarter.claimed);
-  const optional = !opening && startingRosterSize >= classicRosterLimit;
   const alreadyClaimed = oldEncounters.filter(({ claimed }) => claimed).length;
   const seen = classicSeen(run);
   const wildSpeciesRemaining = remainingClassicSpecies(seen);
@@ -208,14 +206,13 @@ function ensureClassicDaily(run, date, startingRosterSize = run.roster.length) {
   const starterPending = opening && !oldEncounters[0]?.claimed;
   const newCount = Math.min(
     Math.max(0, (opening ? 12 : 3) - alreadyClaimed),
-    optional ? 3 : Math.max(0, classicRosterLimit - startingRosterSize),
     wildSpeciesRemaining + Number(starterPending),
     locationsRemaining + Number(starterPending),
   );
   const encounters = Array.from({ length: alreadyClaimed + newCount }, (_, slot) => {
     if (oldEncounters[slot]?.claimed) return oldEncounters[slot];
     if (opening && slot === 0) return { kind: "classic-starter", revealed: false, claimed: false, pokemon: [] };
-    return { kind: "classic-location", revealed: false, claimed: false, pokemon: [], ...(optional ? { optional } : {}) };
+    return { kind: "classic-location", revealed: false, claimed: false, pokemon: [] };
   });
   run.daily = { date, locationVersion: 2, encounters };
   planClassicDailyLocations(run);
@@ -319,8 +316,16 @@ function classicMetLocation(encounter) {
   return location ? { metLocation: location.name, metRegion: location.region } : {};
 }
 
-function removeEvasionMoves(pokemon, classic) {
-  const moves = pokemon.moves.filter((move) => !boostsEvasion(Dex.moves.get(move)));
+function refreshRetiredMoves(pokemon, classic) {
+  if (canLearnHiddenPower(Dex.species.get(pokemon.speciesId))) {
+    if (pokemon.moves.length === 1 && pokemon.moves[0] === "Hidden Power") return false;
+    pokemon.moves = ["Hidden Power"];
+    return true;
+  }
+  const moves = pokemon.moves.filter((name) => {
+    const move = Dex.moves.get(name);
+    return !boostsEvasion(move) && !isHiddenPower(move);
+  });
   if (moves.length === pokemon.moves.length) return false;
   const defaults = classic ? classicEncounterBuild(pokemon.speciesId).moves : defaultMoves(pokemon.speciesId);
   pokemon.moves = [...new Set([...moves, ...defaults])].slice(0, pokemon.moves.length);
@@ -430,9 +435,10 @@ function formChangeItem(pokemon, speciesId) {
 }
 
 function legalMoveIds(speciesId) {
+  if (canLearnHiddenPower(Dex.species.get(speciesId))) return new Set(["hiddenpower"]);
   try {
     return new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset))
-      .filter((id) => !boostsEvasion(Dex.moves.get(id))));
+      .filter((id) => !boostsEvasion(Dex.moves.get(id)) && !isHiddenPower(Dex.moves.get(id))));
   } catch {
     return new Set();
   }
@@ -593,14 +599,14 @@ export class GameStore {
     let changed = false;
     for (const daily of Object.values(this.data.sharedDailyEncounters)) {
       for (const { pokemon } of daily.encounters) {
-        for (const candidate of pokemon) changed = removeEvasionMoves(candidate, false) || changed;
+        for (const candidate of pokemon) changed = refreshRetiredMoves(candidate, false) || changed;
       }
     }
     for (const run of Object.values(this.data.runs || {})) {
       changed = migrateDirectTraining(run) || changed;
       changed = migrateSimplifiedPlayerStats(run) || changed;
       const builds = new Set([...run.roster, ...(run.daily?.encounters || []).flatMap(({ pokemon }) => pokemon)]);
-      for (const pokemon of builds) changed = removeEvasionMoves(pokemon, this.classic) || changed;
+      for (const pokemon of builds) changed = refreshRetiredMoves(pokemon, this.classic) || changed;
       if (this.classic) {
         const roster = new Map(run.roster.map((pokemon) => [pokemon.id, pokemon]));
         for (const encounter of run.daily?.encounters || []) {
@@ -736,7 +742,7 @@ export class GameStore {
     this.data.classicShinyCatches[userId] = Math.max(this.data.classicShinyCatches[userId] ?? 0, Object.keys(collection.shinies).length);
   }
 
-  async mutate(userId, operation, { priorDayFaints = [] } = {}) {
+  async mutate(userId, operation) {
     let result;
     this.pending = this.pending.catch(() => {}).then(async () => {
       const date = gameDate(this.now(), this.timeZone);
@@ -750,10 +756,8 @@ export class GameStore {
         if (run.classicWipedOn && run.classicWipedOn < date) run = this.data.runs[userId] = nextClassicRun(run, date);
         run.classicCaughtSpecies = [...classicSeen(run)];
         run.classicVisitedLocations ||= [...new Set(run.daily?.encounters.flatMap(({ locationId }) => locationId ? [locationId] : []))];
-        const fainted = new Set(priorDayFaints);
-        const startingRosterSize = run.roster.filter(({ id }) => !fainted.has(id)).length;
         if (!run.classicWipedOn) {
-          ensureClassicDaily(run, date, startingRosterSize);
+          ensureClassicDaily(run, date);
         }
         result = await operation(run, date);
         await this.save();
@@ -972,16 +976,13 @@ export class GameStore {
     });
   }
 
-  async claimClassicEncounter(userId, slot, { date: expectedDate, locationId, methodId, starterGroupId, starterSpeciesId, farewellPokemonId }) {
+  async claimClassicEncounter(userId, slot, { date: expectedDate, locationId, methodId, starterGroupId, starterSpeciesId }) {
     return this.mutate(userId, (run, date) => {
       if (expectedDate !== date) gameError("The encounter day changed. Reload to see today's encounters.", 409);
       const encounter = run.daily.encounters[slot];
       if (!encounter) gameError("Encounter not found.", 404);
       if (encounter.claimed) return this.publicState(run);
       if (!encounter.revealed) gameError("Reveal this encounter first.", 409);
-      const full = run.roster.length >= classicRosterLimit;
-      if (full && !run.roster.some(({ id }) => id === farewellPokemonId)) gameError("Choose a Pokémon to say farewell to first.", 409);
-      if (!full && farewellPokemonId != null) gameError("There is room in your roster now. Confirm the encounter again.", 409);
       let selected;
       let metChance;
       if (encounter.kind === "classic-starter") {
@@ -998,10 +999,6 @@ export class GameStore {
         metChance = method.spawns.find(({ speciesId }) => speciesId === selected).chance;
         encounter.locationId = locationId;
         encounter.methodLabel = method.label;
-      }
-      if (full) {
-        run.roster = run.roster.filter(({ id }) => id !== farewellPokemonId);
-        run.teamIds = run.teamIds.filter((id) => id !== farewellPokemonId);
       }
       catchClassicPokemon(run, this.data, encounter, selected, metChance);
       return this.publicState(run);
@@ -1148,7 +1145,7 @@ export class GameStore {
         run.daily = { date, locationVersion: 2, encounters: [] };
       }
       return this.publicState(run);
-    }, { priorDayFaints: this.classic ? faintedPokemonIds : [] });
+    });
   }
 
   async resetAfterWipe(userId, battleId) {
@@ -1377,7 +1374,8 @@ export function publicContent({ classic = false } = {}) {
     pokemon: [...pokemonCatalog.filter(({ id }) => isClassicSpecies(id)), ...classicRetiredFinals],
     abilities: abilityCatalog,
     items: nuzzleHeldItems(),
-    moves: Dex.moves.all().filter((move) => move.exists && !move.isMax && !move.isZ && !boostsEvasion(move))
+    moves: Dex.moves.all().filter((move) => move.exists && !move.isMax && !move.isZ && !boostsEvasion(move) && (!isHiddenPower(move) || move.id === "hiddenpower"))
+      .map(nuzzleMove)
       .map(({ id, name, type, category, basePower, accuracy, shortDesc, desc }) => ({
         id, name, type, category, power: basePower, accuracy, description: shortDesc || desc,
       })),

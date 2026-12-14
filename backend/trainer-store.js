@@ -8,7 +8,7 @@ import { pokemonSetView } from "./pokemon-set-view.js";
 import { datesAfter, gameDate, gameNumber, nextGameDate, nextRolloverAt } from "./game-clock.js";
 import { avatarSpriteIds, trainerSpriteIds } from "./trainer-sprite-ids.js";
 import { isClassicSpecies } from "./classic-rules.js";
-import { boostsEvasion } from "./move-rules.js";
+import { boostsEvasion, canLearnHiddenPower, isHiddenPower } from "./move-rules.js";
 import { generateEncounterMoves } from "./movesets.js";
 
 const require = createRequire(import.meta.url);
@@ -47,6 +47,12 @@ function validateTeam(teamText) {
       const move = Dex.moves.get(moveName);
       if (!move.exists) trainerError(`${species.name} has an unknown move: ${moveName}.`);
       if (boostsEvasion(move)) trainerError(`${move.name} is unavailable because it can raise evasion.`);
+      if (isHiddenPower(move) && !canLearnHiddenPower(species)) trainerError("Only Unown can learn Hidden Power.");
+    }
+    if (canLearnHiddenPower(species)) {
+      if (!set.moves.every((name) => isHiddenPower(Dex.moves.get(name)))) trainerError("Unown can only learn Hidden Power.");
+      set.moves = ["Hidden Power"];
+      set.hpType = "Normal";
     }
     if (set.ability && !Dex.abilities.get(set.ability).exists) trainerError(`${species.name} has an unknown ability: ${set.ability}.`);
     if (set.item && !Dex.items.get(set.item).exists) trainerError(`${species.name} has an unknown item: ${set.item}.`);
@@ -121,9 +127,20 @@ export class TrainerStore {
       for (const trainer of today ? [...this.data.queue, today] : this.data.queue) {
         let edited = false;
         for (const set of trainer.team) {
-          const moves = set.moves.filter((name) => !boostsEvasion(Dex.moves.get(name)));
+          const species = Dex.species.get(set.species);
+          if (canLearnHiddenPower(species)) {
+            if (set.moves.length === 1 && set.moves[0] === "Hidden Power" && set.hpType === "Normal") continue;
+            set.moves = ["Hidden Power"];
+            set.hpType = "Normal";
+            edited = true;
+            continue;
+          }
+          const moves = set.moves.filter((name) => {
+            const move = Dex.moves.get(name);
+            return !boostsEvasion(move) && !isHiddenPower(move);
+          });
           if (moves.length === set.moves.length) continue;
-          const defaults = Dex.species.get(set.species).num < 0 ? ["Tackle"] : generateEncounterMoves(set.species);
+          const defaults = species.num < 0 ? ["Tackle"] : generateEncounterMoves(set.species);
           set.moves = [...new Set([...moves, ...defaults])].slice(0, set.moves.length);
           edited = true;
         }

@@ -409,6 +409,7 @@ button:focus-visible { outline: 3px solid #276fe6; outline-offset: 2px; }
 .type-electric { border-color: #d1bd66; background: linear-gradient(#fff, #fff0b8); }
 .type-water, .type-ice { border-color: #88aee0; background: linear-gradient(#fff, #dceaff); }
 .type-psychic, .type-poison, .type-ghost { border-color: #bd8fb7; background: linear-gradient(#fff, #ecdff0); }
+.move-button.type-fairy { border-color: #df65b1; background: linear-gradient(#fff1fa, #f6addc); }
 .type-ground, .type-rock, .type-fighting { border-color: #bc977e; background: linear-gradient(#fff, #ead8cb); }
 .type-flying, .type-dragon { border-color: #a69acb; background: linear-gradient(#fff, #e4e0f2); }
 .type-bug { border-color: #adb969; background: linear-gradient(#fff, #ebefcf); }
@@ -1064,7 +1065,7 @@ html[data-theme="dark"] .profile-streak { color: #9cdbab; }
 .trainer-remove { width: 28px; height: 32px; padding: 0; border: 0; background: transparent; color: #9b4d59; cursor: pointer; font-size: 22px; }
 .config-empty { margin: 20px 12px; color: var(--muted); font-size: 13px; text-align: center; }
 .config-actions { display: grid; width: min(560px, 100%); align-self: center; flex: 0 0 auto; gap: 7px; }
-.config-actions .page-back { width: 100%; margin: 0; }
+.config-actions > .gloss-button.page-back { width: 100%; margin: 0; }
 .scheduler-dialog { width: min(480px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 0; border-radius: 9px; background: var(--surface); color: var(--ink); }
 .scheduler-dialog::backdrop { background: #0008; }
 .trainer-form { display: grid; gap: 9px; padding: 12px; border: 1px solid #aeb8c0; border-radius: 9px; background: var(--surface); box-shadow: 0 4px 12px rgba(0,0,0,.18); }
@@ -1093,8 +1094,25 @@ html[data-theme="dark"] .profile-streak { color: #9cdbab; }
 .info-tooltip .tip-matchup { display: grid; gap: 3px; }
 .tip-weakness { display: grid; grid-template-columns: 20px minmax(0, 1fr); align-items: start; gap: 4px; }
 .tip-weakness > span { display: flex; flex-wrap: wrap; gap: 3px; }
-.type-chip { padding: 1px 4px; border-radius: 2px; background: #666; color: #fff; font-size: 9px; font-weight: 700; text-transform: uppercase; }
-.type-chip.fire { background: #d45d37; }.type-chip.water { background: #447bc3; }.type-chip.grass { background: #55a447; }.type-chip.electric { background: #c7a323; }.type-chip.ghost { background: #68558b; }.type-chip.poison { background: #9953a2; }.type-chip.normal { background: #8b8b7a; }.type-chip.flying { background: #738fc8; }.type-chip.rock { background: #9f8739; }.type-chip.ground { background: #a47243; }.type-chip.psychic { background: #cf5079; }.type-chip.ice { background: #4fa8b1; }.type-chip.bug { background: #84921f; }.type-chip.fighting { background: #a63d32; }.type-chip.dark { background: #51433f; }.type-chip.dragon { background: #6250b8; }.type-chip.steel { background: #737d88; }.type-chip.fairy { background: #c866a1; }
+.type-chip { padding: 1px 4px; border-radius: 2px; background: var(--type-color, #666); color: #fff; font-size: 9px; font-weight: 700; text-transform: uppercase; }
+.type-chip.fire { --type-color: #d45d37; }
+.type-chip.water { --type-color: #447bc3; }
+.type-chip.grass { --type-color: #55a447; }
+.type-chip.electric { --type-color: #c7a323; }
+.type-chip.ghost { --type-color: #68558b; }
+.type-chip.poison { --type-color: #9953a2; }
+.type-chip.normal { --type-color: #8b8b7a; }
+.type-chip.flying { --type-color: #738fc8; }
+.type-chip.rock { --type-color: #9f8739; }
+.type-chip.ground { --type-color: #a47243; }
+.type-chip.psychic { --type-color: #cf5079; }
+.type-chip.ice { --type-color: #4fa8b1; }
+.type-chip.bug { --type-color: #84921f; }
+.type-chip.fighting { --type-color: #a63d32; }
+.type-chip.dark { --type-color: #51433f; }
+.type-chip.dragon { --type-color: #6250b8; }
+.type-chip.steel { --type-color: #737d88; }
+.type-chip.fairy { --type-color: #c866a1; }
 .hold-active { filter: brightness(.92); }
 
 html[data-theme="dark"] {
@@ -1240,7 +1258,7 @@ html[data-theme="dark"] .move-button.type-dragon { --move-accent: #7c70ba; --mov
 html[data-theme="dark"] .move-button.type-bug { --move-accent: #8b994e; --move-tint: rgba(139,153,78,.16); }
 html[data-theme="dark"] .move-button.type-dark { --move-accent: #7b6963; --move-tint: rgba(123,105,99,.17); }
 html[data-theme="dark"] .move-button.type-steel { --move-accent: #818e99; --move-tint: rgba(129,142,153,.16); }
-html[data-theme="dark"] .move-button.type-fairy { --move-accent: #bc729f; --move-tint: rgba(188,114,159,.16); }
+html[data-theme="dark"] .move-button.type-fairy { --move-accent: #f275c0; --move-tint: rgba(245,64,177,.25); }
 html[data-theme="dark"] .battle-log-turn { border-color: #4e5962; background: #343b42; color: #c1c9cf; }
 html[data-theme="dark"] .battle-log-entry { color: #e3e8ec; }
 html[data-theme="dark"] .battle-log-entry.player { background: #253542; }
@@ -1663,7 +1681,6 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .encounter-preview.nuzzle-board-picker { --encounter-rows: 8; --odds-row-height: 38px; height: calc(var(--encounter-rows) * var(--odds-row-height) + 204px); }
 .encounter-preview .nuzzle-board-picker-panel { display: flex; height: 100%; flex-direction: column; }
 .encounter-preview .nuzzle-board-picker-panel > :not(.encounter-method-panel) { flex: 0 0 auto; }
-.encounter-preview .nuzzle-board-picker-panel > .encounter-farewell-roster { flex: 1 1 auto; min-height: 0; align-content: start; }
 .encounter-preview-meta { margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
 .encounter-method-tabs { margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
 .encounter-method-tablist { position: relative; display: flex; width: max-content; border-bottom: 1px solid var(--line); }
@@ -1701,7 +1718,18 @@ html[data-theme="dark"] .nuzzle-filter-grid button.satisfied { background: color
 .classic-box-empty { grid-column: 1 / -1; padding: 8px; }
 .classic-sheet-backdrop { align-items: safe center; overflow-y: auto; overscroll-behavior: contain; }
 .classic-pokemon-sheet { flex: 0 0 auto; height: auto; max-height: none; overflow: visible; }
+.classic-summary-sheet {
+  height: min(560px, calc(var(--viewport-height) - max(16px, var(--safe-top)) - var(--safe-bottom)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .classic-summary { flex: 0 0 auto; }
+.classic-summary .summary-moves > * { min-height: 38px; }
+.summary-empty-move { border: 1px dashed var(--line); border-radius: 4px; }
+.pc-type-count-trigger { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.pc-type-count-trigger:hover { text-decoration: underline; }
+.pc-type-count-dialog ul { display: grid; gap: 6px; width: fit-content; margin: 12px auto 0; padding: 0; list-style: none; text-align: left; }
+.pc-type-count-dialog li .type-chip { display: inline; padding: 0; background: transparent; color: color-mix(in srgb, var(--type-color) 65%, var(--ink)); font: inherit; font-weight: 700; text-transform: none; }
 @media (max-width: 520px), (max-width: 1000px) and (max-height: 520px) {
   .classic-sheet-backdrop { align-items: safe end; }
   .classic-sheet-backdrop .classic-pokemon-sheet { align-self: auto; }
@@ -1727,10 +1755,6 @@ html[data-theme="dark"] .classic-leaderboard .leaderboard-row.leaderboard-curren
 .battle-screen .battle-unavailable:has(+ .classic-page-back) { flex: 1; min-height: 0; }
 .classic-battle-actions.lead-actions { width: 100%; justify-items: center; margin: 0 auto; }
 .classic-battle-button.gloss-button { width: 100%; }
-.encounter-farewell-roster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin: 8px 0; overflow-y: auto; }
-.encounter-farewell-roster .party-slot { height: 58px; }
-.encounter-farewell-roster .party-slot img { width: 42px; height: 40px; }
-.encounter-farewell-roster [aria-pressed="true"] { outline: 2px solid #b74242; outline-offset: -2px; }
 @media (min-width: 521px) and (max-width: 899px) and (min-height: 521px),
        (min-width: 1001px) and (min-height: 521px) and (max-height: 599px) {
   .screen:has(.classic-page-back) { display: flex; height: var(--viewport-height); min-height: 0; flex-direction: column; overflow: hidden; }

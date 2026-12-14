@@ -1715,9 +1715,23 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     return `<section class="screen">${header()}<div class="pc-stage${classic ? " classic-pc-stage" : ""}">
       <section class="pc-section trainer-reference-section" aria-labelledby="trainer-team-heading"><div class="pc-section-head"><h2 id="trainer-team-heading">${escapeHtml(trainer.name)}</h2><span>${trainer.pokemon.length} Pokémon</span></div><div class="party-strip">${trainerSlots}</div></section>
       <section class="pc-section party-section" aria-labelledby="party-heading"><div class="pc-section-head"><h2 id="party-heading">${classic ? "My team" : "team"}</h2><span>${party.length}/6</span></div><div class="party-strip">${partySlots}</div></section>
-      <section class="pc-section box-section" aria-labelledby="box-heading"><div class="pc-section-head"><h2 id="box-heading">${classic ? "My Pokémon" : "box"}</h2><span>${classic ? `${pcOrder.length}/24 owned` : `${boxIds.length} Pokémon`}</span></div><div class="pc-box">${boxMons || (classic && !pcOrder.length ? '<p class="classic-box-empty">Pokémon you catch go here.</p>' : "")}</div></section>
+      <section class="pc-section box-section" aria-labelledby="box-heading"><div class="pc-section-head"><h2 id="box-heading">${classic ? '<button class="pc-type-count-trigger" type="button" data-open-type-counts aria-haspopup="dialog">My Pokémon</button>' : "box"}</h2><span>${classic ? `${pcOrder.length} owned` : `${boxIds.length} Pokémon`}</span></div><div class="pc-box">${boxMons || (classic && !pcOrder.length ? '<p class="classic-box-empty">Pokémon you catch go here.</p>' : "")}</div></section>
       ${classic && pcItemMessage ? `<p role="alert">${escapeHtml(pcItemMessage)}</p>` : ""}
-      ${backButton()}</div>${selectedPcId ? pcPokemonSheet(selectedPcId) : ""}</section>`;
+      ${backButton()}</div>${classic ? pcTypeCounts() : ""}${selectedPcId ? pcPokemonSheet(selectedPcId) : ""}</section>`;
+  }
+
+  function pcTypeCounts() {
+    const counts = new Map();
+    for (const id of pcOrder) {
+      for (const type of mons[id].types) counts.set(type, (counts.get(type) ?? 0) + 1);
+    }
+    const rows = [...counts].sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b))
+      .map(([type, count]) => `<li><strong class="type-chip ${toId(type)}">${escapeHtml(type)}</strong>: ${count}</li>`).join("");
+    return `<dialog class="achievement-dialog pc-type-count-dialog" data-type-counts aria-labelledby="pc-type-count-title">
+      <form method="dialog"><button class="result-close" aria-label="Close type counts">×</button></form>
+      <h3 id="pc-type-count-title">My Pokémon</h3>
+      ${rows ? `<ul>${rows}</ul>` : "<p>No Pokémon caught yet.</p>"}
+    </dialog>`;
   }
 
   const trainingStats = [["hp", "HP"], ["atk", "Atk"], ["def", "Def"], ["spa", "SpA"], ["spd", "SpD"], ["spe", "Spe"]];
@@ -1812,7 +1826,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const stats = trainingStats.map(([stat]) => `<span class="stat-card"><small>${trainingStatNames[stat]}</small><strong>${form.baseStats[stat]}</strong></span>`).join("");
     const swapChooser = pcSwapMode && !onTeam ? `<section class="swap-chooser" aria-labelledby="swap-heading"><h3 id="swap-heading">Who should ${mon.name} replace?</h3><p>The new Pokémon will take the same team position.</p><div class="swap-grid">${[...team].map((teamId) => `<button type="button" data-team-replace="${teamId}"><img class="sprite" src="${sprite(teamId)}" alt=""/><span>${mons[teamId].name}</span></button>`).join("")}</div></section>` : "";
     const heldItem = todayState.classic && shopItems.find((item) => item.id === mon.heldItemId);
-    if (todayState.classic) return `<div class="sheet-backdrop classic-sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet classic-pokemon-sheet" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title">
+    if (todayState.classic) return `<div class="sheet-backdrop classic-sheet-backdrop" data-close-pc-sheet><section class="pokemon-sheet classic-pokemon-sheet${swapChooser ? "" : " classic-summary-sheet"}" role="dialog" aria-modal="true" aria-labelledby="pokemon-sheet-title">
       <button class="sheet-close" type="button" data-close-pc-sheet aria-label="Close Pokémon details">×</button>
       <div class="pokemon-summary"><img class="sprite" src="${sprite(id)}" alt=""><div class="pokemon-summary-identity">
         <div class="pokemon-summary-name"><h2 id="pokemon-sheet-title">${escapeHtml(pokemonDisplayName(mon.name, mon.nickname))}</h2>
@@ -1829,7 +1843,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
             ${classicOptionCard("item", "Held item", mon.item, heldItem?.detail || "No item equipped.", heldItem)}
           </div>
           <h4 class="nuzzle-summary-label">Moves</h4>
-          <div class="summary-moves">${mon.moveDetails.map((move, slot) => `<button class="showdown-move-row" type="button" data-board-edit-move="${slot}" aria-label="Change ${escapeHtml(move.name)}" aria-haspopup="dialog">${showdownMoveRow(boardMoveCatalog.get(toId(move.name)) || move)}</button>`).join("")}</div>
+          <div class="summary-moves">${Array.from({ length: 4 }, (_, slot) => {
+            const move = mon.moveDetails[slot];
+            return move ? `<button class="showdown-move-row" type="button" data-board-edit-move="${slot}" aria-label="Change ${escapeHtml(move.name)}" aria-haspopup="dialog">${showdownMoveRow(boardMoveCatalog.get(toId(move.name)) || move)}</button>`
+              : '<span class="summary-empty-move" aria-label="Empty move slot"></span>';
+          }).join("")}</div>
           ${trainingMessage ? `<p class="summary-training-message" role="alert">${escapeHtml(trainingMessage)}</p>` : ""}
         </section>
         <div class="classic-sheet-actions home-actions"><button class="gloss-button ${onTeam ? "red" : "green"}" type="button" data-team-toggle="${id}">${onTeam ? "Remove from team" : "Add to team"}</button><button class="gloss-button slate" type="button" data-close-pc-sheet>Back</button></div>${buildPickers()}`}
@@ -1968,16 +1986,6 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     if (!location && !starters) return "";
     const title = location ? encounterLocationTitle(location, method) : `${starters.label} starters`;
     const encounterRows = Math.max(8, ...(location?.methods.map(({ spawns }) => spawns.length) ?? []));
-    if (encounterPreview.farewell && pcOrder.length >= 24) {
-      const choices = pcOrder.map((id) => `<button class="party-slot" type="button" data-farewell-pokemon="${id}" aria-pressed="${encounterPreview.farewellPokemonId === id}"><img class="sprite" src="${sprite(id)}" alt=""><span>${escapeHtml(mons[id].name)}</span></button>`).join("");
-      return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview" aria-labelledby="encounter-preview-title"><section class="nuzzle-board-picker-panel">
-        <header><h2 id="encounter-preview-title">Say farewell</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
-        <p class="encounter-preview-meta">Choose a Pokémon to release permanently to make room for this encounter.</p>
-        <div class="encounter-farewell-roster">${choices}</div>
-        ${purchaseMessage ? `<p role="alert">${escapeHtml(purchaseMessage)}</p>` : ""}
-        <div class="home-actions"><button class="gloss-button red" type="button" data-confirm-farewell ${pcOrder.includes(encounterPreview.farewellPokemonId) ? "" : "disabled"}>Say farewell</button><button class="gloss-button slate" type="button" data-back-farewell>Back</button></div>
-      </section></dialog>`;
-    }
     return `<dialog id="classic-encounter-preview" class="nuzzle-board-picker encounter-preview${starters ? " starter-preview" : ""}" style="--encounter-rows: ${encounterRows}" aria-labelledby="encounter-preview-title">
       <section class="nuzzle-board-picker-panel">
         <header><h2 id="encounter-preview-title">${escapeHtml(title)}</h2><button type="button" class="nuzzle-picker-close" data-close-encounter-preview aria-label="Close encounter preview" autofocus>×</button></header>
@@ -3370,33 +3378,7 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     const { location } = encounterPreviewOptions();
     const selectedChoice = () => location ? { locationId: id, methodId: encounterPreviewOptions().method.id }
       : { starterGroupId: id, starterSpeciesId: encounterPreview.starterSpeciesId };
-    const confirmFarewell = picker.querySelector("[data-confirm-farewell]");
-    if (confirmFarewell) {
-      picker.querySelectorAll("[data-farewell-pokemon]").forEach((button) => button.addEventListener("click", () => {
-        encounterPreview.farewellPokemonId = button.dataset.farewellPokemon;
-        picker.querySelector('[data-farewell-pokemon][aria-pressed="true"]')?.setAttribute("aria-pressed", "false");
-        button.setAttribute("aria-pressed", "true");
-        confirmFarewell.disabled = false;
-      }));
-      confirmFarewell.addEventListener("click", () => void updateEncounter(slot, { ...selectedChoice(), farewellPokemonId: encounterPreview.farewellPokemonId }));
-      picker.querySelector("[data-back-farewell]").addEventListener("click", () => {
-        encounterPreview.farewell = false;
-        purchaseMessage = "";
-        render();
-        const choice = location ? "[data-confirm-location]" : `[data-choose-starter="${encounterPreview.starterSpeciesId}"]`;
-        document.querySelector(choice)?.focus({ preventScroll: true });
-      });
-      picker.showModal();
-      return;
-    }
-    const confirmEncounter = () => {
-      if (pcOrder.length < 24) {
-        void updateEncounter(slot, selectedChoice());
-        return;
-      }
-      encounterPreview.farewell = true;
-      render();
-    };
+    const confirmEncounter = () => void updateEncounter(slot, selectedChoice());
     picker.querySelector("[data-confirm-location]")?.addEventListener("click", confirmEncounter);
     picker.querySelectorAll("[data-choose-starter]").forEach((button) => button.addEventListener("click", () => {
       if (gameBusy) return;
@@ -4023,6 +4005,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     if (placeTrainer && route === "lead") updateTrainerPlacement();
     const pcBox = app.querySelector(".classic-pc-stage .pc-box");
     if (pcBox) pcBox.scrollTop = pcBoxScrollTop;
+    const typeCounts = app.querySelector("[data-type-counts]");
+    app.querySelector("[data-open-type-counts]")?.addEventListener("click", () => typeCounts.showModal());
+    typeCounts?.addEventListener("click", (event) => {
+      if (event.target === typeCounts) typeCounts.close();
+    });
     const encounterList = document.querySelector(".encounter-list");
     if (encounterList) {
       const restoredScrollTop = encounterListScrollTop;

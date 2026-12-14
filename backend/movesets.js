@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
-import { boostsEvasion } from "./move-rules.js";
+import { boostsEvasion, canLearnHiddenPower, isHiddenPower } from "./move-rules.js";
 
 const require = createRequire(import.meta.url);
 const { Dex } = require("pokemon-showdown");
@@ -96,7 +96,10 @@ const boardWeakTargets = new Map(boardTargetTypes.map((type) => [type, boardTarg
 
 function directMoveIds(speciesId) {
   return [...new Set(Dex.species.getFullLearnset(speciesId).flatMap(({ learnset }) => Object.keys(learnset)))]
-    .filter((id) => !boostsEvasion(Dex.moves.get(id)));
+    .filter((id) => {
+      const move = Dex.moves.get(id);
+      return !boostsEvasion(move) && !isHiddenPower(move);
+    });
 }
 
 function effectivePower(move) {
@@ -190,6 +193,7 @@ function selectCoreMoves(species, legalMoves, choose) {
 
 export function generateEncounterMoves(speciesId) {
   const species = Dex.species.get(speciesId);
+  if (canLearnHiddenPower(species)) return ["Hidden Power"];
   const legalMoves = directMoveIds(speciesId).map((id) => Dex.moves.get(id));
   const { pool, selected } = selectCoreMoves(species, legalMoves, weightedChoice);
   const optionalIds = new Set(signatureIds(speciesId, optionalSignaturePool));

@@ -66,6 +66,9 @@ test("Showdown team imports are normalized and invalid sets are rejected", () =>
   assert.equal(parsed.team[0].level, 100);
   assert.equal(parsed.team[0].shiny, true);
   assert.throws(() => validateTeam("DefinitelyNotAPokemon\n- Surf"), /Unknown Pokémon/);
+  assert.throws(() => validateTeam("Mew\n- Hidden Power [Ice]"), /Only Unown/);
+  assert.throws(() => validateTeam("Smeargle\n- Hidden Power"), /Only Unown/);
+  assert.deepEqual(validateTeam("Unown\n- Hidden Power [Ice]").team[0].moves, ["Hidden Power"]);
 });
 
 test("prep trainers support Tangela and Primeape without adding them to encounters", () => {

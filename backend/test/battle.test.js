@@ -37,6 +37,21 @@ test("Brock has six itemless Pokémon with four moves each", () => {
   }
 });
 
+test("Unown's Hidden Power is Normal in the request and in the battle engine", async () => {
+  const { service } = await serviceFixture();
+  const state = await service.create({
+    classic: true, partyIds: ["unown"], leadId: "unown",
+    playerTeam: [{ species: "Unown", moves: ["Hidden Power Ice", "Hidden Power"], hpType: "Dark" }],
+    opponentTeam: [{ species: "Gengar", moves: ["Splash"] }],
+  });
+  assert.deepEqual(state.moves.map(({ name, type, category, power, accuracy }) => ({ name, type, category, power, accuracy })), [
+    { name: "Hidden Power", type: "Normal", category: "Special", power: 60, accuracy: 100 },
+  ]);
+  const battle = service.get(state.id);
+  const after = await battle.choose({ type: "move", slot: 1 }, state.rqid);
+  assert.ok(after.log.some(({ text }) => /doesn.t affect.*Gengar/i.test(text)));
+});
+
 test("item-transfer protocol only records acquisitions by initially itemless player Pokémon", () => {
   const record = {
     partyIds: ["scizor", "delphox"],

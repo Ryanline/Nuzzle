@@ -246,7 +246,7 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   for (let i = run.roster.length; i < 23; i++) run.roster.push({ ...run.roster[0], id: `owned-${i}` });
   now = new Date("2026-12-10T16:00:00Z");
   state = await store.get("player");
-  assert.equal(state.encounters.length, 1);
+  assert.equal(state.encounters.length, 3);
   state = await catchFrom(0, state.date);
   assert.equal(state.roster.length, 24);
   assert.equal(new Set(state.roster.map(({ id }) => id)).size, 24);
@@ -255,21 +255,18 @@ test("classic encounters, six-member teams, and permanent losses survive rollove
   now = new Date("2026-12-11T16:00:00Z");
   state = await store.setTeam("player", state.roster.slice(0, 6).map(({ id }) => id));
   assert.equal(state.encounters.length, 3);
-  assert.equal(state.encounters.every(({ optional }) => optional), true);
-  assert.equal(state.battleUnlocked, true);
-  const outgoing = state.roster[0];
+  assert.equal(state.battleUnlocked, false);
+  const existing = state.roster.map(({ id }) => id);
   const full = await store.revealEncounter("player", 0, state.date);
   const [location] = full.encounters[0].locations;
   const choice = { date: full.date, locationId: location.id, methodId: location.methods[0].id };
-  await assert.rejects(store.claimClassicEncounter("player", 0, choice), /say farewell/);
-  await assert.rejects(store.claimClassicEncounter("player", 0, { ...choice, methodId: "unknown", farewellPokemonId: outgoing.id }), /no longer available/);
+  await assert.rejects(store.claimClassicEncounter("player", 0, { ...choice, methodId: "unknown" }), /no longer available/);
   assert.deepEqual((await store.get("player")).roster, full.roster);
-  state = await store.claimClassicEncounter("player", 0, { ...choice, farewellPokemonId: outgoing.id });
-  assert.equal(state.roster.length, 24);
-  assert.equal(state.roster.some(({ id }) => id === outgoing.id), false);
-  assert.equal(state.teamIds.length, 5);
-  assert.ok(store.data.runs.player.classicCaughtSpecies.includes(outgoing.speciesId));
-  assert.deepEqual(await store.claimClassicEncounter("player", 0, { ...choice, farewellPokemonId: outgoing.id }), state);
+  state = await store.claimClassicEncounter("player", 0, choice);
+  assert.equal(state.roster.length, 25);
+  assert.deepEqual(state.roster.slice(0, 24).map(({ id }) => id), existing);
+  assert.equal(state.teamIds.length, 6);
+  assert.deepEqual(await store.claimClassicEncounter("player", 0, choice), state);
   const pending = store.data.runs.player.daily.encounters[1];
   pending.revealed = true;
   pending.locationId = "sinjoh-ruins";
@@ -311,6 +308,30 @@ test("a short Classic team must finish its encounters and bring every remaining 
   state = await store.settleBattle("player", "battle", { faintedPokemonIds: party.slice(1), won: true, battleDate: daily.date });
   assert.equal(state.roster.length, 1);
   assert.equal((await store.get("player")).encounters.length, 3);
+});
+
+test("existing Classic movesets replace retired Hidden Power and consolidate Unown's slots", async () => {
+  const directory = await mkdtemp(path.join(os.tmpdir(), "nuzzle-hidden-power-"));
+  const filename = path.join(directory, "game.json");
+  const options = { classic: true, now: () => new Date("2026-12-14T16:00:00Z") };
+  const store = new GameStore(filename, options);
+  await store.initialize();
+  const { date } = await store.get("player");
+  await store.revealEncounter("player", 0, date);
+  await store.claimClassicEncounter("player", 0, { date, starterGroupId: "gen1", starterSpeciesId: "blastoise" });
+  const roster = store.data.runs.player.roster;
+  roster[0].moves = ["Surf", "Ice Beam", "Flash Cannon", "Hidden Power Electric"];
+  roster.push({ ...roster[0], id: "unown", speciesId: "unown", name: "Unown", moves: Array(4).fill("Hidden Power") });
+  await store.save();
+
+  const restored = new GameStore(filename, options);
+  await restored.initialize();
+  const { roster: updated } = await restored.get("player");
+  assert.deepEqual(updated[0].moves.slice(0, 3), ["Surf", "Ice Beam", "Flash Cannon"]);
+  assert.equal(updated[0].moves.length, 4);
+  assert.ok(updated[0].moves.every((move) => !move.startsWith("Hidden Power")));
+  assert.deepEqual(updated[1].moves, ["Hidden Power"]);
+  assert.deepEqual(updated[1].moveIds, ["hiddenpower"]);
 });
 
 test("a classic loss wipes the run and resets location history the next day", async () => {
@@ -529,10 +550,11 @@ async function fixture(now = new Date("2026-11-22T16:00:00Z")) {
 }
 
 test("the approvals snapshot resolves to canonical Pokémon, item, and complete TM catalogs", () => {
-  assert.deepEqual(contentSummary(), { pokemon: 522, starters: 30, heldItems: 140, trainingItems: 24, tms: 688 });
+  assert.deepEqual(contentSummary(), { pokemon: 522, starters: 30, heldItems: 140, trainingItems: 24, tms: 687 });
   assert.equal(pokemonCatalog.every((pokemon) => pokemonById.has(pokemon.id)), true);
-  assert.equal(itemCatalog.filter((item) => item.group === "TMs").length, 688);
-  assert.equal(publicContent().items.length, 838);
+  assert.equal(itemCatalog.filter((item) => item.group === "TMs").length, 687);
+  assert.ok(!itemCatalog.some(({ id }) => id.startsWith("tm-hiddenpower")));
+  assert.equal(publicContent().items.length, 837);
   assert.equal(publicContent().items.some((item) => ["ev", "iv", "nature"].includes(item.effect)), false);
   assert.equal("natures" in publicContent(), false);
   assert.equal(publicContent().abilities, abilityCatalog);
@@ -599,7 +621,12 @@ test("encounter movesets guarantee damaging STAB and approved signature moves", 
   const noConventionalStab = new Set(["ditto", "pyukumuku", "unown", "wobbuffet"]);
   for (const pokemon of pokemonCatalog) {
     const moves = generateEncounterMoves(pokemon.id).map((name) => Dex.moves.get(name));
+    if (pokemon.id === "unown") {
+      assert.deepEqual(moves.map(({ id }) => id), ["hiddenpower"]);
+      continue;
+    }
     assert.equal(moves.length, 4, `${pokemon.name} should receive four moves`);
+    assert.ok(moves.every(({ id }) => !id.startsWith("hiddenpower")));
     for (const type of pokemon.types) {
       if (noConventionalStab.has(pokemon.id)) continue;
       const hasStab = moves.some((move) => move.category !== "Status" && (move.type === type || (move.id === "revelationdance" && pokemon.id.startsWith("oricorio") && type !== "Flying")));

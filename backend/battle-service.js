@@ -6,11 +6,21 @@ import { classicPokemonMatchups, pokemonSetView } from "./pokemon-set-view.js";
 import { classicLocationRegion, highestClassicEncounterChance } from "./classic-encounters.js";
 import { defaultLaunchDate, previousGameDate } from "./game-clock.js";
 import { boardStreak } from "./board-cutover.js";
+import { canLearnHiddenPower, isHiddenPower, nuzzleMove } from "./move-rules.js";
 
 const require = createRequire(import.meta.url);
 const { BattleStream, Dex, Teams, getPlayerStreams, toID } = require("pokemon-showdown");
 
 const FORMAT = "gen9customgame";
+function battleTeamSnapshot(team) {
+  return structuredClone(team).map((set) => {
+    if (canLearnHiddenPower(Dex.species.get(set.species))) {
+      set.hpType = "Normal";
+      set.moves = ["Hidden Power"];
+    }
+    return set;
+  });
+}
 const emerlLeaderboardSpotlightDate = "2026-11-23";
 const screenConditions = ["reflect", "lightscreen", "auroraveil"];
 const hazardConditions = ["spikes", "toxicspikes", "stealthrock", "stickyweb"];
@@ -1576,11 +1586,13 @@ export class BattleController {
     const activeOpponent = opponentTeam.find((pokemon) => pokemon.active) || null;
     if (this.record.classic && activeOpponent) activeOpponent.matchups = classicPokemonMatchups(activeOpponent);
     const moves = request?.active?.[0]?.moves.map((move, index) => {
-      const data = Dex.moves.get(move.id);
+      const raw = Dex.moves.get(move.id);
+      const normalHiddenPower = isHiddenPower(raw) && battle.p1.active[0]?.hpType === "Normal";
+      const data = normalHiddenPower ? nuzzleMove(raw) : raw;
       return {
         slot: index + 1,
         id: move.id,
-        name: move.move,
+        name: normalHiddenPower ? data.name : move.move,
         type: data.type,
         category: data.category,
         pp: move.pp,
@@ -2069,8 +2081,8 @@ export class BattleService {
       partyIds: [...partyIds],
       leadId,
       playerTeamIds: [leadId, ...partyIds.filter((id) => id !== leadId)],
-      playerTeam: structuredClone(teamSnapshot),
-      opponentTeam: structuredClone(opponentSnapshot),
+      playerTeam: battleTeamSnapshot(teamSnapshot),
+      opponentTeam: battleTeamSnapshot(opponentSnapshot),
       opponentTeamOrder: shuffledTeamOrder(opponentSnapshot.length),
       trainerName,
       trainerSpriteId,
