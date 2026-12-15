@@ -1,5 +1,5 @@
 import { boardLineLabel, boardTileLabel, columns, qualifyingBoardLines } from "./nuzzle-lines.js";
-import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compactAchievements, sampleCollectionRanks, sampleShinyCharmEarners, slidingPanels } from "./achievements-preview.js";
+import { achievementBadgeDetail, achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compactAchievements, sampleCollectionRanks, sampleShinyCharmEarners, slidingPanels } from "./achievements-preview.js";
 
 (function () {
   "use strict";
@@ -1169,6 +1169,10 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
           <form method="dialog"><button class="result-close" aria-label="Close collection" autofocus>×</button></form>
         </header>
         <div data-collection-ranking-content></div>
+      </dialog>
+      <dialog class="achievement-dialog collection-badge-dialog" aria-labelledby="achievement-dialog-title">
+        <form method="dialog"><button class="result-close" aria-label="Close badge details">×</button></form>
+        <div data-collection-badge-content></div>
       </dialog></section>${leaderboardResultOverlay()}${streakRecordOverlay(record)}`;
   }
 
@@ -1187,12 +1191,16 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
   function bindClassicRanking(screen) {
     const dialog = screen.querySelector(".collection-ranking-dialog");
     const content = dialog.querySelector("[data-collection-ranking-content]");
+    const badgeDialog = screen.querySelector(".collection-badge-dialog");
+    const badgeContent = badgeDialog.querySelector("[data-collection-badge-content]");
+    let selectedEntry = null;
     const open = (target) => {
       const key = target.closest("[data-collection-rank]")?.dataset.collectionRank;
       if (!key || dialog.open) return;
       const [kind, index] = key.split(":");
       const entry = collectionRanks?.[kind]?.[Number(index)];
       if (!entry) return;
+      selectedEntry = entry;
       dialog.querySelector("h3").textContent = entry.username;
       content.innerHTML = compactAchievements(entry, kind, {
         pokedex: collectionRanks.pokedexCatalog, typeCounts: collectionRanks.typeCounts, itemSprite: achievementItemSprite, escapeHtml,
@@ -1202,6 +1210,12 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
     };
     bindSlidingPanels(screen, { initial: classicLeaderboardTab, onChange: (index) => { classicLeaderboardTab = index; }, onTap: open });
     screen.querySelector(".achievement-pager").addEventListener("click", (event) => open(event.target));
+    content.addEventListener("click", (event) => {
+      const tile = event.target.closest("[data-achievement-badge]");
+      if (!tile || !selectedEntry) return;
+      badgeContent.innerHTML = achievementBadgeDetail(tile.dataset.achievementBadge, achievementItemSprite, selectedEntry.shinyCharmEarners, escapeHtml);
+      badgeDialog.showModal();
+    });
     let backdropPressed = false;
     dialog.addEventListener("pointerdown", (event) => { backdropPressed = event.target === dialog; });
     dialog.addEventListener("click", (event) => {
@@ -1211,6 +1225,11 @@ import { achievementsPreview, bindAchievementsPreview, bindSlidingPanels, compac
       if (!pressed || event.target !== dialog) return;
       const bounds = dialog.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
+    badgeDialog.addEventListener("click", (event) => {
+      if (event.target !== badgeDialog) return;
+      const bounds = badgeDialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) badgeDialog.close();
     });
   }
 

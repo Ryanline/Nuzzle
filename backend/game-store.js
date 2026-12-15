@@ -881,6 +881,7 @@ export class GameStore {
           caught: Object.keys(collection.species),
           shinySpecies: [...new Set(Object.values(collection.shinies).map(({ species }) => species))],
           shinyCatches: this.data.classicShinyCatches[userId] ?? 0,
+          shinyCharmEarners: structuredClone(this.data.classicShinyCharmEarners?.[userId] ?? {}),
         };
       });
     });

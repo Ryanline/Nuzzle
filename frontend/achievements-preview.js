@@ -69,15 +69,18 @@ const shinyCharmBadges = shinyCharmMilestones.map(({ threshold, boost }, index) 
   detail: `Catch ${["one shiny", "five shinies", "fifteen shinies"][index]}.`,
 }));
 const secretBadges = [
-  { id: "married", name: "Married", mascot: "Gardevoir", previewIcon: { src: "ring.png", crop: [0, 0, 32, 32, 96, 64] }, detail: "Married." },
-  { id: "first-place", name: "1st place", mascot: "Ho-Oh", mascotSpriteId: "hooh", previewIcon: { src: "awards.png", crop: [128, 32, 32, 32, 192, 128] }, detail: "Reach 1st place on the daily leaderboard." },
-  { id: "second-place", name: "2nd place", mascot: "Lugia", previewIcon: { src: "awards.png", crop: [160, 32, 32, 32, 192, 128] }, detail: "Reach 2nd place on the daily leaderboard." },
-  { id: "third-place", name: "3rd place", mascot: "Dodrio", previewIcon: { src: "awards.png", crop: [0, 64, 32, 32, 192, 128] }, detail: "Reach 3rd place on the daily leaderboard." },
+  { id: "married", name: "Wifey", mascot: "Gardevoir", previewIcon: { src: "ring.png", crop: [0, 0, 32, 32, 96, 64] }, detail: "Marry Ryanline." },
+  { id: "discord-friend", name: "Discord friend", mascot: "Porygon2", mascotShiny: true, previewIcon: { src: "discord.png" }, detail: "Join our Discord.", link: "https://discord.gg/nwWpFZHv7c" },
+  { id: "udder-terror", name: "Udder terror", mascot: "Miltank", previewIcon: { src: "milk.png", crop: [128, 32, 32, 32, 160, 192] }, detail: "Face Whitney." },
+  { id: "shrimp", name: "Shrimp", mascot: "Clawitzer", previewIcon: { src: "shrimp.png", crop: [80, 48, 352, 416, 512, 512] }, detail: "Defeat a daily battle with a total team BST of 2700 or less." },
+  { id: "first-place", name: "1st place", mascot: "Ho-Oh", mascotSpriteId: "hooh", previewIcon: { src: "awards.png", crop: [128, 32, 32, 32, 192, 128] }, detail: "Finish a day in 1st place on the leaderboard." },
+  { id: "second-place", name: "2nd place", mascot: "Lugia", previewIcon: { src: "awards.png", crop: [160, 32, 32, 32, 192, 128] }, detail: "Finish a day in 2nd place on the leaderboard." },
+  { id: "third-place", name: "3rd place", mascot: "Dodrio", previewIcon: { src: "awards.png", crop: [0, 64, 32, 32, 192, 128] }, detail: "Finish a day in 3rd place on the leaderboard." },
   { id: "streak", name: "Streak", mascot: "Rapidash", previewIcon: { src: "flame.png" }, detail: "Reach a 10-day winning streak." },
-  { id: "longest-streak", name: "Longest streak", mascot: "Rapidash", mascotShiny: true, previewIcon: { src: "flame_blue.png" }, detail: "Hold the longest winning streak ever." },
+  { id: "longest-streak", name: "Longest streak", mascot: "Rapidash", mascotShiny: true, previewIcon: { src: "flame-blue.png" }, detail: "Set the longest winning streak ever." },
   { id: "splash", name: "Splash", mascot: "Magikarp", previewIcon: { src: "karp-gold.png", crop: [128, 96, 384, 384, 640, 640] }, detail: "Win with a PokÃ©mon that knows Splash." },
-  { id: "open-hand", name: "Open hand", mascot: "Hariyama", previewIcon: { src: "hands.png", crop: [0, 80, 16, 16, 176, 96] }, detail: "Win with no held items on your team." },
-  { id: "survivor", name: "Survivor", mascot: "Cubone", previewIcon: { src: "tombstone.png" }, detail: "Win with only one PokÃ©mon left standing." },
+  { id: "open-hand", name: "Open hand", mascot: "Hariyama", previewIcon: { src: "hands.png", crop: [0, 80, 16, 16, 176, 96] }, detail: "Win with no held items." },
+  { id: "survivor", name: "Survivor", mascot: "Cubone", previewIcon: { src: "tombstone.png" }, detail: "Win with exactly one PokÃ©mon left standing." },
 ];
 export const sampleShinyCharmEarners = {
   1: { name: "Crobat", spriteId: "crobat" },
@@ -144,7 +147,7 @@ function badgeGroups(itemSprite, shinyCatches, badgeSample, progress, sample) {
 export function compactAchievements(entry, kind, { pokedex, typeCounts, itemSprite, escapeHtml }) {
   if (kind === "achievement") {
     const badges = earnedBadgeGroups({ ...entry, typeCounts }, entry.shinyCatches).flatMap(({ badges }) => badges);
-    return badges.length ? badgeGrid(badges, itemSprite, false) : '<p class="achievement-empty">No badges</p>';
+    return badges.length ? badgeGrid(badges, itemSprite) : '<p class="achievement-empty">No badges</p>';
   }
   const caught = new Set(entry.caught);
   const shiny = new Set(entry.shinySpecies);
@@ -291,6 +294,18 @@ export function achievementsPreview({ header, back, itemSprite, shinyCatches = 0
   </section>`;
 }
 
+export function achievementBadgeDetail(index, itemSprite, shinyCharmEarners = {}, escapeHtml = (value) => String(value)) {
+  const badge = badges[Number(index)];
+  if (!badge) return "";
+  const earner = shinyCharmEarners?.[badge.charm];
+  const portrait = badge.gym ? `<img class="achievement-detail-sprite" src="assets/showdown/trainers/${badge.trainerSpriteId}.png" alt="${escapeHtml(badge.trainer)}">`
+    : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascotSpriteId || badge.mascot.toLowerCase(), badge.mascotShiny)}" alt="${badge.mascotShiny ? "Shiny " : ""}${escapeHtml(badge.mascot)}">`
+    : earner ? `<img class="achievement-detail-sprite" src="${sprite(earner.spriteId, true)}" alt="Shiny ${escapeHtml(earner.name)}">` : "";
+  const link = badge.link ? `<p><a href="${badge.link}" target="_blank" rel="noopener noreferrer">${badge.link.replace(/^https?:\/\//, "")}</a></p>` : "";
+  return `${badgeMedal(badge, itemSprite)}<h3 id="achievement-dialog-title">${badge.name}${badge.gym ? " badge" : ""}</h3>
+    <p>${badge.detail}${badge.charm ? `<br>+${badge.boost}% shiny odds` : ""}</p>${link}${portrait}`;
+}
+
 export function bindAchievementsPreview(app, { progress, sample, monTip, pokemonMetLabel, pokemonDisplayName, formatGameDate, escapeHtml, itemSprite, shinyCharmEarners }) {
   const screen = app.querySelector(".achievements-screen");
   if (!screen || !progress) return;
@@ -344,14 +359,8 @@ export function bindAchievementsPreview(app, { progress, sample, monTip, pokemon
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
   });
   screen.querySelectorAll("[data-achievement-badge]").forEach((button) => button.addEventListener("click", () => {
-    const badge = badges[Number(button.dataset.achievementBadge)];
-    const earner = shinyCharmEarners?.[badge.charm];
-    const portrait = badge.gym ? `<img class="achievement-detail-sprite" src="assets/showdown/trainers/${badge.trainerSpriteId}.png" alt="${badge.trainer}">`
-      : badge.mascot ? `<img class="achievement-detail-sprite" src="${sprite(badge.mascotSpriteId || badge.mascot.toLowerCase(), badge.mascotShiny)}" alt="${badge.mascotShiny ? "Shiny " : ""}${badge.mascot}">`
-      : earner ? `<img class="achievement-detail-sprite" src="${sprite(earner.spriteId, true)}" alt="Shiny ${escapeHtml(earner.name)}">` : "";
     dialog.classList.remove("achievement-lineup-dialog");
-    dialogContent.innerHTML = `${badgeMedal(badge, itemSprite)}<h3 id="achievement-dialog-title">${badge.name}${badge.gym ? " badge" : ""}</h3>
-      <p>${badge.detail}${badge.charm ? `<br>+${badge.boost}% shiny odds` : ""}</p>${portrait}`;
+    dialogContent.innerHTML = achievementBadgeDetail(button.dataset.achievementBadge, itemSprite, shinyCharmEarners, escapeHtml);
     dialog.showModal();
   }));
 

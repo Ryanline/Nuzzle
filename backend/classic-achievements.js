@@ -1,5 +1,6 @@
 import { classicBattleTeam, playerTeamIds } from "./battle-service.js";
 import { allTimeWinningStreak } from "./classic-cutover.js";
+import { previousGameDate } from "./game-clock.js";
 import { earnedBadgeGroups } from "../frontend/achievements-preview.js";
 
 export const classicSecretAwardStartDate = "2026-12-14";
@@ -19,15 +20,27 @@ export function classicSecretAwards({ service, records, identityById, userByUser
   const idForUsername = (username) => userByUsername(username)?.id || idsByUsername.get(String(username).toLowerCase());
   grant(idForUsername("mrb1"), "married");
   grant(idForUsername("Obro"), "longest-streak");
+  for (const username of ["emerl", "quickster", "mrb1", "Ryanline", "InfinightHype", "Den", "supershimadamadabro"]) {
+    grant(idForUsername(username), "discord-friend");
+  }
 
-  const eligibleWins = records.filter((record) => record.classic && !record.dailyAttemptReset && record.itemsSettled
-    && record.challengeDate >= classicSecretAwardStartDate && record.challengeDate <= date && record.result?.winner === "Player");
+  const completedAttempts = records.filter((record) => record.classic && !record.dailyAttemptReset && record.itemsSettled
+    && record.challengeDate <= date && record.result);
+  for (const record of completedAttempts) {
+    const trainer = String(record.trainerName || "").toLowerCase().replace(/^gym leader\s+/, "");
+    if (trainer === "whitney") grant(record.userId, "udder-terror");
+  }
+
+  const eligibleWins = completedAttempts.filter((record) => record.challengeDate >= classicSecretAwardStartDate
+    && record.result.winner === "Player");
   for (const record of eligibleWins) {
     const team = classicBattleTeam(record);
     const survivors = team.filter(({ fainted }) => !fainted).length;
+    const teamBst = team.reduce((total, pokemon) => total + Object.values(pokemon.baseStats || {}).reduce((sum, stat) => sum + stat, 0), 0);
     if (team.some(({ moves }) => moves.includes("Splash"))) grant(record.userId, "splash");
     if (team.length && team.every(({ item }) => item === "None")) grant(record.userId, "open-hand");
     if (survivors === 1) grant(record.userId, "survivor");
+    if (team.length && teamBst <= 2700) grant(record.userId, "shrimp");
     const identity = identityById(record.userId);
     const streakStartDate = identity?.streakStartDate <= record.challengeDate ? identity.streakStartDate : undefined;
     if (service.winningStreak(record.userId, record.challengeDate, null, streakStartDate) >= 10) {
@@ -45,11 +58,14 @@ export function classicSecretAwards({ service, records, identityById, userByUser
       if (!entry.won || entry.rank < 1 || entry.rank > 3) continue;
       grant(idForUsername(entry.username), `${["first", "second", "third"][entry.rank - 1]}-place`);
     }
-    const winners = new Set(eligibleWins.filter((record) => record.challengeDate === challengeDate).map(({ userId }) => userId));
-    const record = allTimeWinningStreak(records, challengeDate, identityById);
-    for (const username of record?.usernames || []) {
-      const userId = idForUsername(username);
-      if (winners.has(userId)) grant(userId, "longest-streak");
+    const previousRecord = allTimeWinningStreak(records, previousGameDate(challengeDate), identityById);
+    const currentRecord = allTimeWinningStreak(records, challengeDate, identityById);
+    if ((currentRecord?.days || 0) > (previousRecord?.days || 0)) {
+      const holders = new Set(currentRecord.usernames || []);
+      const setter = eligibleWins.filter((record) => record.challengeDate === challengeDate
+        && holders.has(identityById(record.userId)?.username))
+        .sort((left, right) => String(left.completedAt || left.createdAt).localeCompare(String(right.completedAt || right.createdAt)))[0];
+      if (setter) grant(setter.userId, "longest-streak");
     }
   }
   return new Map([...awards].map(([userId, earned]) => [userId, [...earned]]));
@@ -104,14 +120,14 @@ export function classicCollectionRanks(records, collections, identityById, poked
     victories.get(record.userId).push(record);
   }
   const eligible = new Set(pokedex.map(({ id }) => id));
-  const players = collections.flatMap(({ userId, caught, shinySpecies, shinyCatches }) => {
+  const players = collections.flatMap(({ userId, caught, shinySpecies, shinyCatches, shinyCharmEarners }) => {
     const identity = identityById(userId);
     if (!identity) return [];
     const { defeatedLeaders, typeWins, secretAwards } = classicAchievements(victories.get(userId) || [], { species: {}, shinies: {} }, null, secretAwardsByUser.get(userId));
     const achievements = earnedBadgeGroups({ defeatedLeaders, typeWins, typeCounts, secretAwards }, shinyCatches);
     return [{
       username: identity.username, avatarSpriteId: identity.avatarSpriteId,
-      defeatedLeaders, typeWins, secretAwards, shinyCatches,
+      defeatedLeaders, typeWins, secretAwards, shinyCatches, shinyCharmEarners,
       score: achievements.reduce((sum, { badges }) => sum + badges.length, 0),
       caught: [...new Set(caught.filter((id) => eligible.has(id)))],
       shinySpecies: shinySpecies.filter((id) => eligible.has(id)),

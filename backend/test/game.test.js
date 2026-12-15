@@ -116,14 +116,19 @@ test("Classic secret awards honor the launch cutoff, explicit grants, and winnin
   });
   const records = [
     win("old", "2026-12-13", 1, { moves: ["Splash"], fainted: ["old-two"] }),
+    win("first", "2026-12-13", 1),
+    { ...win("second", "2026-12-13", 1), createdAt: "2026-12-13T13:00:00Z" },
     win("first", "2026-12-14", 1, { moves: ["Splash"], fainted: ["first-two"] }),
-    win("second", "2026-12-14", 2, { item: "Leftovers" }),
+    { ...win("second", "2026-12-14", 2, { item: "Leftovers" }), createdAt: "2026-12-14T13:00:00Z" },
     win("third", "2026-12-14", 3),
+    { ...win("whitney", "2026-12-10", 4), trainerName: "Gym Leader Whitney", result: { winner: "Whitney", faintedPokemonIds: [] } },
   ];
   const users = new Map([
     ["mrb1", { id: "married", username: "mrb1" }], ["obro", { id: "record", username: "Obro" }],
     ["old", { id: "old", username: "Old" }], ["first", { id: "first", username: "First" }],
     ["second", { id: "second", username: "Second" }], ["third", { id: "third", username: "Third" }],
+    ["whitney", { id: "whitney", username: "WhitneyFan" }],
+    ["infinighthype", { id: "discord", username: "InfinightHype" }],
   ]);
   const byId = new Map([...users.values()].map((user) => [user.id, user]));
   const service = {
@@ -140,11 +145,14 @@ test("Classic secret awards honor the launch cutoff, explicit grants, and winnin
     identityById: (id) => byId.get(id),
     userByUsername: (username) => users.get(username.toLowerCase()),
   });
-  assert.deepEqual(result.get("married"), ["married"]);
+  assert.deepEqual(new Set(result.get("married")), new Set(["married", "discord-friend"]));
   assert.deepEqual(result.get("record"), ["longest-streak"]);
-  assert.deepEqual(new Set(result.get("first")), new Set(["splash", "open-hand", "survivor", "streak", "first-place", "longest-streak"]));
+  assert.deepEqual(new Set(result.get("first")), new Set(["splash", "open-hand", "survivor", "shrimp", "streak", "first-place", "longest-streak"]));
   assert.ok(result.get("second").includes("second-place"));
+  assert.ok(!result.get("second").includes("longest-streak"), "Tying the record should not earn Longest streak.");
   assert.ok(result.get("third").includes("third-place"));
+  assert.deepEqual(result.get("whitney"), ["udder-terror"]);
+  assert.deepEqual(result.get("discord"), ["discord-friend"]);
   assert.equal(result.has("old"), false);
 });
 
