@@ -70,6 +70,7 @@ const shinyCharmBadges = shinyCharmMilestones.map(({ threshold, boost }, index) 
 }));
 const secretBadges = [
   { id: "married", name: "Wifey", mascot: "Gardevoir", previewIcon: { src: "ring.png", crop: [0, 0, 32, 32, 96, 64] }, detail: "Marry Ryanline." },
+  { id: "lucky-7s", name: "Lucky 7s", previewIcon: { src: "ranunc.svg" }, detail: "Happy 7th anniversary!" },
   { id: "discord-friend", name: "Discord friend", mascot: "Porygon2", mascotShiny: true, previewIcon: { src: "discord.png" }, detail: "Join our Discord.", link: "https://discord.gg/nwWpFZHv7c" },
   { id: "udder-terror", name: "Udder terror", mascot: "Miltank", previewIcon: { src: "milk.png", crop: [128, 32, 32, 32, 160, 192] }, detail: "Face Whitney." },
   { id: "shrimp", name: "Shrimp", mascot: "Clawitzer", previewIcon: { src: "shrimp.png", crop: [80, 48, 352, 416, 512, 512] }, detail: "Defeat a daily battle with a total team BST of 2700 or less." },

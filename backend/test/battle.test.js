@@ -1040,6 +1040,24 @@ test("classic streaks rank by consecutive wins and remain active until today's r
   assert.equal(service.currentStreak("alice", "2026-12-08"), 2);
 });
 
+test("mrb1's anniversary streak labels do not change the technical streak", () => {
+  const service = new BattleService(null);
+  const addWin = (date) => {
+    service.battles.set(date, {
+      record: { id: date, userId: "wife", challengeDate: date, playerTeam: [] },
+      state: () => ({ ended: true, winner: "Player", player: { team: [] } }),
+    });
+  };
+  const identity = () => ({ username: "mrb1" });
+  addWin("2026-12-15");
+  const first = service.classicLeaderboard("2026-12-15", identity, "wife")[0];
+  assert.deepEqual(service.classicLeaderboard("2026-12-16", identity, "wife"), []);
+  addWin("2026-12-16");
+  const second = service.classicLeaderboard("2026-12-16", identity, "wife")[0];
+  assert.deepEqual([first.streak, first.streakLabel], [1, "7 years"]);
+  assert.deepEqual([second.streak, second.streakLabel], [2, "7 years and 1 day"]);
+});
+
 test("a classic forfeit keeps surviving Pokémon and stays complete after restart", async () => {
   const { directory, service } = await serviceFixture();
   const partyIds = ["vaporeon", "machamp", "venusaur", "lapras", "nidoking", "alakazam"];

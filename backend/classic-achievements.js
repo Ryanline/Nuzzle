@@ -19,8 +19,9 @@ export function classicSecretAwards({ service, records, identityById, userByUser
   }
   const idForUsername = (username) => userByUsername(username)?.id || idsByUsername.get(String(username).toLowerCase());
   grant(idForUsername("mrb1"), "married");
+  grant(idForUsername("mrb1"), "lucky-7s");
   grant(idForUsername("Obro"), "longest-streak");
-  for (const username of ["emerl", "quickster", "mrb1", "Ryanline", "InfinightHype", "Den", "supershimadamadabro"]) {
+  for (const username of ["emerl", "quickster", "quickster24", "mrb1", "Ryanline", "InfinightHype", "Den", "supershimadamadabro"]) {
     grant(idForUsername(username), "discord-friend");
   }
 

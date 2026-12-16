@@ -30,6 +30,10 @@ function battleTeamSnapshot(team) {
   });
 }
 const emerlLeaderboardSpotlightDate = "2026-11-23";
+const classicStreakLabels = new Map([
+  ["2026-12-15:mrb1", "7 years"],
+  ["2026-12-16:mrb1", "7 years and 1 day"],
+]);
 const screenConditions = ["reflect", "lightscreen", "auroraveil"];
 const hazardConditions = ["spikes", "toxicspikes", "stealthrock", "stickyweb"];
 const situationalScreenMoves = new Set(["brickbreak", "psychicfangs", "ragingbull", "defog", "courtchange"]);
@@ -2109,11 +2113,14 @@ export class BattleService {
       const won = state.winner === "Player";
       const streak = won ? this.winningStreak(id, date, null, user.streakStartDate || undefined) : 0;
       const lostStreak = won ? 0 : this.winningStreak(id, previousGameDate(date), null, user.streakStartDate || undefined);
+      const anniversaryLabel = classicStreakLabels.get(`${date}:${toID(user.username)}`);
       entries.push({
         username: user.username,
         avatarSpriteId: user.avatarSpriteId,
         streak,
-        ...(lostStreak ? { lostStreak, streakLabel: `Lost ${lostStreak}-day streak` } : {}),
+        ...(lostStreak ? { lostStreak } : {}),
+        ...(anniversaryLabel ? { streakLabel: anniversaryLabel }
+          : lostStreak ? { streakLabel: `Lost ${lostStreak}-day streak` } : {}),
         isCurrentPlayer: id === playerId,
         battleId: battle.record.id,
         won,

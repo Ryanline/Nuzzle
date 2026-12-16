@@ -129,6 +129,7 @@ test("Classic secret awards honor the launch cutoff, explicit grants, and winnin
     ["second", { id: "second", username: "Second" }], ["third", { id: "third", username: "Third" }],
     ["whitney", { id: "whitney", username: "WhitneyFan" }],
     ["infinighthype", { id: "discord", username: "InfinightHype" }],
+    ["quickster24", { id: "quickster24", username: "quickster24" }],
   ]);
   const byId = new Map([...users.values()].map((user) => [user.id, user]));
   const service = {
@@ -145,7 +146,7 @@ test("Classic secret awards honor the launch cutoff, explicit grants, and winnin
     identityById: (id) => byId.get(id),
     userByUsername: (username) => users.get(username.toLowerCase()),
   });
-  assert.deepEqual(new Set(result.get("married")), new Set(["married", "discord-friend"]));
+  assert.deepEqual(new Set(result.get("married")), new Set(["married", "lucky-7s", "discord-friend"]));
   assert.deepEqual(result.get("record"), ["longest-streak"]);
   assert.deepEqual(new Set(result.get("first")), new Set(["splash", "open-hand", "survivor", "shrimp", "streak", "first-place", "longest-streak"]));
   assert.ok(result.get("second").includes("second-place"));
@@ -153,6 +154,7 @@ test("Classic secret awards honor the launch cutoff, explicit grants, and winnin
   assert.ok(result.get("third").includes("third-place"));
   assert.deepEqual(result.get("whitney"), ["udder-terror"]);
   assert.deepEqual(result.get("discord"), ["discord-friend"]);
+  assert.deepEqual(result.get("quickster24"), ["discord-friend"]);
   assert.equal(result.has("old"), false);
 });
 
