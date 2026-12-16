@@ -70,7 +70,7 @@ const shinyCharmBadges = shinyCharmMilestones.map(({ threshold, boost }, index) 
 }));
 const secretBadges = [
   { id: "married", name: "Wifey", mascot: "Gardevoir", previewIcon: { src: "ring.png", crop: [0, 0, 32, 32, 96, 64] }, detail: "Marry Ryanline." },
-  { id: "lucky-7s", name: "Lucky 7s", previewIcon: { src: "ranunc.svg" }, detail: "Happy 7th anniversary!" },
+  { id: "lucky-7s", name: "Lucky 7s", mascot: "Roselia", previewIcon: { src: "ranunc.svg" }, detail: "Happy 7th anniversary!" },
   { id: "discord-friend", name: "Discord friend", mascot: "Porygon2", mascotShiny: true, previewIcon: { src: "discord.png" }, detail: "Join our Discord.", link: "https://discord.gg/nwWpFZHv7c" },
   { id: "udder-terror", name: "Udder terror", mascot: "Miltank", previewIcon: { src: "milk.png", crop: [128, 32, 32, 32, 160, 192] }, detail: "Face Whitney." },
   { id: "shrimp", name: "Shrimp", mascot: "Clawitzer", previewIcon: { src: "shrimp.png", crop: [80, 48, 352, 416, 512, 512] }, detail: "Defeat a daily battle with a total team BST of 2700 or less." },
@@ -79,9 +79,9 @@ const secretBadges = [
   { id: "third-place", name: "3rd place", mascot: "Dodrio", previewIcon: { src: "awards.png", crop: [0, 64, 32, 32, 192, 128] }, detail: "Finish a day in 3rd place on the leaderboard." },
   { id: "streak", name: "Streak", mascot: "Rapidash", previewIcon: { src: "flame.png" }, detail: "Reach a 10-day winning streak." },
   { id: "longest-streak", name: "Longest streak", mascot: "Rapidash", mascotShiny: true, previewIcon: { src: "flame-blue.png" }, detail: "Set the longest winning streak ever." },
-  { id: "splash", name: "Splash", mascot: "Magikarp", previewIcon: { src: "karp-gold.png", crop: [128, 96, 384, 384, 640, 640] }, detail: "Win with a PokÃ©mon that knows Splash." },
+  { id: "splash", name: "Splash", mascot: "Magikarp", previewIcon: { src: "karp-gold.png", crop: [128, 96, 384, 384, 640, 640] }, detail: "Win with a Pokémon that knows Splash." },
   { id: "open-hand", name: "Open hand", mascot: "Hariyama", previewIcon: { src: "hands.png", crop: [0, 80, 16, 16, 176, 96] }, detail: "Win with no held items." },
-  { id: "survivor", name: "Survivor", mascot: "Cubone", previewIcon: { src: "tombstone.png" }, detail: "Win with exactly one PokÃ©mon left standing." },
+  { id: "survivor", name: "Survivor", mascot: "Cubone", previewIcon: { src: "tombstone.png" }, detail: "Win with exactly one Pokémon left standing." },
 ];
 export const sampleShinyCharmEarners = {
   1: { name: "Crobat", spriteId: "crobat" },
